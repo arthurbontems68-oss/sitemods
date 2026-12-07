@@ -2,7 +2,6 @@
   "name": "agrimod-scraper",
   "version": "1.0.0",
   "dependencies": {
-    "axios": "^1.6.7",
-    "cheerio": "^1.0.0-rc.12"
+    "puppeteer": "^22.0.0"
   }
 }
