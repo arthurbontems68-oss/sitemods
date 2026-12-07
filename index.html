@@ -175,7 +175,7 @@ header.top{position:sticky;top:12px;z-index:50;margin-top:14px;padding:0 12px}
 #more{display:flex;margin:16px auto 0}
 
 /* modale */
-#mod-modal{position:fixed;inset:0;z-index:150;background:rgba(59,42,41,.55);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;animation:fade2 .3s}
+#mod-modal{position:fixed;inset:0;z-index:160;background:rgba(59,42,41,.55);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;animation:fade2 .3s}
 @keyframes fade2{from{opacity:0}}
 .mbox{background:var(--surface);border-radius:36px;max-width:780px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 40px 90px rgba(59,42,41,.45);animation:up .6s cubic-bezier(.2,1.3,.3,1);padding:12px}
 @keyframes up{from{opacity:0;transform:translateY(60px) scale(.9) rotate(-1.5deg)}}
@@ -205,6 +205,91 @@ header.top{position:sticky;top:12px;z-index:50;margin-top:14px;padding:0 12px}
 footer{margin-top:70px;padding:34px 0;font-size:13.5px;color:var(--mute);background:var(--peach);border-radius:48px 48px 0 0}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.card{opacity:1;transform:none}}
+
+/* ===== Comptes ===== */
+.ov{position:fixed;inset:0;z-index:140;background:rgba(59,42,41,.55);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;animation:fade2 .3s}
+#auth-modal{z-index:145}
+.accwrap{margin-left:auto;position:relative}
+.accbtn{height:46px;padding:0 18px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px;transition:all .3s cubic-bezier(.3,1.6,.5,1)}
+.accbtn.in{padding:0 14px 0 6px}
+.accbtn:hover{border-color:var(--coral);transform:translateY(-2px)}
+.accbtn:not(.in){background:var(--deep);color:var(--on);border-color:var(--deep)}
+.accbtn .an{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accbtn .fa-chevron-down{font-size:11px;color:var(--mute)}
+.av{width:var(--s,40px);height:var(--s,40px);border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:none;color:#fff;font:800 calc(var(--s,40px)*.42) 'Bricolage Grotesque'}
+.av img,.av span{width:100%;height:100%;object-fit:cover;display:grid;place-items:center}
+.av.sm{--s:34px}.av.lg{--s:108px;border:5px solid var(--surface);box-shadow:var(--shadow)}
+.menu{position:absolute;right:0;top:58px;min-width:250px;background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:8px;box-shadow:0 30px 60px -20px rgba(59,42,41,.4);animation:menuIn .4s cubic-bezier(.2,1.4,.4,1);transform-origin:top right;z-index:60}
+@keyframes menuIn{from{opacity:0;transform:scale(.8) translateY(-12px)}}
+.menu button{display:flex;gap:11px;align-items:center;width:100%;padding:11px 14px;border-radius:18px;font-weight:600;font-size:14px;text-align:left;transition:background .2s,padding .25s}
+.menu button:hover{background:var(--peach);padding-left:19px}
+.menu .out{color:var(--deep)}
+.mhead{display:flex;gap:12px;align-items:center;padding:10px 12px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.mhead b{display:block;font-size:15px}.mhead small{color:var(--mute);font-size:12.5px}
+.hello{display:inline-flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);padding:6px 18px 6px 6px;border-radius:99px;margin-bottom:22px;font-weight:600;font-size:14.5px;box-shadow:var(--shadow);animation:fade .8s 1s both;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.hello:hover{transform:translateY(-3px) rotate(-1deg)}
+
+.authbox{max-width:450px;padding:12px 12px 26px}
+.auth-hero{background:linear-gradient(135deg,var(--coral),#ffb09f);border-radius:28px;padding:32px 24px;text-align:center;color:#3b2a29;position:relative;overflow:hidden}
+.auth-hero .ablob{position:absolute;width:190px;height:190px;right:-50px;top:-70px;background:rgba(255,253,250,.3);animation:morph 9s ease-in-out infinite}
+.auth-hero>i{font-size:32px;display:block;margin-bottom:8px;animation:bounce .8s cubic-bezier(.3,0,.4,1) infinite alternate}
+.auth-hero h2{font-size:27px;position:relative}.auth-hero p{font-size:14px;margin-top:4px;position:relative}
+.atabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:99px;margin:18px 10px 0}
+.atabs button{flex:1;padding:9px 14px;border-radius:99px;font-weight:700;font-size:14px;color:var(--mute);white-space:nowrap;transition:all .3s cubic-bezier(.3,1.5,.5,1)}
+.atabs button.on{background:var(--deep);color:var(--on);box-shadow:0 8px 16px -8px var(--deep)}
+.fld{margin:14px 10px 0;position:relative}
+.fld label{display:block;font-size:13px;font-weight:700;margin:0 0 6px 6px}
+.fld input,.fld textarea{width:100%;height:46px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 18px;transition:border .25s,box-shadow .25s,background .25s}
+.fld textarea{height:84px;border-radius:22px;padding:12px 18px;resize:none}
+.fld input:focus,.fld textarea:focus{outline:0;border-color:var(--coral);background:var(--surface);box-shadow:0 0 0 5px rgba(255,122,107,.18)}
+.fld .eye{position:absolute;right:14px;bottom:12px;color:var(--mute);transition:color .2s}.fld .eye:hover{color:var(--deep)}
+.fld .cnt{position:absolute;right:14px;bottom:8px;font-size:11.5px;color:var(--mute)}
+.strength{height:6px;border-radius:9px;background:var(--line);margin:10px 14px 0;overflow:hidden}
+.strength b{display:block;height:100%;width:0;border-radius:9px;transition:width .45s cubic-bezier(.3,1.4,.5,1),background .3s}
+.err{margin:14px 10px 0;padding:11px 16px;border-radius:16px;background:#ffe3df;color:#a8281d;font-size:13.5px;font-weight:600;animation:shake .45s}
+[data-theme=dark] .err{background:#4a2420;color:#ffb3a8}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.chk{display:flex;gap:9px;align-items:center;margin:16px 16px 0;font-size:13.5px;color:var(--mute)}.chk input{accent-color:var(--coral);width:17px;height:17px}
+.sub{margin:20px 10px 0;width:calc(100% - 20px);justify-content:center}
+.note{margin:14px 18px 0;font-size:12.5px;color:var(--mute);text-align:center}
+
+.accbox{max-width:780px;padding:12px}
+.abanner{height:200px;border-radius:28px;position:relative;overflow:hidden;transition:background .4s}
+.abanner::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(59,42,41,.25),transparent 50%)}
+.chg{position:absolute;right:14px;bottom:14px;z-index:2;background:rgba(255,253,250,.96);color:#3b2a29;padding:9px 16px;border-radius:99px;font-weight:700;font-size:13px;cursor:pointer;display:flex;gap:8px;align-items:center;transition:transform .3s cubic-bezier(.3,1.7,.5,1)}
+.chg:hover{transform:scale(1.08)}
+.abanner .x{position:absolute;left:14px;top:14px;z-index:2;width:40px;height:40px;border-radius:50%;background:rgba(255,253,250,.95);color:#3b2a29;transition:transform .4s cubic-bezier(.3,1.8,.5,1)}
+.abanner .x:hover{transform:rotate(180deg) scale(1.1)}
+.ahead{display:flex;gap:18px;align-items:flex-end;margin:-54px 24px 0;position:relative;z-index:3;flex-wrap:wrap}
+.aavwrap{position:relative;animation:up .7s .1s cubic-bezier(.2,1.4,.3,1) both}
+.chg-av{position:absolute;right:0;bottom:6px;width:36px;height:36px;border-radius:50%;background:var(--deep);color:var(--on);display:grid;place-items:center;cursor:pointer;border:3px solid var(--surface);font-size:13px;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+.chg-av:hover{transform:scale(1.2) rotate(-12deg)}
+.ahead h2{font-size:30px;line-height:1.1}.ahead p{color:var(--mute);font-size:14px;padding-bottom:6px;max-width:44ch}
+.astats{display:flex;gap:10px;margin:18px 24px 0;flex-wrap:wrap}
+.astats div{background:var(--bg);border-radius:20px;padding:10px 18px;animation:paneIn .5s both}
+.astats div:nth-child(2){animation-delay:.08s}.astats div:nth-child(3){animation-delay:.16s}
+.astats b{font:800 22px 'Bricolage Grotesque';color:var(--deep);display:block;line-height:1.15}.astats span{font-size:12.5px;color:var(--mute)}
+.atabs.four{margin:18px 24px 0;overflow-x:auto;scrollbar-width:none}
+.apane{padding:6px 24px 20px;animation:paneIn .5s cubic-bezier(.2,1.2,.3,1)}
+@keyframes paneIn{from{opacity:0;transform:translateY(18px)}}
+.apane .fld{margin:14px 0 0}.apane h4{margin:24px 0 2px;font:700 17px 'Bricolage Grotesque'}.apane .hint{font-size:13px;color:var(--mute)}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.sw button{width:46px;height:46px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--line);transition:transform .3s cubic-bezier(.3,1.8,.5,1),box-shadow .2s}
+.sw button:hover{transform:scale(1.15) rotate(-6deg)}.sw button.on{box-shadow:0 0 0 3px var(--deep)}
+.sw.rect button{width:78px;height:46px;border-radius:16px}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn.s{height:44px;font-size:14px;padding:0 20px}
+.btn.soft{background:var(--peach);color:var(--deep);box-shadow:none}.btn.soft:hover{box-shadow:none;background:var(--coral);color:#fff}
+.btn.danger{border:2px solid #e5483b;color:#e5483b;background:none}.btn.danger.arm{background:#e5483b;color:#fff;animation:shake .4s}
+.favlist{display:grid;gap:10px;margin-top:14px}
+.fitem{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:22px;padding:8px 10px 8px 8px;animation:paneIn .45s both;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.fitem:hover{transform:translateX(5px)}
+.fitem img{width:88px;height:64px;object-fit:cover;border-radius:15px;flex:none;cursor:pointer}
+.fitem div{flex:1;min-width:0}.fitem b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}.fitem small{color:var(--mute);font-size:12.5px}
+.fitem button{width:36px;height:36px;border-radius:50%;color:var(--mute);transition:all .25s}.fitem button:hover{background:var(--peach);color:var(--deep);transform:scale(1.1)}
+.recent{display:flex;gap:10px;overflow-x:auto;padding:12px 4px;scrollbar-width:none}
+.recent img{width:100px;height:72px;object-fit:cover;border-radius:18px;flex:none;cursor:pointer;transition:transform .35s cubic-bezier(.3,1.7,.5,1)}.recent img:hover{transform:scale(1.1) rotate(-3deg)}
+.empty{padding:28px;text-align:center;color:var(--mute);font-size:14px;border:2px dashed var(--line);border-radius:24px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -236,6 +321,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
       <button id="btn-source-ModHub" class="source-btn" onclick="setSource('ModHub')"><i class="sq" style="background:var(--hub)"></i>ModHub</button>
       <button id="btn-source-KingMods" class="source-btn" onclick="setSource('KingMods')"><i class="sq" style="background:var(--king)"></i>KingMods</button>
     </div>
+    <div class="accwrap">
+      <button id="acc-btn" class="accbtn" onclick="onAccountClick(event)" aria-haspopup="menu"></button>
+      <div id="acc-menu" class="menu hidden" onclick="event.stopPropagation()" role="menu">
+        <div id="menu-head" class="mhead"></div>
+        <button onclick="openAcc('profile')"><i class="fa-regular fa-id-card"></i> Mon profil</button>
+        <button onclick="openAcc('favs')"><i class="fa-regular fa-star"></i> Mes favoris</button>
+        <button onclick="openAcc('security')"><i class="fa-solid fa-shield-halved"></i> Sécurité</button>
+        <button class="out" onclick="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Se déconnecter</button>
+      </div>
+    </div>
   </div>
 </div></header>
 
@@ -244,6 +339,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
   <div class="wrap">
     <div class="hgrid">
       <div>
+        <div id="hello" class="hello hidden" onclick="openAcc('favs')"></div>
         <h2 id="hero-title"></h2>
         <p class="lead">Les nouveautés de KingMods et du ModHub officiel sont récupérées automatiquement, avec photos et fiches détaillées. Cherche, trie, garde tes favoris, télécharge à la source.</p>
         <div class="cta">
@@ -302,6 +398,95 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
         <button class="btn o" onclick="copyLink()"><i class="fa-solid fa-link"></i> Copier le lien</button>
         <span class="sp">Flèches du clavier pour naviguer</span>
       </div>
+    </div>
+  </div>
+</div>
+
+<div id="auth-modal" class="ov hidden" onclick="closeAuth(event)">
+  <div class="mbox authbox" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Connexion">
+    <div class="auth-hero"><div class="ablob"></div><i class="fa-solid fa-tractor"></i><h2>Ton espace AgriMod</h2><p>Garde tes mods préférés et retrouve-les à chaque visite.</p></div>
+    <div class="atabs"><button id="tab-login" class="on" onclick="setAuthTab('login')">Connexion</button><button id="tab-signup" onclick="setAuthTab('signup')">Créer un compte</button></div>
+    <p id="auth-err" class="err hidden" role="alert"></p>
+    <form id="form-login" onsubmit="return doLogin(event)">
+      <div class="fld"><label for="l-email">E-mail ou pseudo</label><input id="l-email" autocomplete="username" required></div>
+      <div class="fld"><label for="l-pw">Mot de passe</label><input id="l-pw" type="password" autocomplete="current-password" required><button type="button" class="eye" onclick="togglePw(this)" aria-label="Afficher le mot de passe"><i class="fa-regular fa-eye"></i></button></div>
+      <label class="chk"><input type="checkbox" id="l-keep" checked> Rester connecté sur cet appareil</label>
+      <button class="btn y sub" type="submit">Se connecter</button>
+    </form>
+    <form id="form-signup" class="hidden" onsubmit="return doSignup(event)">
+      <div class="fld"><label for="r-name">Pseudo</label><input id="r-name" autocomplete="nickname" maxlength="24" required></div>
+      <div class="fld"><label for="r-email">E-mail</label><input id="r-email" type="email" autocomplete="email" required></div>
+      <div class="fld"><label for="r-pw">Mot de passe (8 caractères minimum)</label><input id="r-pw" type="password" autocomplete="new-password" oninput="pwStrength(this.value)" required><button type="button" class="eye" onclick="togglePw(this)" aria-label="Afficher le mot de passe"><i class="fa-regular fa-eye"></i></button></div>
+      <div class="strength"><b id="r-str"></b></div>
+      <div class="fld"><label for="r-pw2">Confirmer le mot de passe</label><input id="r-pw2" type="password" autocomplete="new-password" required></div>
+      <button class="btn y sub" type="submit">Créer mon compte</button>
+    </form>
+    <p class="note"><i class="fa-solid fa-lock"></i> Ton compte est enregistré sur cet appareil. Le mot de passe est chiffré et ne quitte jamais ce navigateur.</p>
+  </div>
+</div>
+
+<div id="acc-modal" class="ov hidden" onclick="closeAcc(event)">
+  <div class="mbox accbox" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Mon compte">
+    <div class="abanner" id="a-banner">
+      <button class="x" onclick="closeAcc()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+      <label class="chg"><i class="fa-solid fa-camera"></i> Changer la bannière<input type="file" accept="image/*" hidden onchange="uploadImg('banner',this)"></label>
+    </div>
+    <div class="ahead">
+      <div class="aavwrap"><div class="av lg" id="a-av"></div><label class="chg-av" title="Changer la photo"><i class="fa-solid fa-camera"></i><input type="file" accept="image/*" hidden onchange="uploadImg('avatar',this)"></label></div>
+      <div><h2 id="a-name"></h2><p id="a-meta"></p></div>
+    </div>
+    <div class="astats" id="a-stats"></div>
+    <div class="atabs four" id="a-tabs">
+      <button data-t="profile" class="on" onclick="accTab('profile')"><i class="fa-regular fa-id-card"></i> Profil</button>
+      <button data-t="favs" onclick="accTab('favs')"><i class="fa-regular fa-star"></i> Favoris</button>
+      <button data-t="security" onclick="accTab('security')"><i class="fa-solid fa-shield-halved"></i> Sécurité</button>
+      <button data-t="data" onclick="accTab('data')"><i class="fa-solid fa-box-archive"></i> Données</button>
+    </div>
+
+    <div class="apane" id="pane-profile">
+      <form onsubmit="return saveProfile(event)">
+        <div class="fld"><label for="p-name">Pseudo</label><input id="p-name" maxlength="24" required></div>
+        <div class="fld"><label for="p-email">E-mail</label><input id="p-email" type="email" required></div>
+        <div class="fld"><label for="p-bio">Bio</label><textarea id="p-bio" maxlength="140" oninput="$('p-cnt').textContent=this.value.length+'/140'" placeholder="Parle un peu de ta ferme, de tes mods préférés..."></textarea><span class="cnt" id="p-cnt">0/140</span></div>
+        <h4>Couleur de la bannière</h4><p class="hint">Ou envoie ta propre image avec le bouton sur la bannière.</p>
+        <div class="sw rect" id="grad-list"></div>
+        <h4>Couleur de l'avatar</h4><p class="hint">Utilisée quand tu n'as pas de photo.</p>
+        <div class="sw" id="avc-list"></div>
+        <div class="row2">
+          <button class="btn y s" type="submit">Enregistrer le profil</button>
+          <button class="btn soft s" type="button" onclick="clearImg('avatar')">Retirer ma photo</button>
+          <button class="btn soft s" type="button" onclick="clearImg('banner')">Retirer ma bannière</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="apane hidden" id="pane-favs">
+      <h4 style="margin-top:6px">Mes mods favoris</h4>
+      <div class="favlist" id="fav-list"></div>
+      <h4>Consultés récemment</h4>
+      <div class="recent" id="recent-list"></div>
+    </div>
+
+    <div class="apane hidden" id="pane-security">
+      <form onsubmit="return changePw(event)">
+        <h4 style="margin-top:6px">Changer le mot de passe</h4>
+        <div class="fld"><label for="s-cur">Mot de passe actuel</label><input id="s-cur" type="password" autocomplete="current-password" required></div>
+        <div class="fld"><label for="s-new">Nouveau mot de passe</label><input id="s-new" type="password" autocomplete="new-password" required></div>
+        <div class="fld"><label for="s-new2">Confirmer le nouveau mot de passe</label><input id="s-new2" type="password" autocomplete="new-password" required></div>
+        <div class="row2"><button class="btn y s" type="submit">Mettre à jour</button></div>
+      </form>
+      <h4>Supprimer mon compte</h4><p class="hint">Efface définitivement ton profil et tes favoris de cet appareil.</p>
+      <div class="row2"><button class="btn danger s" id="del-btn" onclick="deleteAccount()"><i class="fa-regular fa-trash-can"></i> Supprimer mon compte</button></div>
+    </div>
+
+    <div class="apane hidden" id="pane-data">
+      <h4 style="margin-top:6px">Sauvegarde</h4><p class="hint">Exporte ton profil et tes favoris pour les retrouver sur un autre appareil ou navigateur.</p>
+      <div class="row2">
+        <button class="btn y s" onclick="exportData()"><i class="fa-solid fa-download"></i> Exporter mes données</button>
+        <label class="btn soft s" style="cursor:pointer"><i class="fa-solid fa-upload"></i> Importer une sauvegarde<input type="file" accept="application/json,.json" hidden onchange="importData(this)"></label>
+      </div>
+      <h4>Session</h4>
+      <div class="row2"><button class="btn g s" onclick="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Se déconnecter</button></div>
     </div>
   </div>
 </div>
@@ -558,7 +743,6 @@ $('mods-grid').addEventListener('pointerout', e => {
 });
 
 /* Favoris */
-function saveFavs() { store.set('amh-favs', [...favs]); $('fav-n').textContent = favs.size; }
 function toggleFav(ev, idx) {
   ev.stopPropagation();
   const mod = window.currentFilteredMods[idx]; if (!mod) return;
@@ -568,15 +752,15 @@ function toggleFav(ev, idx) {
   b.classList.toggle('on', on); b.innerHTML = `<i class="fa-${on ? 'solid' : 'regular'} fa-star"></i>`;
   b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   if (on) burst(b);
-  toast(on ? 'Ajouté aux favoris' : 'Retiré des favoris');
+  toast(favMsg(on));
   if (favOnly && !on) setTimeout(filterMods, 350);
 }
 
 /* Modale */
-function openModal(index) {
-  const mod = window.currentFilteredMods[index];
+function openModal(index, override) {
+  const mod = override || window.currentFilteredMods[index];
   if (!mod) return;
-  modalIdx = index;
+  modalIdx = override ? -1 : index; modalMod = mod; pushRecent(mod);
   const img = $('modal-img'); img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
   img.src = mod.image || fallbackImg; img.onerror = () => { img.onerror = null; img.src = fallbackImg; };
   $('modal-title').textContent = mod.title;
@@ -598,20 +782,22 @@ function closeModal(event) {
   }
 }
 function navModal(d) {
+  if (modalIdx < 0) return;
   const n = window.currentFilteredMods.length; if (!n) return;
   openModal((modalIdx + d + n) % n);
 }
 function toggleFavModal() {
-  const mod = window.currentFilteredMods[modalIdx]; if (!mod) return;
+  const mod = modalMod; if (!mod) return;
   const k = favKey(mod), on = !favs.has(k);
   on ? favs.add(k) : favs.delete(k); saveFavs();
   $('modal-fav').classList.toggle('on', on);
-  toast(on ? 'Ajouté aux favoris' : 'Retiré des favoris');
+  toast(favMsg(on));
+  if (modalIdx < 0) filterMods();
   const card = document.querySelector(`.card[data-i="${modalIdx}"] .fav`);
   if (card) { card.classList.toggle('on', on); card.innerHTML = `<i class="fa-${on ? 'solid' : 'regular'} fa-star"></i>`; }
 }
 async function copyLink() {
-  const mod = window.currentFilteredMods[modalIdx]; if (!mod) return;
+  const mod = modalMod; if (!mod) return;
   try { await navigator.clipboard.writeText(mod.sourceUrl || location.href); toast('Lien copié'); }
   catch (e) { toast('Copie impossible sur ce navigateur'); }
 }
@@ -624,7 +810,7 @@ function randomMod() {
 /* Raccourcis clavier */
 document.addEventListener('keydown', e => {
   const open = !$('mod-modal').classList.contains('hidden');
-  if (e.key === 'Escape') { open ? closeModal() : (document.activeElement.blur(), 0); }
+  if (e.key === 'Escape') { if (open) closeModal(); else if (!$('auth-modal').classList.contains('hidden')) closeAuth(); else if (!$('acc-modal').classList.contains('hidden')) closeAcc(); else document.activeElement.blur(); }
   else if (open && e.key === 'ArrowRight') navModal(1);
   else if (open && e.key === 'ArrowLeft') navModal(-1);
   else if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('search-input').focus(); }
@@ -668,6 +854,269 @@ document.addEventListener('pointerout', e => { const b = e.target.closest && e.t
   $('glow').style.transform = `translate(${gx - 210}px,${gy - 210}px)`;
   requestAnimationFrame(glow);
 })();
+
+/* ===== Comptes (enregistrés dans ce navigateur) ===== */
+let users = store.get('amh-users', {});
+let session = null, modalMod = null, fails = 0, lockUntil = 0;
+try { session = sessionStorage.getItem('amh-session') || localStorage.getItem('amh-session'); } catch (e) {}
+const me = () => (session && users[session]) || null;
+const GRADS = ['linear-gradient(120deg,#ff7a6b,#ffc2b3)', 'linear-gradient(120deg,#ffb347,#ff7a6b)', 'linear-gradient(120deg,#8ec5a3,#f2e4a6)', 'linear-gradient(120deg,#a5b4fc,#f9a8d4)', 'linear-gradient(120deg,#3b2a29,#d9483b)', 'linear-gradient(120deg,#7dd3fc,#c4b5fd)'];
+const AVC = ['#ff7a6b', '#f2b35e', '#8ec5a3', '#a5b4fc', '#f08bb4', '#3b2a29'];
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const initial = n => (n || '?').trim().charAt(0).toUpperCase();
+const avHTML = u => u.avatar ? `<img src="${u.avatar}" alt="">` : `<span style="background:${u.avColor || AVC[0]}">${esc(initial(u.name))}</span>`;
+
+function saveUsers() {
+  try { localStorage.setItem('amh-users', JSON.stringify(users)); return true; }
+  catch (e) { toast('Stockage plein : essaie une image plus petite'); return false; }
+}
+async function hashPw(pw, salt) {
+  try {
+    const enc = new TextEncoder();
+    const k = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 120000, hash: 'SHA-256' }, k, 256);
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  } catch (e) {
+    let h = 5381; const t = salt + pw;
+    for (let i = 0; i < t.length; i++) h = (h * 33) ^ t.charCodeAt(i);
+    return 'f' + (h >>> 0).toString(16);
+  }
+}
+
+/* Favoris liés au compte (ou à l'invité) */
+function loadFavs() { const u = me(); favs = new Set(u ? (u.favs || []) : store.get('amh-favs', [])); }
+function saveFavs() {
+  const u = me();
+  if (u) { u.favs = [...favs]; saveUsers(); } else store.set('amh-favs', [...favs]);
+  $('fav-n').textContent = favs.size;
+  if (!$('acc-modal').classList.contains('hidden')) { renderAcc(); }
+  renderAccBtn();
+}
+const favMsg = on => !on ? 'Retiré des favoris' : me() ? 'Ajouté à tes favoris' : 'Ajouté. Connecte-toi pour le garder sur ton compte';
+function pushRecent(mod) {
+  const k = favKey(mod), u = me();
+  let r = (u ? u.recent : store.get('amh-recent', [])) || [];
+  r = [k, ...r.filter(x => x !== k)].slice(0, 12);
+  if (u) { u.recent = r; saveUsers(); } else store.set('amh-recent', r);
+}
+const modByKey = k => allMods.find(m => favKey(m) === k);
+
+/* Bouton de compte, menu et message d'accueil */
+function renderAccBtn() {
+  const u = me(), b = $('acc-btn');
+  b.classList.toggle('in', !!u);
+  b.innerHTML = u
+    ? `<span class="av sm">${avHTML(u)}</span><span class="an">${esc(u.name)}</span><i class="fa-solid fa-chevron-down"></i>`
+    : '<i class="fa-regular fa-user"></i><span class="an">Connexion</span>';
+  $('menu-head').innerHTML = u ? `<span class="av">${avHTML(u)}</span><div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div>` : '';
+  const h = $('hello');
+  h.classList.toggle('hidden', !u);
+  if (u) h.innerHTML = `<span class="av sm">${avHTML(u)}</span> Salut ${esc(u.name)}, ${favs.size ? `tu as ${favs.size} favori${favs.size > 1 ? 's' : ''}` : 'ajoute ton premier favori'}`;
+  $('fav-n').textContent = favs.size;
+}
+function onAccountClick(e) {
+  e.stopPropagation();
+  if (!me()) return openAuth('login');
+  $('acc-menu').classList.toggle('hidden');
+}
+document.addEventListener('click', () => $('acc-menu').classList.add('hidden'));
+
+/* Connexion / inscription */
+function authErr(msg) {
+  const el = $('auth-err'); el.classList.add('hidden'); void el.offsetWidth;
+  if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+  return false;
+}
+function setAuthTab(t) {
+  $('tab-login').classList.toggle('on', t === 'login'); $('tab-signup').classList.toggle('on', t === 'signup');
+  $('form-login').classList.toggle('hidden', t !== 'login'); $('form-signup').classList.toggle('hidden', t !== 'signup');
+  authErr('');
+}
+function openAuth(t) { setAuthTab(t || 'login'); $('auth-modal').classList.remove('hidden'); setTimeout(() => $(t === 'signup' ? 'r-name' : 'l-email').focus(), 120); }
+function closeAuth(e) { if (!e || e.target.id === 'auth-modal') $('auth-modal').classList.add('hidden'); }
+function togglePw(btn) {
+  const i = btn.parentElement.querySelector('input'), show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; btn.innerHTML = `<i class="fa-regular fa-eye${show ? '-slash' : ''}"></i>`;
+}
+function pwStrength(v) {
+  let s = 0;
+  if (v.length >= 8) s++; if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++; if (/\d/.test(v)) s++; if (/[^\w\s]/.test(v) || v.length >= 14) s++;
+  const b = $('r-str'); b.style.width = (v ? Math.max(s, 1) * 25 : 0) + '%';
+  b.style.background = ['#e5483b', '#e5483b', '#f2b35e', '#8ec5a3', '#4caf7d'][s];
+}
+function startSession(id, keep) {
+  const u = users[id]; session = id;
+  try {
+    (keep ? localStorage : sessionStorage).setItem('amh-session', id);
+    (keep ? sessionStorage : localStorage).removeItem('amh-session');
+  } catch (e) {}
+  const g = store.get('amh-favs', []);
+  u.favs = [...new Set([...(u.favs || []), ...g])];
+  if (g.length) store.set('amh-favs', []);
+  saveUsers(); loadFavs(); renderAccBtn(); filterMods(); closeAuth();
+  toast(g.length ? `Bienvenue ${u.name}, ${g.length} favori(s) ajouté(s) à ton compte` : `Content de te voir, ${u.name}`);
+}
+async function doLogin(e) {
+  e.preventDefault();
+  if (Date.now() < lockUntil) return authErr(`Trop d'essais. Réessaie dans ${Math.ceil((lockUntil - Date.now()) / 1000)} s.`);
+  const id = $('l-email').value.trim().toLowerCase(), pw = $('l-pw').value;
+  const u = Object.values(users).find(x => x.email === id || x.name.toLowerCase() === id);
+  if (!u || await hashPw(pw, u.salt) !== u.hash) {
+    if (++fails >= 5) { lockUntil = Date.now() + 30000; fails = 0; }
+    return authErr('E-mail, pseudo ou mot de passe incorrect.');
+  }
+  fails = 0; $('l-pw').value = ''; startSession(u.id, $('l-keep').checked);
+  return false;
+}
+async function doSignup(e) {
+  e.preventDefault();
+  const name = $('r-name').value.trim(), email = $('r-email').value.trim().toLowerCase(), pw = $('r-pw').value;
+  if (name.length < 2) return authErr('Le pseudo doit faire au moins 2 caractères.');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return authErr('Adresse e-mail invalide.');
+  if (Object.values(users).some(x => x.email === email)) return authErr('Un compte existe déjà avec cet e-mail. Connecte-toi.');
+  if (pw.length < 8) return authErr('Le mot de passe doit faire au moins 8 caractères.');
+  if (pw !== $('r-pw2').value) return authErr('Les deux mots de passe sont différents.');
+  const id = rid(), salt = rid() + rid();
+  users[id] = { id, name, email, salt, hash: await hashPw(pw, salt), avatar: '', avColor: AVC[Math.floor(Math.random() * AVC.length)], banner: '', grad: 0, bio: '', favs: [], recent: [], created: Date.now() };
+  if (!saveUsers()) { delete users[id]; return false; }
+  ['r-name', 'r-email', 'r-pw', 'r-pw2'].forEach(i => $(i).value = ''); pwStrength('');
+  startSession(id, true);
+  return false;
+}
+function logout() {
+  session = null;
+  try { sessionStorage.removeItem('amh-session'); localStorage.removeItem('amh-session'); } catch (e) {}
+  loadFavs(); renderAccBtn(); filterMods(); closeAcc(); $('acc-menu').classList.add('hidden');
+  toast('Tu es déconnecté');
+}
+
+/* Espace compte */
+function openAcc(tab) {
+  if (!me()) return openAuth('login');
+  $('acc-menu').classList.add('hidden');
+  const u = me();
+  $('p-name').value = u.name; $('p-email').value = u.email; $('p-bio').value = u.bio || ''; $('p-cnt').textContent = (u.bio || '').length + '/140';
+  renderAcc(); accTab(tab || 'profile');
+  $('acc-modal').classList.remove('hidden');
+}
+function closeAcc(e) { if (!e || e.target.id === 'acc-modal') $('acc-modal').classList.add('hidden'); }
+function accTab(t) {
+  document.querySelectorAll('#a-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  ['profile', 'favs', 'security', 'data'].forEach(p => $('pane-' + p).classList.toggle('hidden', p !== t));
+}
+function renderAcc() {
+  const u = me(); if (!u) return;
+  $('a-banner').style.background = u.banner ? `url(${u.banner}) center/cover` : GRADS[u.grad || 0];
+  $('a-av').innerHTML = avHTML(u);
+  $('a-name').textContent = u.name;
+  $('a-meta').textContent = u.bio || 'Pas encore de bio.';
+  $('a-stats').innerHTML = `<div><b>${favs.size}</b><span>favoris</span></div><div><b>${(u.recent || []).length}</b><span>consultés récemment</span></div><div><b>${new Date(u.created).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })}</b><span>membre depuis</span></div>`;
+  $('grad-list').innerHTML = GRADS.map((g, i) => `<button type="button" style="background:${g}" class="${!u.banner && (u.grad || 0) === i ? 'on' : ''}" onclick="setGrad(${i})" aria-label="Bannière ${i + 1}"></button>`).join('');
+  $('avc-list').innerHTML = AVC.map((c, i) => `<button type="button" style="background:${c}" class="${!u.avatar && (u.avColor || AVC[0]) === c ? 'on' : ''}" onclick="setAvc(${i})" aria-label="Couleur ${i + 1}"></button>`).join('');
+  renderFavPane();
+}
+function miniMod(m) { return `${esc(m.image || fallbackImg)}`; }
+function renderFavPane() {
+  const u = me(); if (!u) return;
+  const items = [...favs].map(k => ({ k, m: modByKey(k) }));
+  $('fav-list').innerHTML = items.length ? items.map(({ k, m }, i) => m
+    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
+    : `<div class="fitem"><div><b style="cursor:default">Mod introuvable</b><small>Il n'est plus dans la liste actuelle</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button></div>`).join('')
+    : '<div class="empty"><i class="fa-regular fa-star"></i><br>Aucun favori pour l\u2019instant. Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.</div>';
+  const rec = (u.recent || []).map(modByKey).filter(Boolean);
+  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
+}
+function unfav(k) { favs.delete(k); saveFavs(); filterMods(); toast('Retiré des favoris'); }
+
+function saveProfile(e) {
+  e.preventDefault(); const u = me(); if (!u) return false;
+  const name = $('p-name').value.trim(), email = $('p-email').value.trim().toLowerCase(), bio = $('p-bio').value.trim().slice(0, 140);
+  if (name.length < 2 || name.length > 24) { toast('Le pseudo doit faire entre 2 et 24 caractères'); return false; }
+  if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Adresse e-mail invalide'); return false; }
+  if (Object.values(users).some(x => x.id !== u.id && x.email === email)) { toast('Cette adresse est déjà utilisée'); return false; }
+  Object.assign(u, { name, email, bio });
+  if (saveUsers()) { renderAccBtn(); renderAcc(); toast('Profil enregistré'); }
+  return false;
+}
+function setGrad(i) { const u = me(); u.grad = i; u.banner = ''; saveUsers(); renderAcc(); }
+function setAvc(i) { const u = me(); u.avColor = AVC[i]; u.avatar = ''; saveUsers(); renderAcc(); renderAccBtn(); }
+function clearImg(kind) { const u = me(); u[kind] = ''; saveUsers(); renderAcc(); renderAccBtn(); toast(kind === 'avatar' ? 'Photo retirée' : 'Bannière retirée'); }
+function fileToData(file, w, h, q) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const r = Math.max(w / img.width, h / img.height), dw = img.width * r, dh = img.height * r;
+      c.getContext('2d').drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+    img.src = url;
+  });
+}
+async function uploadImg(kind, input) {
+  const f = input.files[0]; input.value = '';
+  if (!f) return;
+  if (!f.type.startsWith('image/')) return toast('Choisis un fichier image');
+  if (f.size > 10e6) return toast('Image trop lourde (10 Mo maximum)');
+  try {
+    const u = me(), data = await fileToData(f, kind === 'avatar' ? 256 : 1200, kind === 'avatar' ? 256 : 360, .85);
+    const old = u[kind]; u[kind] = data;
+    if (!saveUsers()) { u[kind] = old; return; }
+    renderAcc(); renderAccBtn(); toast(kind === 'avatar' ? 'Photo de profil mise à jour' : 'Bannière mise à jour');
+  } catch (e) { toast('Impossible de lire cette image'); }
+}
+async function changePw(e) {
+  e.preventDefault(); const u = me();
+  if (await hashPw($('s-cur').value, u.salt) !== u.hash) { toast('Mot de passe actuel incorrect'); return false; }
+  const n = $('s-new').value;
+  if (n.length < 8) { toast('Le nouveau mot de passe doit faire au moins 8 caractères'); return false; }
+  if (n !== $('s-new2').value) { toast('Les deux mots de passe sont différents'); return false; }
+  u.salt = rid() + rid(); u.hash = await hashPw(n, u.salt);
+  if (saveUsers()) { ['s-cur', 's-new', 's-new2'].forEach(i => $(i).value = ''); toast('Mot de passe mis à jour'); }
+  return false;
+}
+let delT;
+function deleteAccount() {
+  const b = $('del-btn');
+  if (!b.classList.contains('arm')) {
+    b.classList.add('arm'); b.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Clique pour confirmer';
+    delT = setTimeout(() => { b.classList.remove('arm'); b.innerHTML = '<i class="fa-regular fa-trash-can"></i> Supprimer mon compte'; }, 4000);
+    return;
+  }
+  clearTimeout(delT); const id = session; logout(); delete users[id]; saveUsers();
+  b.classList.remove('arm'); b.innerHTML = '<i class="fa-regular fa-trash-can"></i> Supprimer mon compte';
+  toast('Compte supprimé');
+}
+function exportData() {
+  const u = me();
+  const d = { app: 'AgriMod Hub', version: 1, exportedAt: new Date().toISOString(), profile: { name: u.name, email: u.email, bio: u.bio || '', avatar: u.avatar || '', avColor: u.avColor || '', banner: u.banner || '', grad: u.grad || 0 }, favs: [...favs], recent: u.recent || [] };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+  a.download = `agrimod-${u.name.replace(/\W+/g, '-')}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('Données exportées');
+}
+function importData(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result), u = me();
+      if (d.app !== 'AgriMod Hub' || !Array.isArray(d.favs)) throw 0;
+      const p = d.profile || {}, img = v => typeof v === 'string' && v.startsWith('data:image/');
+      favs = new Set([...favs, ...d.favs.filter(x => typeof x === 'string')]); u.favs = [...favs];
+      if (typeof p.name === 'string' && p.name.trim().length >= 2) u.name = p.name.trim().slice(0, 24);
+      if (typeof p.bio === 'string') u.bio = p.bio.slice(0, 140);
+      if (img(p.avatar)) u.avatar = p.avatar; if (img(p.banner)) u.banner = p.banner;
+      if (typeof p.avColor === 'string' && /^#[0-9a-f]{6}$/i.test(p.avColor)) u.avColor = p.avColor;
+      if (Number.isInteger(p.grad) && p.grad >= 0 && p.grad < GRADS.length) u.grad = p.grad;
+      if (saveUsers()) { renderAcc(); renderAccBtn(); filterMods(); $('p-name').value = u.name; $('p-bio').value = u.bio || ''; toast('Sauvegarde importée'); }
+    } catch (e) { toast('Fichier de sauvegarde invalide'); }
+  };
+  r.readAsText(f);
+}
+
+loadFavs(); renderAccBtn();
 
 setView(store.get('amh-view', 'grid'));
 loadMods();
