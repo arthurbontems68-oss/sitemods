@@ -11,31 +11,30 @@ async function run() {
     }
   }
 
-  // Lancement d'un vrai navigateur invisible pour contourner les blocages
   const browser = await puppeteer.launch({
     headless: 'new',
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
 
   const page = await browser.newPage();
-  await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36');
+  // Désactive le cache du navigateur virtuel
+  await page.setCacheEnabled(false);
+  await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36');
 
   const newMods = [];
+  const cacheBuster = Date.now();
 
   // ==========================================
-  // 1. RÉCUPÉRATION AUTOMATIQUE SUR MODHUB
+  // 1. MODHUB OFFICIEL (Anti-cache + Top 20)
   // ==========================================
   try {
-    console.log('Connexion au ModHub Officiel...');
-    await page.goto('https://www.farming-simulator.com/mods.php?lang=fr&country=fr&title=fs2025&filter=latest&page=0', {
-      waitUntil: 'networkidle2',
-      timeout: 30000
-    });
+    const mhUrl = `https://www.farming-simulator.com/mods.php?lang=fr&country=fr&title=fs2025&filter=latest&page=0&_=${cacheBuster}`;
+    await page.goto(mhUrl, { waitUntil: 'networkidle2', timeout: 30000 });
 
     const mhItems = await page.evaluate(() => {
       const results = [];
       document.querySelectorAll('.mod-item').forEach((el, index) => {
-        if (index >= 8) return; // Prend les 8 plus récents
+        if (index >= 20) return; // Analyse les 20 premiers pour ne rien rater
         const titleEl = el.querySelector('.mod-item__title');
         const authorEl = el.querySelector('.mod-item__author');
         const imgEl = el.querySelector('img');
@@ -53,9 +52,9 @@ async function run() {
       return results;
     });
 
-    // Va chercher la description de chaque nouveau mod ModHub
     for (const item of mhItems) {
-      if (existingMods.some(m => m.title === item.title)) continue;
+      // Vérifie par URL ou par titre pour éviter les doublons
+      if (existingMods.some(m => m.sourceUrl === item.sourceUrl || m.title === item.title)) continue;
 
       let description = `Mod officiel publié sur le ModHub par ${item.author}.`;
       let category = 'ModHub Officiel';
@@ -70,7 +69,7 @@ async function run() {
             category: cat ? cat.innerText.trim() : ''
           };
         });
-        if (details.description) description = details.description.substring(0, 300) + '...';
+        if (details.description) description = details.description;
         if (details.category) category = details.category;
       } catch (e) {}
 
@@ -84,7 +83,8 @@ async function run() {
         image: item.image,
         sourceUrl: item.sourceUrl,
         description: description,
-        date: new Date().toLocaleDateString('fr-FR')
+        date: new Date().toLocaleDateString('fr-FR'),
+        addedAt: Date.now()
       });
     }
   } catch (err) {
@@ -92,27 +92,23 @@ async function run() {
   }
 
   // ==========================================
-  // 2. RÉCUPÉRATION AUTOMATIQUE SUR KINGMODS
+  // 2. KINGMODS (Anti-cache + Top 20)
   // ==========================================
   try {
-    console.log('Connexion à KingMods...');
-    await page.goto('https://www.kingmods.net/fr/fs25/nouveaux-mods', {
-      waitUntil: 'networkidle2',
-      timeout: 30000
-    });
+    const kmUrl = `https://www.kingmods.net/fr/fs25/nouveaux-mods?_=${cacheBuster}`;
+    await page.goto(kmUrl, { waitUntil: 'networkidle2', timeout: 30000 });
 
     const kmItems = await page.evaluate(() => {
       const results = [];
-      // Cible les cartes de mods sur KingMods
       document.querySelectorAll('a[href*="/fr/fs25/mods/"]').forEach((linkEl) => {
-        if (results.length >= 8) return;
+        if (results.length >= 20) return;
         const card = linkEl.closest('article, div');
         const titleEl = card ? card.querySelector('h2, h3, .font-bold') : null;
         const imgEl = card ? card.querySelector('img') : null;
 
         if (titleEl && titleEl.innerText.trim().length > 2) {
           const title = titleEl.innerText.trim();
-          if (!results.some(r => r.title === title)) {
+          if (!results.some(r => r.sourceUrl === linkEl.href)) {
             results.push({
               title: title,
               image: imgEl ? (imgEl.dataset.src || imgEl.src) : '',
@@ -124,9 +120,8 @@ async function run() {
       return results;
     });
 
-    // Va chercher la description et l'auteur sur la fiche de chaque mod KingMods
     for (const item of kmItems) {
-      if (existingMods.some(m => m.title === item.title)) continue;
+      if (existingMods.some(m => m.sourceUrl === item.sourceUrl || m.title === item.title)) continue;
 
       let description = 'Nouveau mod disponible sur KingMods.';
       let category = 'Nouveauté KingMods';
@@ -136,8 +131,9 @@ async function run() {
         await page.goto(item.sourceUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
         const details = await page.evaluate(() => {
           const descMeta = document.querySelector('meta[name="description"]');
+          const fullDesc = document.querySelector('.prose, .description, article p');
           return {
-            description: descMeta ? descMeta.content : ''
+            description: (fullDesc && fullDesc.innerText.trim().length > 30) ? fullDesc.innerText.trim() : (descMeta ? descMeta.content : '')
           };
         });
         if (details.description) description = details.description;
@@ -153,7 +149,8 @@ async function run() {
         image: item.image,
         sourceUrl: item.sourceUrl,
         description: description,
-        date: new Date().toLocaleDateString('fr-FR')
+        date: new Date().toLocaleDateString('fr-FR'),
+        addedAt: Date.now()
       });
     }
   } catch (err) {
@@ -162,10 +159,10 @@ async function run() {
 
   await browser.close();
 
-  // Ajoute les nouveaux mods tout en haut de la liste et garde les 150 derniers
-  const updatedMods = [...newMods, ...existingMods].slice(0, 150);
+  // Place les tout nouveaux mods tout en haut du fichier
+  const updatedMods = [...newMods, ...existingMods].slice(0, 200);
   fs.writeFileSync('mods.json', JSON.stringify(updatedMods, null, 2));
-  console.log(`Terminé ! ${newMods.length} nouveaux mods importés automatiquement.`);
+  console.log(`Terminé ! ${newMods.length} nouveaux mods importés.`);
 }
 
 run();
