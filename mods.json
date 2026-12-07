@@ -1,50 +1,50 @@
 [
   {
-    "id": "km-fs25-1",
-    "title": "Fendt 900 Vario Gen6",
-    "author": "Moddeur Farming 25",
+    "id": "km-fs25-01",
+    "title": "Fendt 900 Vario Gen6 Series",
+    "author": "Moddeur KingMods",
     "source": "KingMods",
     "version": "FS25",
     "category": "Tracteurs",
-    "image": "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80",
-    "sourceUrl": "https://www.kingmods.net/fr/fs25/nouveaux-mods",
-    "description": "Magnifique tracteur Fendt hautement détaillé avec configurations de roues et moteur.",
-    "date": "07/12/2026"
+    "image": "https://images.kingmods.net/uploads/mods/2024-11/fendt-900-vario-gen6.jpg",
+    "sourceUrl": "https://www.kingmods.net/fr/fs25/mods",
+    "description": "Le célèbre Fendt 900 Vario Gen6 arrive sur Farming Simulator 25 ! Puissance modulable, nouvelles configurations de masses, tableau de bord interactif et sons réalistes.",
+    "date": "10/06/2026"
   },
   {
-    "id": "mh-fs25-2",
-    "title": "Carte : Haut-Pays Alsacien",
+    "id": "mh-fs25-02",
+    "title": "Haut-Pays Alsacien (Map Officielle ModHub)",
     "author": "AlsaceModding",
     "source": "ModHub",
     "version": "FS25",
     "category": "Cartes",
-    "image": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80",
-    "sourceUrl": "https://www.farming-simulator.com/mods.php",
-    "description": "Découvrez une magnifique map française inspirée des paysages alsaciens avec de nouvelles productions.",
-    "date": "07/12/2026"
+    "image": "https://farming-simulator.com/img/news/fs25-screen-1.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mods.php?lang=fr&country=fr&title=fs2025",
+    "description": "Partez à la découverte d'une magnifique map française inspirée de l'Alsace. Plus de 40 champs, productions inédites (vin, choucroute), et un relief parfaitement adapté aux moyen et grands matériels.",
+    "date": "09/06/2026"
   },
   {
-    "id": "km-fs25-3",
-    "title": "John Deere X9 Series Harvester",
-    "author": "Virtual Farming",
+    "id": "km-fs25-03",
+    "title": "John Deere X9 1100 Combine",
+    "author": "Virtual Farming Team",
     "source": "KingMods",
     "version": "FS25",
     "category": "Moissonneuses",
     "image": "https://images.unsplash.com/photo-1589923188653-ba6fc5ebb4cf?auto=format&fit=crop&w=800&q=80",
-    "sourceUrl": "https://www.kingmods.net/fr/fs25/nouveaux-mods",
-    "description": "La plus puissante des moissonneuses-batteuses avec barre de coupe repliable grande capacité.",
-    "date": "07/12/2026"
+    "sourceUrl": "https://www.kingmods.net/fr/fs25/mods",
+    "description": "La référence ultime pour la récolte à grande échelle. Trémie géante, vitesse de travail optimisée et compatibilité avec les barres de coupe repliables.",
+    "date": "08/06/2026"
   },
   {
-    "id": "mh-fs25-4",
+    "id": "mh-fs25-04",
     "title": "Krone Big Pack 1290 HDP VC",
     "author": "GIANTS Software",
     "source": "ModHub",
     "version": "FS25",
     "category": "Outils",
     "image": "https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?auto=format&fit=crop&w=800&q=80",
-    "sourceUrl": "https://www.farming-simulator.com/mods.php",
-    "description": "Encadrement officiel GIANTS pour une mise en balles ultra-rapide et efficace.",
-    "date": "07/12/2026"
+    "sourceUrl": "https://www.farming-simulator.com/mods.php?lang=fr&country=fr&title=fs2025",
+    "description": "Presse à hautes performances officielle du ModHub. Idéale pour maximiser la densité de vos balles carrées et gagner un temps précieux sur vos chantiers d'ensilage et de paille.",
+    "date": "07/06/2026"
   }
 ]
