@@ -2,7 +2,7 @@ name: Mise a jour automatique des mods
 
 on:
   schedule:
-    - cron: '*/30 * * * *' # Tourne automatiquement toutes les 30 minutes
+    - cron: '*/1* * * *' # Tourne automatiquement toutes les 30 minutes
   workflow_dispatch: # Permet aussi de le lancer manuellement d'un clic
 
 permissions:
