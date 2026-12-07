@@ -1,0 +1,35 @@
+name: Mise a jour automatique des mods
+
+on:
+  schedule:
+    - cron: '*/30 * * * *' # Tourne automatiquement toutes les 30 minutes
+  workflow_dispatch: # Permet aussi de le lancer manuellement d'un clic
+
+permissions:
+  contents: write
+
+jobs:
+  update-mods:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du dépôt
+        uses: actions/checkout@v4
+
+      - name: Installation de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Installation des dépendances
+        run: npm install
+
+      - name: Exécution du scraper
+        run: node scraper.js
+
+      - name: Sauvegarde automatique des nouveaux mods
+        run: |
+          git config user.name "AgriMod Bot"
+          git config user.email "bot@agrimod.local"
+          git add mods.json
+          git commit -m "Auto-repost : nouveaux mods" || exit 0
+          git push
