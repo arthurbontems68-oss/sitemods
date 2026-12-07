@@ -1,91 +1,178 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AgriMod Hub — Nouveaux Mods Farming Simulator en direct</title>
+  <title>AgriMod Hub — Nouveaux Mods Farming Simulator en Direct</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #0b1120;
-      color: #f8fafc;
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --glow-emerald: rgba(16, 185, 129, 0.35);
     }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #060a14;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Fond animé subtil */
+    .bg-grid-pattern {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(30px, -20px) scale(1.08); }
+    }
+
+    .ambient-orb {
+      animation: floatSlow 12s ease-in-out infinite;
+    }
+
+    /* Apparition en cascade des cartes */
+    @keyframes cardEnter {
+      0% {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .mod-card-anim {
+      opacity: 0;
+      animation: cardEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Effet de brillance au survol des boutons et cartes */
+    .shine-effect {
+      position: relative;
+      overflow: hidden;
+    }
+    .shine-effect::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -75%;
+      width: 50%;
+      height: 200%;
+      background: linear-gradient(to right, transparent, rgba(255,255,255,0.18), transparent);
+      transform: rotate(25deg);
+      transition: left 0.65s ease;
+    }
+    .shine-effect:hover::after {
+      left: 135%;
+    }
+
+    /* Animation de la modale */
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.92) translateY(15px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate {
+      animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Scrollbar masquée pour les catégories */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-grid-pattern relative">
+
+  <!-- HALOS LUMINEUX D'ARRIÈRE-PLAN -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="ambient-orb absolute -top-32 -left-32 w-96 h-96 bg-emerald-600/20 rounded-full blur-[120px]"></div>
+    <div class="ambient-orb absolute top-1/3 -right-32 w-[28rem] h-[28rem] bg-teal-500/10 rounded-full blur-[130px]" style="animation-delay: -4s;"></div>
+    <div class="ambient-orb absolute -bottom-40 left-1/3 w-96 h-96 bg-amber-500/10 rounded-full blur-[120px]" style="animation-delay: -8s;"></div>
+  </div>
 
   <!-- BARRE SUPÉRIEURE LIVE -->
-  <div class="bg-slate-950 border-b border-slate-800 text-xs py-2 px-4">
+  <div class="bg-slate-950/90 backdrop-blur-md border-b border-white/5 text-xs py-2 px-4 relative z-50">
     <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-      <div class="flex items-center gap-2 text-slate-300">
+      <div class="flex items-center gap-2.5 text-slate-300">
         <span class="relative flex h-2.5 w-2.5">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 shadow-[0_0_8px_#10b981]"></span>
         </span>
-        <span>Auto-Repost GitHub Actif : <strong class="text-white">KingMods</strong> & <strong class="text-white">ModHub Officiel</strong></span>
+        <span>Flux Auto-Repost : <strong class="text-white font-semibold">KingMods</strong> & <strong class="text-white font-semibold">ModHub Officiel</strong></span>
       </div>
       <div class="flex items-center gap-4 text-slate-400">
-        <span id="mod-counter"><i class="fa-solid fa-database text-emerald-400 mr-1"></i> Chargement...</span>
-        <button onclick="loadMods()" class="hover:text-emerald-400 transition flex items-center gap-1 font-medium">
-          <i class="fa-solid fa-rotate"></i> Actualiser
+        <span id="mod-counter" class="bg-white/5 px-2.5 py-0.5 rounded-full border border-white/10">
+          <i class="fa-solid fa-bolt text-emerald-400 mr-1"></i> Synchronisation...
+        </span>
+        <button onclick="loadMods(true)" id="refresh-btn" class="hover:text-emerald-400 transition flex items-center gap-1.5 font-medium group cursor-pointer">
+          <i class="fa-solid fa-rotate group-hover:rotate-180 transition-transform duration-500"></i> Actualiser
         </button>
       </div>
     </div>
   </div>
 
-  <!-- BARRE DE NAVIGATION PRINCIPALE -->
-  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-xl">
-    <div class="max-w-7xl mx-auto px-4 py-3">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+  <!-- BARRE DE NAVIGATION PRINCIPALE GLASSMORPHISM -->
+  <header class="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-xl border-b border-white/10 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)]">
+    <div class="max-w-7xl mx-auto px-4 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         
-        <!-- Logo -->
-        <a href="#" onclick="resetFilters()" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-700 flex items-center justify-center shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition">
-            <i class="fa-solid fa-tractor text-white text-lg"></i>
+        <!-- Logo Animé -->
+        <a href="#" onclick="resetFilters()" class="flex items-center gap-3.5 group w-fit">
+          <div class="relative w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-600 to-green-800 flex items-center justify-center shadow-lg shadow-emerald-500/30 group-hover:shadow-emerald-500/50 group-hover:scale-105 group-hover:-rotate-3 transition-all duration-300">
+            <i class="fa-solid fa-tractor text-white text-xl"></i>
+            <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-amber-400 rounded-full border-2 border-slate-950"></span>
           </div>
           <div>
-            <h1 class="text-xl font-extrabold tracking-tight text-white">AgriMod <span class="text-emerald-400">Hub</span></h1>
-            <p class="text-[11px] text-slate-400 -mt-1">Agrégateur Automatique FS25 & FS22</p>
+            <div class="flex items-center gap-2">
+              <h1 class="text-xl font-extrabold tracking-tight text-white">AgriMod <span class="bg-gradient-to-r from-emerald-400 to-teal-300 bg-clip-text text-transparent">Hub</span></h1>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">LIVE</span>
+            </div>
+            <p class="text-[11px] text-slate-400 -mt-0.5">Catalogue Automatisé Farming Simulator</p>
           </div>
         </a>
 
-        <!-- Barre de recherche -->
-        <div class="relative flex-1 max-w-xl">
-          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-          <input 
-            type="text" 
-            id="search-input" 
-            oninput="filterMods()"
-            placeholder="Rechercher un tracteur, une carte, une marque, un moddeur..." 
-            class="w-full bg-slate-800/90 border border-slate-700 text-sm text-white rounded-xl pl-10 pr-4 py-2.5 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition"
-          >
+        <!-- Barre de recherche dynamique -->
+        <div class="relative flex-1 max-w-xl group">
+          <div class="absolute -inset-0.5 bg-gradient-to-r from-emerald-500/30 to-teal-500/30 rounded-2xl blur opacity-0 group-focus-within:opacity-100 transition duration-300"></div>
+          <div class="relative flex items-center">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 text-slate-400 group-focus-within:text-emerald-400 transition-colors text-sm"></i>
+            <input 
+              type="text" 
+              id="search-input" 
+              oninput="filterMods()"
+              placeholder="Rechercher un tracteur, une carte, Fendt, John Deere..." 
+              class="w-full bg-slate-900/90 border border-white/10 text-sm text-white rounded-xl pl-11 pr-10 py-2.5 focus:outline-none focus:border-emerald-500/60 transition-all placeholder:text-slate-500"
+            >
+            <button onclick="clearSearch()" id="clear-search-btn" class="hidden absolute right-3 text-slate-500 hover:text-white transition">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
         </div>
 
         <!-- Filtres Sources -->
-        <div class="flex items-center gap-2">
-          <button onclick="setSource('ALL')" id="btn-source-ALL" class="source-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition">
-            Toutes sources
+        <div class="flex items-center gap-2 bg-slate-900/80 p-1.5 rounded-xl border border-white/10 w-fit">
+          <button onclick="setSource('ALL')" id="btn-source-ALL" class="source-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-md shadow-emerald-600/25 transition-all duration-200">
+            Tout voir
           </button>
-          <button onclick="setSource('ModHub')" id="btn-source-ModHub" class="source-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-orange-500"></span> ModHub
+          <button onclick="setSource('ModHub')" id="btn-source-ModHub" class="source-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all duration-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_6px_#f97316]"></span> ModHub
           </button>
-          <button onclick="setSource('KingMods')" id="btn-source-KingMods" class="source-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span> KingMods
+          <button onclick="setSource('KingMods')" id="btn-source-KingMods" class="source-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all duration-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_#fbbf24]"></span> KingMods
           </button>
         </div>
       </div>
 
       <!-- Barre des Catégories -->
-      <nav class="mt-3 pt-3 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto no-scrollbar" id="category-bar">
-        <button onclick="setCategory('ALL')" data-cat="ALL" class="cat-btn active px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap transition">
-          <i class="fa-solid fa-layer-group mr-1"></i> Toutes les catégories
-        </button>
-        <!-- Les autres catégories s'ajoutent automatiquement depuis mods.json -->
+      <nav class="mt-3.5 pt-3 border-t border-white/5 flex items-center gap-2 overflow-x-auto no-scrollbar" id="category-bar">
+        <!-- Injecté dynamiquement -->
       </nav>
     </div>
   </header>
@@ -93,12 +180,47 @@
   <!-- CONTENU PRINCIPAL -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
     
-    <!-- Message d'état si vide ou chargement -->
-    <div id="status-banner" class="hidden mb-8 p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
-      <i class="fa-solid fa-robot text-3xl text-emerald-400 mb-3"></i>
-      <h2 class="text-lg font-bold text-white" id="status-title">En attente de la première synchronisation...</h2>
-      <p class="text-sm text-slate-400 max-w-lg mx-auto mt-1" id="status-desc">
-        Le robot GitHub Actions n'a pas encore rempli le fichier <code>mods.json</code>. Lance-le manuellement dans l'onglet <strong>Actions</strong> de ton dépôt GitHub pour importer les premiers mods !
+    <!-- Bannière Hero Compacte -->
+    <div class="mb-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-emerald-950/40 border border-white/10 backdrop-blur-md relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="relative z-10 max-w-2xl">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-3">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Mise à jour automatique 24h/24
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          Les derniers mods <span class="text-emerald-400">Farming Simulator</span> réunis au même endroit
+        </h2>
+        <p class="text-sm text-slate-400 mt-2">
+          Notre robot surveille en continu les sorties sur KingMods et le ModHub Officiel pour te proposer instantanément les nouveaux tracteurs, outils et cartes.
+        </p>
+      </div>
+      <div class="relative z-10 flex items-center gap-3 shrink-0">
+        <div class="bg-slate-950/70 border border-white/10 rounded-2xl px-4 py-3 text-center">
+          <div class="text-xl font-extrabold text-white" id="stat-total">0</div>
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Mods en ligne</div>
+        </div>
+        <div class="bg-slate-950/70 border border-white/10 rounded-2xl px-4 py-3 text-center">
+          <div class="text-xl font-extrabold text-emerald-400">30 min</div>
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider">Fréquence scan</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Squelettes de chargement (Skeletons) -->
+    <div id="loading-skeleton" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div class="bg-slate-900/60 border border-white/5 rounded-2xl h-80 animate-pulse"></div>
+      <div class="bg-slate-900/60 border border-white/5 rounded-2xl h-80 animate-pulse"></div>
+      <div class="bg-slate-900/60 border border-white/5 rounded-2xl h-80 animate-pulse"></div>
+      <div class="bg-slate-900/60 border border-white/5 rounded-2xl h-80 animate-pulse"></div>
+    </div>
+
+    <!-- Message d'état si vide -->
+    <div id="status-banner" class="hidden mb-8 p-10 rounded-3xl bg-slate-900/80 border border-white/10 backdrop-blur-md text-center">
+      <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto mb-4">
+        <i class="fa-solid fa-robot text-3xl text-emerald-400 animate-bounce"></i>
+      </div>
+      <h2 class="text-xl font-bold text-white" id="status-title">En attente de la première synchronisation...</h2>
+      <p class="text-sm text-slate-400 max-w-lg mx-auto mt-2" id="status-desc">
+        Le robot GitHub Actions est en cours de récupération des mods. Actualise dans quelques instants !
       </p>
     </div>
 
@@ -109,33 +231,39 @@
   </main>
 
   <!-- MODALE DÉTAIL D'UN MOD -->
-  <div id="mod-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal(event)">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
-      <div class="relative h-64 bg-slate-800">
+  <div id="mod-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4" onclick="closeModal(event)">
+    <div class="modal-animate bg-slate-900 border border-white/15 rounded-3xl max-w-2xl w-full overflow-hidden shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)]" onclick="event.stopPropagation()">
+      <div class="relative h-64 sm:h-72 bg-slate-800 overflow-hidden">
         <img id="modal-img" src="" alt="" class="w-full h-full object-cover">
-        <button onclick="closeModal()" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-slate-950/80 text-white hover:bg-red-500 transition flex items-center justify-center">
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-black/30"></div>
+        <button onclick="closeModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-950/70 backdrop-blur-md text-white hover:bg-red-500 hover:rotate-90 transition-all duration-300 flex items-center justify-center border border-white/10">
           <i class="fa-solid fa-xmark"></i>
         </button>
-        <div class="absolute bottom-3 left-3 flex gap-2">
-          <span id="modal-source" class="px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider"></span>
-          <span id="modal-version" class="px-3 py-1 rounded-md text-xs font-bold bg-slate-950/90 text-emerald-400 border border-emerald-500/30"></span>
+        <div class="absolute bottom-4 left-6 flex items-center gap-2">
+          <span id="modal-source" class="px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider shadow-lg"></span>
+          <span id="modal-version" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-950/80 backdrop-blur-md text-emerald-400 border border-emerald-500/30"></span>
         </div>
       </div>
-      <div class="p-6">
+      <div class="p-6 sm:p-8">
         <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-          <span id="modal-category" class="text-emerald-400 font-semibold uppercase"></span>
-          <span id="modal-date"></span>
+          <span id="modal-category" class="text-emerald-400 font-bold uppercase tracking-wider"></span>
+          <span id="modal-date" class="bg-white/5 px-2.5 py-1 rounded-md"></span>
         </div>
-        <h2 id="modal-title" class="text-2xl font-bold text-white mb-2"></h2>
-        <p class="text-xs text-slate-400 mb-4"><i class="fa-solid fa-user-gear mr-1.5 text-slate-500"></i> Auteur : <strong id="modal-author" class="text-slate-200"></strong></p>
-        <p id="modal-desc" class="text-sm text-slate-300 leading-relaxed mb-6 bg-slate-800/50 p-4 rounded-xl border border-slate-800"></p>
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
-          <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
+        <h2 id="modal-title" class="text-2xl sm:text-3xl font-extrabold text-white mb-2 leading-tight"></h2>
+        <p class="text-xs text-slate-400 mb-5 flex items-center gap-2">
+          <i class="fa-solid fa-user-astronaut text-emerald-400"></i> Créateur : <strong id="modal-author" class="text-slate-200"></strong>
+        </p>
+        <div class="bg-slate-950/60 p-4 rounded-2xl border border-white/5 mb-6">
+          <p id="modal-desc" class="text-sm text-slate-300 leading-relaxed"></p>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/10">
+          <button onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition">
             Fermer
           </button>
-          <a id="modal-link" href="#" target="_blank" rel="noopener noreferrer" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition flex items-center gap-2">
-            <span>Voir & Télécharger sur la source</span>
-            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          <a id="modal-link" href="#" target="_blank" rel="noopener noreferrer" class="shine-effect px-6 py-3 rounded-xl text-sm font-bold bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-lg shadow-emerald-600/30 hover:shadow-emerald-500/50 hover:-translate-y-0.5 transition-all flex items-center gap-2.5">
+            <i class="fa-solid fa-download"></i>
+            <span>Télécharger sur la source</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-80"></i>
           </a>
         </div>
       </div>
@@ -143,9 +271,13 @@
   </div>
 
   <!-- PIED DE PAGE -->
-  <footer class="bg-slate-950 border-t border-slate-800 py-6 px-4 text-center text-xs text-slate-500">
-    <p>AgriMod Hub — Agrégation automatique des nouveautés Farming Simulator depuis KingMods et le ModHub Officiel.</p>
-    <p class="mt-1">Tous les fichiers et droits appartiennent à leurs moddeurs respectifs.</p>
+  <footer class="bg-slate-950/90 border-t border-white/5 py-8 px-4 text-center text-xs text-slate-500 mt-12">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2 text-slate-400 font-semibold">
+        <i class="fa-solid fa-tractor text-emerald-500"></i> AgriMod Hub
+      </div>
+      <p>Indexation automatique depuis KingMods & ModHub Officiel. Droits réservés aux moddeurs respectifs.</p>
+    </div>
   </footer>
 
   <script>
@@ -153,40 +285,43 @@
     let currentSource = 'ALL';
     let currentCategory = 'ALL';
 
-    // Chargement automatique depuis le fichier mods.json généré par GitHub Actions
-    async function loadMods() {
+    async function loadMods(manual = false) {
+      const skeleton = document.getElementById('loading-skeleton');
+      if (manual) skeleton.classList.remove('hidden');
+
       try {
-        // Le paramètre ?t= évite le cache navigateur pour toujours voir les derniers mods
         const response = await fetch('mods.json?t=' + Date.now());
         if (!response.ok) throw new Error('Fichier mods.json introuvable');
         const data = await response.json();
         allMods = Array.isArray(data) ? data : [];
         
-        document.getElementById('mod-counter').innerHTML = `<i class="fa-solid fa-database text-emerald-400 mr-1"></i> <strong>${allMods.length}</strong> mods indexés`;
+        document.getElementById('mod-counter').innerHTML = `<i class="fa-solid fa-bolt text-emerald-400 mr-1"></i> <strong>${allMods.length}</strong> mods indexés`;
+        document.getElementById('stat-total').textContent = allMods.length;
         
+        skeleton.classList.add('hidden');
         buildCategories();
         filterMods();
       } catch (err) {
         console.error(err);
+        skeleton.classList.add('hidden');
         document.getElementById('status-banner').classList.remove('hidden');
       }
     }
 
-    // Génère dynamiquement les boutons de catégories présents dans mods.json
     function buildCategories() {
       const bar = document.getElementById('category-bar');
       const categories = [...new Set(allMods.map(m => m.category).filter(Boolean))];
       
       let html = `
-        <button onclick="setCategory('ALL')" data-cat="ALL" class="cat-btn px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${currentCategory === 'ALL' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
-          <i class="fa-solid fa-layer-group mr-1"></i> Toutes les catégories
+        <button onclick="setCategory('ALL')" data-cat="ALL" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 ${currentCategory === 'ALL' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_15px_rgba(16,185,129,0.2)]' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-transparent'}">
+          <i class="fa-solid fa-layer-group mr-1.5"></i> Toutes les catégories
         </button>
       `;
 
       categories.forEach(cat => {
         const isActive = currentCategory === cat;
         html += `
-          <button onclick="setCategory('${cat.replace(/'/g, "\\'")}')" data-cat="${cat}" class="cat-btn px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition ${isActive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
+          <button onclick="setCategory('${cat.replace(/'/g, "\\'")}')" data-cat="${cat}" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 ${isActive ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-[0_0_15px_rgba(16,185,129,0.2)]' : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-transparent'}">
             ${cat}
           </button>
         `;
@@ -197,13 +332,11 @@
     function setSource(source) {
       currentSource = source;
       document.querySelectorAll('.source-btn').forEach(btn => {
-        btn.classList.remove('bg-emerald-600', 'text-white');
-        btn.classList.add('bg-slate-800', 'text-slate-300');
+        btn.className = 'source-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all duration-200 flex items-center gap-1.5';
       });
       const activeBtn = document.getElementById('btn-source-' + source);
       if (activeBtn) {
-        activeBtn.classList.remove('bg-slate-800', 'text-slate-300');
-        activeBtn.classList.add('bg-emerald-600', 'text-white');
+        activeBtn.className = 'source-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-md shadow-emerald-600/25 transition-all duration-200 flex items-center gap-1.5';
       }
       filterMods();
     }
@@ -214,8 +347,14 @@
       filterMods();
     }
 
-    function resetFilters() {
+    function clearSearch() {
       document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      filterMods();
+    }
+
+    function resetFilters() {
+      clearSearch();
       currentSource = 'ALL';
       currentCategory = 'ALL';
       setSource('ALL');
@@ -223,9 +362,14 @@
     }
 
     function filterMods() {
-      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const input = document.getElementById('search-input');
+      const query = input.value.toLowerCase().trim();
+      const clearBtn = document.getElementById('clear-search-btn');
       const grid = document.getElementById('mods-grid');
       const banner = document.getElementById('status-banner');
+
+      if (query.length > 0) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
 
       if (allMods.length === 0) {
         banner.classList.remove('hidden');
@@ -245,8 +389,8 @@
 
       if (filtered.length === 0) {
         banner.classList.remove('hidden');
-        document.getElementById('status-title').textContent = 'Aucun mod ne correspond à ta recherche';
-        document.getElementById('status-desc').textContent = 'Essaie de réinitialiser les filtres ou de changer de mot-clé.';
+        document.getElementById('status-title').textContent = 'Aucun mod trouvé';
+        document.getElementById('status-desc').textContent = 'Essaie de modifier ta recherche ou de réinitialiser les filtres.';
         grid.innerHTML = '';
         return;
       }
@@ -254,37 +398,45 @@
       banner.classList.add('hidden');
       grid.innerHTML = filtered.map((mod, idx) => {
         const isModHub = mod.source === 'ModHub';
-        const badgeColor = isModHub ? 'bg-orange-600 text-white' : 'bg-amber-500 text-slate-950';
+        const badgeStyle = isModHub 
+          ? 'bg-gradient-to-r from-orange-600 to-red-600 text-white shadow-orange-600/30' 
+          : 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-amber-500/30';
         const fallbackImg = 'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80';
+        const delay = Math.min(idx * 50, 600);
 
         return `
-          <article class="bg-slate-900 border border-slate-800 hover:border-emerald-500/50 rounded-2xl overflow-hidden flex flex-col shadow-lg hover:shadow-emerald-500/10 transition group">
+          <article style="animation-delay: ${delay}ms" class="mod-card-anim group bg-slate-900/75 backdrop-blur-md border border-white/10 hover:border-emerald-500/50 rounded-2xl overflow-hidden flex flex-col shadow-xl hover:shadow-[0_15px_35px_-10px_rgba(16,185,129,0.25)] hover:-translate-y-1.5 transition-all duration-300">
             <div class="relative h-48 bg-slate-800 overflow-hidden cursor-pointer" onclick="openModal(${idx})">
-              <img src="${mod.image || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${mod.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wide shadow ${badgeColor}">
+              <img src="${mod.image || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${mod.title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out">
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent opacity-80"></div>
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider shadow-lg ${badgeStyle}">
                 ${mod.source}
               </span>
-              <span class="absolute top-3 right-3 px-2 py-1 rounded-md text-[11px] font-bold bg-slate-950/85 text-emerald-400 border border-emerald-500/30">
+              <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-950/80 backdrop-blur-md text-emerald-400 border border-emerald-500/30">
                 ${mod.version || 'FS25'}
               </span>
+              <span class="absolute bottom-2.5 left-3 text-[11px] font-semibold text-emerald-300 flex items-center gap-1">
+                <i class="fa-solid fa-tag text-[10px]"></i> ${mod.category || 'Matériel'}
+              </span>
             </div>
+            
             <div class="p-4 flex-1 flex flex-col">
               <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
-                <span class="text-emerald-400 font-semibold truncate max-w-[65%]">${mod.category || 'Matériel'}</span>
+                <span class="truncate max-w-[65%]"><i class="fa-solid fa-user text-slate-500 mr-1"></i> ${mod.author || 'Moddeur'}</span>
                 <span>${mod.date || ''}</span>
               </div>
-              <h3 onclick="openModal(${idx})" class="text-base font-bold text-white group-hover:text-emerald-400 transition line-clamp-2 cursor-pointer mb-1.5">
+              <h3 onclick="openModal(${idx})" class="text-base font-bold text-white group-hover:text-emerald-400 transition-colors line-clamp-2 cursor-pointer mb-2">
                 ${mod.title}
               </h3>
-              <p class="text-xs text-slate-400 line-clamp-2 mb-4 flex-1">
-                ${mod.description || 'Cliquez pour consulter les informations du mod.'}
+              <p class="text-xs text-slate-400 line-clamp-2 mb-4 flex-1 leading-relaxed">
+                ${mod.description || 'Cliquez pour consulter les détails complets de ce mod.'}
               </p>
-              <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                <button onclick="openModal(${idx})" class="text-xs font-semibold text-slate-300 hover:text-white transition">
-                  <i class="fa-solid fa-circle-info mr-1 text-emerald-400"></i> Détails
+              <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                <button onclick="openModal(${idx})" class="text-xs font-semibold text-slate-300 hover:text-emerald-400 transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-eye text-emerald-400"></i> Fiche complète
                 </button>
-                <a href="${mod.sourceUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-emerald-600 text-white transition flex items-center gap-1.5">
-                  <span>Source</span>
+                <a href="${mod.sourceUrl}" target="_blank" rel="noopener noreferrer" class="shine-effect px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 transition-all flex items-center gap-1.5">
+                  <span>Télécharger</span>
                   <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                 </a>
               </div>
@@ -293,7 +445,6 @@
         `;
       }).join('');
       
-      // Sauvegarde la liste filtrée actuelle pour l'ouverture de la modale
       window.currentFilteredMods = filtered;
     }
 
@@ -308,14 +459,14 @@
       document.getElementById('modal-title').textContent = mod.title;
       document.getElementById('modal-author').textContent = mod.author || 'Non précisé';
       document.getElementById('modal-category').textContent = mod.category || 'Matériel';
-      document.getElementById('modal-date').textContent = mod.date ? `Ajouté le ${mod.date}` : '';
+      document.getElementById('modal-date').textContent = mod.date ? `Publié le ${mod.date}` : '';
       document.getElementById('modal-desc').textContent = mod.description || 'Aucune description supplémentaire disponible.';
       document.getElementById('modal-version').textContent = mod.version || 'FS25';
       document.getElementById('modal-link').href = mod.sourceUrl || '#';
 
       const sourceBadge = document.getElementById('modal-source');
       sourceBadge.textContent = mod.source;
-      sourceBadge.className = `px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider ${isModHub ? 'bg-orange-600 text-white' : 'bg-amber-500 text-slate-950'}`;
+      sourceBadge.className = `px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider shadow-lg ${isModHub ? 'bg-gradient-to-r from-orange-600 to-red-600 text-white' : 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950'}`;
 
       document.getElementById('mod-modal').classList.remove('hidden');
     }
@@ -326,7 +477,10 @@
       }
     }
 
-    // Lancement au chargement de la page + rafraîchissement toutes les 5 minutes
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
     loadMods();
     setInterval(loadMods, 300000);
   </script>
