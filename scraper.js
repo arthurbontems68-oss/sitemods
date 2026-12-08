@@ -15,10 +15,49 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function resolveUrl(href, base) {
   if (!href) return '';
-  const trimmed = href.trim();
+  let trimmed = String(href).trim();
+  if (!trimmed || trimmed.startsWith('data:image')) return '';
+  if (trimmed.includes(',')) {
+    trimmed = trimmed.split(',')[0].trim().split(/\s+/)[0];
+  }
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
   if (trimmed.startsWith('//')) return 'https:' + trimmed;
   return `${base}/${trimmed.replace(/^\/+/, '')}`;
+}
+
+function extractImage($, card, baseUrl, fallbackUrl) {
+  const imgEl = card.find('img').first();
+  const candidates = [
+    imgEl.attr('data-src'),
+    imgEl.attr('data-lazy-src'),
+    imgEl.attr('data-original'),
+    imgEl.attr('data-bg'),
+    imgEl.attr('src'),
+    imgEl.attr('srcset')
+  ];
+
+  for (const raw of candidates) {
+    const resolved = resolveUrl(raw, baseUrl);
+    if (resolved && !/placeholder|blank\.gif|spacer|avatar|logo\.svg/i.test(resolved)) {
+      return resolved;
+    }
+  }
+
+  const ogImg = $('meta[property="og:image"]').attr('content');
+  const resolvedOg = resolveUrl(ogImg, baseUrl);
+  return resolvedOg || fallbackUrl;
+}
+
+function extractDateFromText(text) {
+  if (!text) return '';
+  const frMatch = text.match(/\b(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\b/);
+  if (frMatch) return frMatch[1];
+  const isoMatch = text.match(/\b(202\d-\d{2}-\d{2})\b/);
+  if (isoMatch) {
+    const [y, m, d] = isoMatch[1].split('-');
+    return `${d}/${m}/${y}`;
+  }
+  return '';
 }
 
 function readExistingMods() {
@@ -41,14 +80,19 @@ function isDuplicate(existingMods, newMods, sourceUrl, title) {
   );
 }
 
-async function fetchKingModsDetails(url, fallbackTitle) {
+async function fetchKingModsDetails(url, fallbackTitle, fallbackImage) {
   let description = `Nouveau mod ${fallbackTitle} disponible sur KingMods. Clique sur Télécharger pour accéder à la fiche complète.`;
   let category = 'Nouveauté KingMods';
   let author = 'Communauté KingMods';
+  let image = fallbackImage;
+  let date = new Date().toLocaleDateString('fr-FR');
 
   try {
-    const { data } = await axios.get(url, { headers: HEADERS, timeout: 10000 });
+    const { data } = await axios.get(url, { headers: HEADERS, timeout: 9000 });
     const $ = cheerio.load(data);
+
+    const betterImg = extractImage($,$('article, main, .mod-detail, body').first(), 'https://www.kingmods.net', fallbackImage);
+    if (betterImg) image = betterImg;
 
     const metaDesc = $('meta[name="description"]').attr('content')?.trim();
     const texts = [];
@@ -65,7 +109,10 @@ async function fetchKingModsDetails(url, fallbackTitle) {
       description = metaDesc.slice(0, 420);
     }
 
-    $('a, span, div, li, p').each((_, el) => {
+    const foundDate = extractDateFromText($('time').first().attr('datetime') || $('time').first().text() \vert{}\vert{}$('article, main').first().text());
+    if (foundDate) date = foundDate;
+
+    $('a, span, div, li, p, time').each((_, el) => {
       const txt = $(el).text().replace(/\s+/g, ' ').trim();
       if (
         category === 'Nouveauté KingMods' &&
@@ -85,7 +132,7 @@ async function fetchKingModsDetails(url, fallbackTitle) {
     });
   } catch (_) {}
 
-  return { description, category, author };
+  return { description, category, author, image, date };
 }
 
 async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) {
@@ -108,13 +155,11 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
         const card = $(el).closest('article, .card, .mod, li, div');
         const rawTitle =
           card.find('h2, h3, h4, .title, .font-bold').first().text() ||
-          $(el).attr('title') ||
-          $(el).text();
+          card.find('img').first().attr('alt') ||
+          $(el).attr('title') \vert{}\vert{}$(el).text();
         const title = rawTitle.replace(/\s+/g, ' ').trim();
-
-        const imgEl = card.find('img').first();
-        const rawImg = imgEl.attr('data-src') || imgEl.attr('data-lazy-src') || imgEl.attr('src');
-        const image = resolveUrl(rawImg, 'https://www.kingmods.net') || DEFAULT_IMG_KM;
+        const image = extractImage($, card, 'https://www.kingmods.net', DEFAULT_IMG_KM);
+        const cardDate = extractDateFromText(card.find('time').first().attr('datetime') || card.find('time').first().text() || card.text());
 
         if (
           title &&
@@ -123,7 +168,12 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
           !/télécharger|voir le mod|nouveaux mods|tous les mods/i.test(title) &&
           !candidates.some(c => c.sourceUrl === fullUrl)
         ) {
-          candidates.push({ title, image, sourceUrl: fullUrl });
+          candidates.push({
+            title,
+            image,
+            sourceUrl: fullUrl,
+            date: cardDate || new Date().toLocaleDateString('fr-FR')
+          });
           foundOnPage++;
         }
       });
@@ -141,13 +191,15 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
     let details = {
       description: `Nouveau mod ${item.title} (${versionLabel}) sur KingMods. Clique sur Télécharger pour accéder à la fiche complète.`,
       category: 'Nouveauté KingMods',
-      author: 'Communauté KingMods'
+      author: 'Communauté KingMods',
+      image: item.image,
+      date: item.date
     };
 
     if (detailedFetched < 20) {
       detailedFetched++;
-      await sleep(250);
-      details = await fetchKingModsDetails(item.sourceUrl, item.title);
+      await sleep(220);
+      details = await fetchKingModsDetails(item.sourceUrl, item.title, item.image);
     }
 
     newMods.push({
@@ -157,10 +209,10 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
       source: 'KingMods',
       version: versionLabel,
       category: details.category,
-      image: item.image,
+      image: details.image || DEFAULT_IMG_KM,
       sourceUrl: item.sourceUrl,
       description: details.description,
-      date: new Date().toLocaleDateString('fr-FR')
+      date: details.date || new Date().toLocaleDateString('fr-FR')
     });
   }
 }
@@ -178,7 +230,6 @@ async function scrapeModHub(existingMods, newMods) {
       const $ = cheerio.load(data);
       let found = 0;
 
-      // Cherche les cartes ou liens contenant mod_id
       $('a[href*="mod_id="]').each((_, el) => {
         const href = $(el).attr('href');
         const fullUrl = resolveUrl(href, 'https://www.farming-simulator.com');
@@ -189,8 +240,7 @@ async function scrapeModHub(existingMods, newMods) {
         const title = (
           card.find('.mod-item__title, .mods_item_title, h2, h3, h4').first().text() ||
           imgEl.attr('alt') ||
-          $(el).attr('title') ||
-          $(el).text()
+          $(el).attr('title') \vert{}\vert{}$(el).text()
         ).replace(/\s+/g, ' ').trim();
 
         const author = (
@@ -198,8 +248,8 @@ async function scrapeModHub(existingMods, newMods) {
           'GIANTS / ModHub'
         );
 
-        const rawImg = imgEl.attr('data-src') || imgEl.attr('src');
-        const image = resolveUrl(rawImg, 'https://www.farming-simulator.com') || DEFAULT_IMG_MH;
+        const image = extractImage($, card, 'https://www.farming-simulator.com', DEFAULT_IMG_MH);
+        const pubDate = extractDateFromText(card.find('time, .mod-item__date, .date').first().text() || card.text()) || new Date().toLocaleDateString('fr-FR');
 
         if (!title || title.length < 2 || title.length > 140) return;
         if (isDuplicate(existingMods, newMods, fullUrl, title)) return;
@@ -215,7 +265,7 @@ async function scrapeModHub(existingMods, newMods) {
           image,
           sourceUrl: fullUrl,
           description: `Mod officiel publié sur le ModHub (${target.ver}) par ${author}. Clique sur Télécharger pour accéder à la fiche complète.`,
-          date: new Date().toLocaleDateString('fr-FR')
+          date: pubDate
         });
       });
 
