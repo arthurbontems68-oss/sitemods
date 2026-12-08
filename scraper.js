@@ -33,10 +33,18 @@ function readExistingMods() {
   }
 }
 
-async function fetchModDetails(url, fallbackTitle, fallbackSource) {
-  let description = `Nouveau mod ${fallbackTitle} disponible sur ${fallbackSource}. Clique sur Télécharger pour accéder à la fiche complète.`;
-  let category = fallbackSource === 'ModHub' ? 'ModHub Officiel' : 'Nouveauté KingMods';
-  let author = fallbackSource === 'ModHub' ? 'GIANTS / ModHub' : 'Communauté KingMods';
+function isDuplicate(existingMods, newMods, sourceUrl, title) {
+  const normTitle = (title || '').toLowerCase().trim();
+  return (
+    existingMods.some(m => (m.sourceUrl && m.sourceUrl === sourceUrl) || (normTitle && m.title && m.title.toLowerCase().trim() === normTitle)) ||
+    newMods.some(m => (m.sourceUrl && m.sourceUrl === sourceUrl) || (normTitle && m.title && m.title.toLowerCase().trim() === normTitle))
+  );
+}
+
+async function fetchKingModsDetails(url, fallbackTitle) {
+  let description = `Nouveau mod ${fallbackTitle} disponible sur KingMods. Clique sur Télécharger pour accéder à la fiche complète.`;
+  let category = 'Nouveauté KingMods';
+  let author = 'Communauté KingMods';
 
   try {
     const { data } = await axios.get(url, { headers: HEADERS, timeout: 10000 });
@@ -72,12 +80,10 @@ async function fetchModDetails(url, fallbackTitle, fallbackSource) {
         /^(auteur|moddeur|créateur|by)\s*:?\s*/i.test(txt)
       ) {
         const cleaned = txt.replace(/^(auteur|moddeur|créateur|by)\s*:?\s*/i, '').trim();
-        if (cleaned.length > 1 && cleaned.length < 45) author = cleaned;
+        if (cleaned && cleaned.length > 1 && cleaned.length < 45) author = cleaned;
       }
     });
-  } catch (_) {
-    // Garde les valeurs par défaut si la fiche individuelle bloque ou expire
-  }
+  } catch (_) {}
 
   return { description, category, author };
 }
@@ -130,10 +136,7 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
 
   let detailedFetched = 0;
   for (const item of candidates.slice(0, 60)) {
-    const exists =
-      existingMods.some(m => m.sourceUrl === item.sourceUrl || (m.title && m.title.toLowerCase() === item.title.toLowerCase())) ||
-      newMods.some(m => m.sourceUrl === item.sourceUrl);
-    if (exists) continue;
+    if (isDuplicate(existingMods, newMods, item.sourceUrl, item.title)) continue;
 
     let details = {
       description: `Nouveau mod ${item.title} (${versionLabel}) sur KingMods. Clique sur Télécharger pour accéder à la fiche complète.`,
@@ -144,7 +147,7 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
     if (detailedFetched < 20) {
       detailedFetched++;
       await sleep(250);
-      details = await fetchModDetails(item.sourceUrl, item.title, 'KingMods');
+      details = await fetchKingModsDetails(item.sourceUrl, item.title);
     }
 
     newMods.push({
@@ -165,6 +168,7 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
 async function scrapeModHub(existingMods, newMods) {
   const targets = [
     { url: 'https://www.farming-simulator.com/mods.php?lang=fr&country=fr&title=fs2025&filter=latest&page=0', ver: 'FS25' },
+    { url: 'https://www.farming-simulator.com/mods.php?lang=fr&country=fr&title=fs2025&filter=latest&page=1', ver: 'FS25' },
     { url: 'https://www.farming-simulator.com/mods.php?lang=fr&country=fr&title=fs2022&filter=latest&page=0', ver: 'FS22' }
   ];
 
@@ -174,19 +178,31 @@ async function scrapeModHub(existingMods, newMods) {
       const $ = cheerio.load(data);
       let found = 0;
 
-      $('.mod-item').slice(0, 20).each((_, el) => {
-        const title = $(el).find('.mod-item__title').text().trim();
-        const author = $(el).find('.mod-item__author').text().replace(/^par\s*:?\s*/i, '').trim() || 'GIANTS / ModHub';
-        const link = $(el).find('a').attr('href');
-        const img = $(el).find('img').attr('src');
+      // Cherche les cartes ou liens contenant mod_id
+      $('a[href*="mod_id="]').each((_, el) => {
+        const href = $(el).attr('href');
+        const fullUrl = resolveUrl(href, 'https://www.farming-simulator.com');
+        if (!fullUrl) return;
 
-        if (!title || !link) return;
-        const fullUrl = resolveUrl(link, 'https://www.farming-simulator.com');
+        const card = $(el).closest('.mod-item, .mods_item, article, .card, li, div');
+        const imgEl = card.find('img').first();
+        const title = (
+          card.find('.mod-item__title, .mods_item_title, h2, h3, h4').first().text() ||
+          imgEl.attr('alt') ||
+          $(el).attr('title') ||
+          $(el).text()
+        ).replace(/\s+/g, ' ').trim();
 
-        const exists =
-          existingMods.some(m => m.sourceUrl === fullUrl || (m.title && m.title.toLowerCase() === title.toLowerCase())) ||
-          newMods.some(m => m.sourceUrl === fullUrl);
-        if (exists) return;
+        const author = (
+          card.find('.mod-item__author, .mods_item_author').first().text().replace(/^par\s*:?\s*/i, '').trim() ||
+          'GIANTS / ModHub'
+        );
+
+        const rawImg = imgEl.attr('data-src') || imgEl.attr('src');
+        const image = resolveUrl(rawImg, 'https://www.farming-simulator.com') || DEFAULT_IMG_MH;
+
+        if (!title || title.length < 2 || title.length > 140) return;
+        if (isDuplicate(existingMods, newMods, fullUrl, title)) return;
 
         found++;
         newMods.push({
@@ -196,7 +212,7 @@ async function scrapeModHub(existingMods, newMods) {
           source: 'ModHub',
           version: target.ver,
           category: 'ModHub Officiel',
-          image: resolveUrl(img, 'https://www.farming-simulator.com') || DEFAULT_IMG_MH,
+          image,
           sourceUrl: fullUrl,
           description: `Mod officiel publié sur le ModHub (${target.ver}) par ${author}. Clique sur Télécharger pour accéder à la fiche complète.`,
           date: new Date().toLocaleDateString('fr-FR')
