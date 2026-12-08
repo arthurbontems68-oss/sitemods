@@ -1,9 +1,1 @@
-{
-  "name": "agrimod-scraper",
-  "version": "1.0.0",
-  "private": true,
-  "dependencies": {
-    "axios": "^1.7.9",
-    "cheerio": "^1.0.0"
-  }
-}
+[]
