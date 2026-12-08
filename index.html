@@ -150,6 +150,7 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 .pl-pill.on{background:var(--cyan);color:#163036;border-color:#5ba8b2}
 [data-theme=dark] .pl-pill.on{background:#1d3b42;color:var(--cyan);border-color:#30626d}
 .pl-pill em{font-style:normal;background:var(--surface);padding:1px 8px;border-radius:99px;font-size:11.5px}
+.public-note{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:7px}
 .admin-box{background:var(--bg);border:1.5px dashed var(--coral);border-radius:20px;padding:16px;display:grid;gap:12px}
 .admin-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .admin-row input,.admin-row select{height:40px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);padding:0 14px;font-size:13.5px}
@@ -401,7 +402,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
       <div>
         <div id="hello" class="hello hidden" onclick="openAcc('favs')"></div>
         <h2 id="hero-title"></h2>
-        <p class="lead">Les nouveautés de KingMods et du ModHub officiel sont récupérées automatiquement, avec photos, dates de publication et playlists personnalisées.</p>
+        <p class="lead">Les nouveautés de KingMods et du ModHub officiel sont récupérées automatiquement, avec photos, dates de publication et playlists publiques partagées.</p>
         <div class="cta">
           <span class="live-pill"><span class="dot"></span><span id="mod-counter"><i class="fa-solid fa-database"></i> Initialisation...</span></span>
           <a class="btn y" href="#catalogue">Parcourir les mods</a>
@@ -433,8 +434,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
   <section id="playlist-panel" class="playlist-bar hidden" aria-label="Playlists et classement">
     <div class="playlist-top">
       <div class="playlist-pills" id="playlist-pills"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn c s" onclick="exportPlaylists()"><i class="fa-solid fa-file-export"></i> Exporter playlists</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="public-note"><i class="fa-solid fa-globe"></i> Source en ligne : <strong>playlists.json</strong></span>
+        <button type="button" class="btn c s" onclick="exportPlaylists()"><i class="fa-solid fa-file-export"></i> Exporter playlists.json</button>
         <label class="btn soft s" style="cursor:pointer"><i class="fa-solid fa-file-import"></i> Importer<input type="file" accept="application/json,.json" hidden onchange="importPlaylists(this)"></label>
       </div>
     </div>
@@ -453,6 +455,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
         <select id="admin-mod-select" aria-label="Choisir un mod à ajouter"></select>
         <button type="button" class="btn c s" onclick="addSelectedModToPlaylist()"><i class="fa-solid fa-list-check"></i> Ajouter au classement</button>
       </div>
+      <p style="font-size:12.5px;color:var(--mute)">Astuce : clique sur <strong>Exporter playlists.json</strong> puis remplace le fichier <code>playlists.json</code> sur GitHub pour publier tes changements à tous les visiteurs.</p>
     </div>
   </section>
 
@@ -625,7 +628,7 @@ const store = {
 };
 let favs = new Set(store.get('amh-favs', []));
 let isAdmin = !!store.get('amh-admin', false);
-let playlists = store.get('amh-playlists', [
+let playlists = store.get('amh-playlists-draft', [
   { id: 'top-mods', name: 'Classement Top Mods', items: [] },
   { id: 'pack-ferme', name: 'Playlist Pack Ferme', items: [] }
 ]);
@@ -698,13 +701,32 @@ function showSkeleton() {
   $('mods-grid').innerHTML = '<div class="sk"></div>'.repeat(8);
 }
 
-/* Playlists & Admin */
+/* Playlists publiques (playlists.json) & Admin */
 function getActivePlaylist() {
   return playlists.find(p => p.id === activePlaylistId) || playlists[0];
 }
 function savePlaylists() {
-  store.set('amh-playlists', playlists);
+  store.set('amh-playlists-draft', playlists);
   store.set('amh-active-pl', activePlaylistId);
+}
+async function loadOnlinePlaylists() {
+  try {
+    const res = await fetch('playlists.json?t=' + Date.now());
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data.playlists) && data.playlists.length) {
+      playlists = data.playlists;
+      if (!playlists.some(p => p.id === activePlaylistId)) {
+        activePlaylistId = playlists[0].id;
+      }
+      store.set('amh-playlists-draft', playlists);
+      store.set('amh-active-pl', activePlaylistId);
+      renderPlaylistsBar();
+      filterMods();
+    }
+  } catch (err) {
+    console.warn('Chargement playlists.json impossible :', err);
+  }
 }
 function syncAdminUI() {
   $('admin-btn').classList.toggle('active-admin', isAdmin);
@@ -773,7 +795,7 @@ function createPlaylist() {
   savePlaylists();
   renderPlaylistsBar();
   filterMods();
-  toast(`Playlist "${name}" créée`);
+  toast(`Playlist "${name}" créée (pense à exporter playlists.json)`);
 }
 function deleteCurrentPlaylist() {
   if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
@@ -829,11 +851,11 @@ function addSelectedModToPlaylist() {
 }
 function exportPlaylists() {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'AgriMod Playlists', playlists }, null, 2)], { type: 'application/json' }));
-  a.download = 'agrimod-playlists.json';
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ playlists }, null, 2)], { type: 'application/json' }));
+  a.download = 'playlists.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast('Playlists exportées');
+  toast('playlists.json exporté — mets-le sur GitHub pour tout le monde');
 }
 function importPlaylists(input) {
   const f = input.files[0]; input.value = '';
@@ -865,7 +887,10 @@ async function loadMods(manual = false) {
   }
   if (!allMods.length) showSkeleton();
   try {
-    const response = await fetch('mods.json?t=' + Date.now());
+    const [response] = await Promise.all([
+      fetch('mods.json?t=' + Date.now()),
+      loadOnlinePlaylists()
+    ]);
     if (!response.ok) throw new Error('mods.json introuvable');
     const data = await response.json();
     const prev = allMods.length;
@@ -995,7 +1020,7 @@ function filterMods() {
     banner.classList.remove('hidden'); $('more').classList.add('hidden'); grid.innerHTML = '';
     if (currentSection === 'ranking' && !query && currentSource === 'ALL' && currentCategory === 'ALL' && !favOnly) {
       $('status-title').textContent = 'Playlist vide pour l\u2019instant';
-      $('status-desc').textContent = isAdmin ? 'Ajoute des mods depuis le sélecteur Admin ou via l\u2019icône playlist sur chaque carte.' : 'Active le mode Admin (icône bouclier en haut) pour ajouter des mods au classement.';
+      $('status-desc').textContent = isAdmin ? 'Ajoute des mods depuis le sélecteur Admin ou via l\u2019icône playlist sur chaque carte.' : 'Aucune sélection enregistrée dans playlists.json pour cette liste.';
     } else {
       $('status-title').textContent = favOnly ? 'Aucun favori pour l\u2019instant' : 'Aucun mod ne correspond à ta recherche';
       $('status-desc').textContent = favOnly ? 'Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.' : 'Essaie d\u2019autres mots-clés ou réinitialise les filtres.';
