@@ -411,7 +411,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
         </div>
       </div>
       <div class="hvis">
-        <div class="photo"><img id="hero-img" alt="" src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80"></div>
+        <div class="photo"><img id="hero-img" referrerpolicy="no-referrer" alt="" src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80"></div>
         <a class="cap" id="hero-cap" href="#catalogue" target="_blank" rel="noopener noreferrer">Dernier ajout en cours de chargement</a>
         <svg class="badge" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="59" fill="#E0FEFF"/><defs><path id="cp" d="M60,60 m-41,0 a41,41 0 1,1 82,0 a41,41 0 1,1 -82,0"/></defs><text><textPath href="#cp">FS25 • FS22 • NOUVEAUX MODS • EN DIRECT •</textPath></text></svg>
         <i class="fl f1 fa-solid fa-wheat-awn"></i><i class="fl f2 fa-solid fa-seedling"></i><i class="fl f3 fa-solid fa-tractor"></i>
@@ -478,7 +478,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 <div id="mod-modal" class="hidden" onclick="closeModal(event)" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="mbox" onclick="event.stopPropagation()">
     <div class="mimg">
-      <img id="modal-img" src="" alt="">
+      <img id="modal-img" referrerpolicy="no-referrer" src="" alt="">
       <button class="x" onclick="closeModal()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
       <button class="mnav" style="left:12px" onclick="navModal(-1)" aria-label="Précédent"><i class="fa-solid fa-chevron-left"></i></button>
       <button class="mnav" style="right:12px" onclick="navModal(1)" aria-label="Suivant"><i class="fa-solid fa-chevron-right"></i></button>
@@ -1073,7 +1073,7 @@ function cardHTML(mod, idx) {
 
   return `<article class="card" data-i="${idx}">
     <div class="media" onclick="openModal(${idx})">
-      <img src="${esc(sanitizeImgUrl(mod.image))}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="${esc(mod.title)}">
+      <img referrerpolicy="no-referrer" loading="lazy" src="${esc(sanitizeImgUrl(mod.image))}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="${esc(mod.title)}">
       <span class="src"><i style="background:var(--${isHub ? 'hub' : 'king'})"></i>${esc(mod.source)}</span>
       ${rankBadge}
       <button class="fav ${fav ? 'on' : ''}" onclick="toggleFav(event,${idx})" aria-label="Favori"><i class="fa-${fav ? 'solid' : 'regular'} fa-star"></i></button>
@@ -1409,11 +1409,11 @@ function renderFavPane() {
   const u = me(); if (!u) return;
   const items = [...favs].map(k => ({ k, m: modByKey(k) }));
   $('fav-list').innerHTML = items.length ? items.map(({ k, m }, i) => m
-    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
+    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img referrerpolicy="no-referrer" src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
     : `<div class="fitem"><div><b style="cursor:default">Mod introuvable</b><small>Il n'est plus dans la liste actuelle</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button></div>`).join('')
     : '<div class="empty"><i class="fa-regular fa-star"></i><br>Aucun favori pour l\u2019instant. Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.</div>';
   const rec = (u.recent || []).map(modByKey).filter(Boolean);
-  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
+  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img referrerpolicy="no-referrer" src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
 }
 function unfav(k) { favs.delete(k); saveFavs(); filterMods(); toast('Retiré des favoris'); }
 
