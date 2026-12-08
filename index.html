@@ -2,6 +2,7 @@
 <html lang="fr" data-theme="light">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AgriMod Hub — Mods Farming Simulator en direct</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -716,6 +717,7 @@ function getActivePlaylist() {
   return playlists.find(p => p.id === activePlaylistId) || playlists[0];
 }
 function savePlaylists() {
+  if (JSON.stringify(playlists) !== JSON.stringify(store.get('amh-playlists-draft', playlists))) store.set('amh-playlists-dirty', true);
   store.set('amh-playlists-draft', playlists);
   store.set('amh-active-pl', activePlaylistId);
 }
@@ -725,6 +727,11 @@ async function loadOnlinePlaylists() {
     if (!res.ok) return;
     const data = await res.json();
     if (Array.isArray(data.playlists) && data.playlists.length) {
+      // Des changements Admin pas encore publiés ne doivent pas être écrasés
+      if (store.get('amh-playlists-dirty', false)) {
+        if (JSON.stringify(data.playlists) !== JSON.stringify(playlists)) return;
+        store.set('amh-playlists-dirty', false);
+      }
       playlists = data.playlists;
       if (!playlists.some(p => p.id === activePlaylistId)) {
         activePlaylistId = playlists[0].id;
