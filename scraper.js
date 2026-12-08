@@ -16,13 +16,18 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 function resolveUrl(href, base) {
   if (!href) return '';
   let trimmed = String(href).trim();
-  if (!trimmed || trimmed.startsWith('data:image')) return '';
+  if (!trimmed || trimmed.startsWith('data:image') || trimmed.startsWith('blob:') || trimmed.startsWith('javascript:')) {
+    return '';
+  }
   if (trimmed.includes(',')) {
     trimmed = trimmed.split(',')[0].trim().split(/\s+/)[0];
   }
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+  if (trimmed.startsWith('http://')) {
+    trimmed = trimmed.replace(/^http:\/\//i, 'https://');
+  }
+  if (trimmed.startsWith('https://')) return trimmed;
   if (trimmed.startsWith('//')) return 'https:' + trimmed;
-  return `${base}/${trimmed.replace(/^\/+/, '')}`;
+  return `${base.replace(/\/+$/, '')}/${trimmed.replace(/^\/+/, '')}`;
 }
 
 function extractImage($, card, baseUrl, fallbackUrl) {
