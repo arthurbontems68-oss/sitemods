@@ -30,27 +30,42 @@ function resolveUrl(href, base) {
   return `${base.replace(/\/+$/, '')}/${trimmed.replace(/^\/+/, '')}`;
 }
 
-function extractImage($, card, baseUrl, fallbackUrl) {
-  const imgEl = card.find('img').first();
-  const candidates = [
-    imgEl.attr('data-src'),
-    imgEl.attr('data-lazy-src'),
-    imgEl.attr('data-original'),
-    imgEl.attr('data-bg'),
-    imgEl.attr('src'),
-    imgEl.attr('srcset')
-  ];
+function isJunkImageUrl(url) {
+  if (!url) return true;
+  return /placeholder|blank\.gif|spacer|avatar|logo|banner|promo|ingm|default[-_]?img|no[-_]?image|icon/i.test(url);
+}
 
-  for (const raw of candidates) {
-    const resolved = resolveUrl(raw, baseUrl);
-    if (resolved && !/placeholder|blank\.gif|spacer|avatar|logo\.svg/i.test(resolved)) {
-      return resolved;
+function extractImage($, card, baseUrl, fallbackUrl, linkEl = null) {
+  const scopes = [];
+  if (linkEl && linkEl.length) scopes.push(linkEl);
+  if (card && card.length) scopes.push(card);
+
+  for (const scope of scopes) {
+    const imgs = scope.find('img').toArray();
+    for (const img of imgs) {
+      const imgEl = $(img);
+      const candidates = [
+        imgEl.attr('data-src'),
+        imgEl.attr('data-lazy-src'),
+        imgEl.attr('data-original'),
+        imgEl.attr('data-bg'),
+        imgEl.attr('src'),
+        imgEl.attr('srcset')
+      ];
+      for (const raw of candidates) {
+        const resolved = resolveUrl(raw, baseUrl);
+        if (resolved && !isJunkImageUrl(resolved)) {
+          return resolved;
+        }
+      }
     }
   }
 
   const ogImg = $('meta[property="og:image"]').attr('content');
   const resolvedOg = resolveUrl(ogImg, baseUrl);
-  return resolvedOg || fallbackUrl;
+  if (resolvedOg && !isJunkImageUrl(resolvedOg)) return resolvedOg;
+
+  return fallbackUrl;
 }
 
 function extractDateFromText(text) {
@@ -164,7 +179,7 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
           $(el).attr('title') ||
           $(el).text();
         const title = rawTitle.replace(/\s+/g, ' ').trim();
-        const image = extractImage($, card, 'https://www.kingmods.net', DEFAULT_IMG_KM);
+        const image = extractImage($, card, 'https://www.kingmods.net', DEFAULT_IMG_KM, $(el));
         const cardDate = extractDateFromText(card.find('time').first().attr('datetime') || card.find('time').first().text() || card.text());
 
         if (
@@ -259,7 +274,7 @@ async function scrapeModHub(existingMods, newMods) {
           'GIANTS / ModHub'
         );
 
-        const image = extractImage($, node, 'https://www.farming-simulator.com', DEFAULT_IMG_MH);
+        const image = extractImage($, node, 'https://www.farming-simulator.com', DEFAULT_IMG_MH, linkEl);
         const pubDate = extractDateFromText(node.find('time, .mod-item__date, .date').first().text() || node.text()) || new Date().toLocaleDateString('fr-FR');
 
         if (!title || title.length < 2 || title.length > 140) continue;
