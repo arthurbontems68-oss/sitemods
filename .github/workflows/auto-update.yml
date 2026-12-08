@@ -2,8 +2,8 @@ name: Mise a jour automatique des mods
 
 on:
   schedule:
-    - cron: '*/1* * * *' # Tourne automatiquement toutes les 30 minutes
-  workflow_dispatch: # Permet aussi de le lancer manuellement d'un clic
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,13 +20,13 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Installation des dépendances
-        run: npm install
+      - name: Installation des outils
+        run: npm install rss-parser axios cheerio --no-save
 
-      - name: Exécution du scraper
+      - name: Exécution du robot
         run: node scraper.js
 
-      - name: Sauvegarde automatique des nouveaux mods
+      - name: Sauvegarde des nouveaux mods
         run: |
           git config user.name "AgriMod Bot"
           git config user.email "bot@agrimod.local"
