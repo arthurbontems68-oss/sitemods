@@ -643,6 +643,16 @@ const $ = id => document.getElementById(id);
 const modKey = m => m.sourceUrl || m.title;
 const favKey = modKey;
 
+function sanitizeImgUrl(url) {
+  if (!url || typeof url !== 'string') return fallbackImg;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith('data:image')) return fallbackImg;
+  if (trimmed.startsWith('//')) return 'https:' + trimmed;
+  if (trimmed.startsWith('http://')) return trimmed.replace(/^http:\/\//i, 'https://');
+  if (trimmed.startsWith('https://')) return trimmed;
+  return fallbackImg;
+}
+
 /* Thème */
 function applyTheme(t) { document.documentElement.dataset.theme = t; }
 function toggleTheme() {
@@ -929,7 +939,7 @@ function heroShow() {
   const m = [...allMods].sort((a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i)[0];
   if (!m) return;
   const i = $('hero-img');
-  i.src = m.image || fallbackImg; i.onerror = () => { i.onerror = null; i.src = fallbackImg; };
+  i.src = sanitizeImgUrl(m.image); i.onerror = () => { i.onerror = null; i.src = fallbackImg; };
   const c = $('hero-cap');
   c.textContent = 'Dernier ajout : ' + m.title; c.href = m.sourceUrl || '#';
 }
@@ -1056,7 +1066,7 @@ function cardHTML(mod, idx) {
 
   return `<article class="card" data-i="${idx}">
     <div class="media" onclick="openModal(${idx})">
-      <img src="${esc(mod.image || fallbackImg)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="${esc(mod.title)}" loading="lazy" referrerpolicy="no-referrer">
+      <img src="${esc(sanitizeImgUrl(mod.image))}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="${esc(mod.title)}">
       <span class="src"><i style="background:var(--${isHub ? 'hub' : 'king'})"></i>${esc(mod.source)}</span>
       ${rankBadge}
       <button class="fav ${fav ? 'on' : ''}" onclick="toggleFav(event,${idx})" aria-label="Favori"><i class="fa-${fav ? 'solid' : 'regular'} fa-star"></i></button>
@@ -1131,7 +1141,7 @@ function openModal(index, override) {
   if (!mod) return;
   modalIdx = override ? -1 : index; modalMod = mod; pushRecent(mod);
   const img = $('modal-img'); img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
-  img.src = mod.image || fallbackImg; img.onerror = () => { img.onerror = null; img.src = fallbackImg; };
+  img.src = sanitizeImgUrl(mod.image); img.onerror = () => { img.onerror = null; img.src = fallbackImg; };
   $('modal-title').textContent = mod.title;
   $('modal-author').textContent = mod.author || 'Non précisé';
   $('modal-category').textContent = mod.category || 'Matériel';
@@ -1387,16 +1397,16 @@ function renderAcc() {
   $('avc-list').innerHTML = AVC.map((c, i) => `<button type="button" style="background:${c}" class="${!u.avatar && (u.avColor || AVC[0]) === c ? 'on' : ''}" onclick="setAvc(${i})" aria-label="Couleur ${i + 1}"></button>`).join('');
   renderFavPane();
 }
-function miniMod(m) { return `${esc(m.image || fallbackImg)}`; }
+function miniMod(m) { return `${esc(sanitizeImgUrl(m.image))}`; }
 function renderFavPane() {
   const u = me(); if (!u) return;
   const items = [...favs].map(k => ({ k, m: modByKey(k) }));
   $('fav-list').innerHTML = items.length ? items.map(({ k, m }, i) => m
-    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}" referrerpolicy="no-referrer"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
+    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
     : `<div class="fitem"><div><b style="cursor:default">Mod introuvable</b><small>Il n'est plus dans la liste actuelle</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button></div>`).join('')
     : '<div class="empty"><i class="fa-regular fa-star"></i><br>Aucun favori pour l\u2019instant. Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.</div>';
   const rec = (u.recent || []).map(modByKey).filter(Boolean);
-  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))" referrerpolicy="no-referrer">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
+  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
 }
 function unfav(k) { favs.delete(k); saveFavs(); filterMods(); toast('Retiré des favoris'); }
 
