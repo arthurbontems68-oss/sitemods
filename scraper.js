@@ -32,19 +32,28 @@ function absUrl(href, base) {
 
 // On ne garde que les vraies photos de mods (pas les logos, avatars ou icônes de catégorie)
 const isKmImage = u => /kingmods\.net\/uploads\/[^?]*\/(mods|packs)\//i.test(u) || /i\.ytimg\.com\/vi\//i.test(u);
+const isMhAny = u => /\/modHub\/storage\/[^?]*\.(jpe?g|png|webp)/i.test(u) && !/icon_|logo|avatar/i.test(u);
 const isMhImage = (u, id) => new RegExp(`/modHub/storage/0*${id}/[^?]*\\.(jpe?g|png|webp)`, 'i').test(u);
 
 function imageCandidates($, scope, base) {
   const out = [];
-  scope.find('img').each((_, el) => {
-    for (const attr of ['data-src', 'data-lazy-src', 'data-original', 'src', 'data-srcset', 'srcset']) {
-      let v = $(el).attr(attr);
-      if (v && attr.endsWith('srcset')) v = v.split(',')[0].trim().split(/\s+/)[0];
-      const u = absUrl(v, base);
-      if (u) out.push(u);
-    }
+  const push = v => { const u = absUrl(v, base); if (u) out.push(u); };
+  const fromSrcset = v => String(v || '').split(',').map(p => p.trim().split(/\s+/)[0]).filter(Boolean);
+  scope.find('img, source').each((_, el) => {
+    for (const attr of ['data-src', 'data-lazy-src', 'data-original', 'src']) push($(el).attr(attr));
+    for (const attr of ['data-srcset', 'srcset']) fromSrcset($(el).attr(attr)).forEach(push);
+  });
+  // Images en CSS : style="background-image:url(...)"
+  scope.find('[style*="url("]').each((_, el) => {
+    const m = String($(el).attr('style')).match(/url\(['"]?([^'")]+)['"]?\)/i);
+    if (m) push(m[1]);
   });
   return out;
+}
+
+// Dernier recours : balises og:image / twitter:image de la fiche
+function metaImage($, base) {
+  return absUrl($('meta[property="og:image"]').attr('content') || $('meta[name="twitter:image"]').attr('content'), base);
 }
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -107,7 +116,9 @@ async function detailKingMods(url) {
   const $ = await load(url);
   const meta = clean($('meta[name="description"]').attr('content'));
   const og = absUrl($('meta[property="og:image"]').attr('content'), KM);
-  const image = isKmImage(og) ? og : imageCandidates($, $('body'), KM).find(isKmImage) || '';
+  const cands = imageCandidates($, $('body'), KM);
+  const image = (isKmImage(og) ? og : '') || cands.find(isKmImage)
+    || cands.find(u => /kingmods\.net\/uploads\//i.test(u) && !/avatar|logo|categor|flag/i.test(u)) || og || '';
   // La catégorie est écrite entre parenthèses : « … le mod X (Grands tracteurs, …) pour FS25 »
   const category = clean((meta.match(/\(([^()]+(?:\([^()]*\))?)\)\s+(?:pour|for) FS/) || [])[1]).split(',')[0];
 
@@ -175,7 +186,10 @@ async function detailModHub(url) {
   const id = url.match(/mod_id=(\d+)/)[1];
   const $ = await load(`${url}&lang=en&country=gb`);   // en anglais : libellés stables
   const images = imageCandidates($, $('body'), MH).filter(u => isMhImage(u, id));
-  const image = images.find(u => /screenshot/i.test(u)) || images[0] || '';
+  const anyImgs = imageCandidates($, $('body'), MH).filter(isMhAny);
+  const og = metaImage($, MH);
+  const image = images.find(u => /screenshot/i.test(u)) || images[0]
+    || anyImgs.find(u => /screenshot/i.test(u)) || anyImgs[0] || (isMhAny(og) ? og : '');
 
   $('script, style').remove();
   const text = clean($('body').text());
