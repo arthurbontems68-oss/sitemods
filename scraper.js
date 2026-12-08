@@ -96,7 +96,7 @@ async function fetchKingModsDetails(url, fallbackTitle, fallbackImage) {
     const { data } = await axios.get(url, { headers: HEADERS, timeout: 9000 });
     const $ = cheerio.load(data);
 
-    const betterImg = extractImage($,$('article, main, .mod-detail, body').first(), 'https://www.kingmods.net', fallbackImage);
+    const betterImg = extractImage($, $('article, main, .mod-detail, body').first(), 'https://www.kingmods.net', fallbackImage);
     if (betterImg) image = betterImg;
 
     const metaDesc = $('meta[name="description"]').attr('content')?.trim();
@@ -114,7 +114,7 @@ async function fetchKingModsDetails(url, fallbackTitle, fallbackImage) {
       description = metaDesc.slice(0, 420);
     }
 
-    const foundDate = extractDateFromText($('time').first().attr('datetime') || $('time').first().text() \vert{}\vert{}$('article, main').first().text());
+    const foundDate = extractDateFromText($('time').first().attr('datetime') || $('time').first().text() || $('article, main').first().text());
     if (foundDate) date = foundDate;
 
     $('a, span, div, li, p, time').each((_, el) => {
@@ -161,7 +161,8 @@ async function scrapeKingMods(versionSlug, versionLabel, existingMods, newMods) 
         const rawTitle =
           card.find('h2, h3, h4, .title, .font-bold').first().text() ||
           card.find('img').first().attr('alt') ||
-          $(el).attr('title') \vert{}\vert{}$(el).text();
+          $(el).attr('title') ||
+          $(el).text();
         const title = rawTitle.replace(/\s+/g, ' ').trim();
         const image = extractImage($, card, 'https://www.kingmods.net', DEFAULT_IMG_KM);
         const cardDate = extractDateFromText(card.find('time').first().attr('datetime') || card.find('time').first().text() || card.text());
@@ -235,29 +236,34 @@ async function scrapeModHub(existingMods, newMods) {
       const $ = cheerio.load(data);
       let found = 0;
 
-      $('a[href*="mod_id="]').each((_, el) => {
-        const href = $(el).attr('href');
-        const fullUrl = resolveUrl(href, 'https://www.farming-simulator.com');
-        if (!fullUrl) return;
+      const containers = $('.mod-item, .mods_item, .mod-box, .mod_tile');
+      const itemsToScan = containers.length ? containers.toArray() : $('a[href*="mod_id="]').toArray();
 
-        const card = $(el).closest('.mod-item, .mods_item, article, .card, li, div');
-        const imgEl = card.find('img').first();
+      for (const el of itemsToScan) {
+        const node = $(el);
+        const linkEl = node.is('a') ? node : node.find('a[href*="mod_id="]').first();
+        const href = linkEl.attr('href');
+        const fullUrl = resolveUrl(href, 'https://www.farming-simulator.com');
+        if (!fullUrl) continue;
+
+        const imgEl = node.find('img').first();
         const title = (
-          card.find('.mod-item__title, .mods_item_title, h2, h3, h4').first().text() ||
+          node.find('.mod-item__title, .mods_item_title, .mod-title, h2, h3, h4').first().text() ||
           imgEl.attr('alt') ||
-          $(el).attr('title') \vert{}\vert{}$(el).text()
+          linkEl.attr('title') ||
+          linkEl.text()
         ).replace(/\s+/g, ' ').trim();
 
         const author = (
-          card.find('.mod-item__author, .mods_item_author').first().text().replace(/^par\s*:?\s*/i, '').trim() ||
+          node.find('.mod-item__author, .mods_item_author, .mod-author').first().text().replace(/^par\s*:?\s*/i, '').trim() ||
           'GIANTS / ModHub'
         );
 
-        const image = extractImage($, card, 'https://www.farming-simulator.com', DEFAULT_IMG_MH);
-        const pubDate = extractDateFromText(card.find('time, .mod-item__date, .date').first().text() || card.text()) || new Date().toLocaleDateString('fr-FR');
+        const image = extractImage($, node, 'https://www.farming-simulator.com', DEFAULT_IMG_MH);
+        const pubDate = extractDateFromText(node.find('time, .mod-item__date, .date').first().text() || node.text()) || new Date().toLocaleDateString('fr-FR');
 
-        if (!title || title.length < 2 || title.length > 140) return;
-        if (isDuplicate(existingMods, newMods, fullUrl, title)) return;
+        if (!title || title.length < 2 || title.length > 140) continue;
+        if (isDuplicate(existingMods, newMods, fullUrl, title)) continue;
 
         found++;
         newMods.push({
@@ -272,7 +278,7 @@ async function scrapeModHub(existingMods, newMods) {
           description: `Mod officiel publié sur le ModHub (${target.ver}) par ${author}. Clique sur Télécharger pour accéder à la fiche complète.`,
           date: pubDate
         });
-      });
+      }
 
       console.log(`[ModHub ${target.ver}] ${found} nouveaux mods détectés`);
     } catch (err) {
