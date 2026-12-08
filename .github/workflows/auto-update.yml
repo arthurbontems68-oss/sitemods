@@ -20,8 +20,8 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Installation des outils
-        run: npm install rss-parser axios cheerio --no-save
+      - name: Installation des dépendances
+        run: npm install axios@1.7.9 cheerio@1.0.0 --no-save
 
       - name: Exécution du robot
         run: node scraper.js
@@ -31,5 +31,9 @@ jobs:
           git config user.name "AgriMod Bot"
           git config user.email "bot@agrimod.local"
           git add mods.json
-          git commit -m "Auto-repost : nouveaux mods" || exit 0
-          git push
+          if git diff --staged --quiet; then
+            echo "Aucun nouveau mod à commit."
+          else
+            git commit -m "Auto-repost : mise à jour des mods"
+            git push
+          fi
