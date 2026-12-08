@@ -73,7 +73,7 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 .logo:hover i{transform:rotate(-20deg) scale(1.15)}
 .logo b{font:800 19px 'Bricolage Grotesque';letter-spacing:-.03em}
 .logo small{display:block;font-size:11.5px;color:var(--mute);margin-top:-3px}
-.search{flex:1;min-width:220px;max-width:460px;position:relative}
+.search{flex:1;min-width:210px;max-width:430px;position:relative}
 .search input{width:100%;height:44px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 68px 0 44px;transition:border .25s,box-shadow .25s,background .25s}
 .search input:focus{outline:0;border-color:var(--coral);background:var(--surface);box-shadow:0 0 0 5px rgba(255,161,97,.25)}
 .search>i{position:absolute;left:17px;top:15px;color:var(--mute);font-size:14px;transition:color .2s,transform .3s}
@@ -81,13 +81,14 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 .search kbd{position:absolute;right:14px;top:11px;font:600 11px 'Figtree';border:1px solid var(--line);border-radius:7px;padding:3px 8px;color:var(--mute);background:var(--surface)}
 #clear-search-btn{position:absolute;right:14px;top:12px;color:var(--mute)}
 .seg{display:flex;background:var(--bg);border:1.5px solid var(--line);border-radius:99px;padding:3px}
-.seg button{padding:8px 14px;font-size:13.5px;font-weight:600;color:var(--mute);border-radius:99px;display:flex;align-items:center;gap:7px;transition:all .3s cubic-bezier(.3,1.4,.5,1)}
+.seg button{padding:8px 13px;font-size:13px;font-weight:600;color:var(--mute);border-radius:99px;display:flex;align-items:center;gap:6px;transition:all .3s cubic-bezier(.3,1.4,.5,1)}
 .seg button:hover{color:var(--ink)}
 .seg button.on{color:#1f1612;background:linear-gradient(135deg,var(--coral),#ffbc8a);box-shadow:0 8px 16px -8px rgba(230,115,36,.65)}
 .seg i.sq{width:9px;height:9px;border-radius:50%}
 .head-tools{display:flex;align-items:center;gap:6px}
 .ibtn{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink);transition:background .2s,transform .4s,border-color .2s}
-.ibtn:hover{background:var(--cyan);color:#1b2c30;border-color:var(--coral);transform:rotate(20deg)}
+.ibtn:hover,.ibtn.active-admin{background:var(--cyan);color:#1b2c30;border-color:var(--coral)}
+.ibtn.active-admin{background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612}
 [data-theme=dark] .ibtn:hover{color:#131a1d}
 #refresh.spin i{animation:rot .8s linear infinite}
 
@@ -136,8 +137,27 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 .stats b{display:block;font:800 34px 'Bricolage Grotesque';line-height:1.1;color:var(--deep)}
 .stats span{font-size:13.5px;color:var(--mute)}
 
+/* onglets principaux + classement/playlists */
+.main-tabs{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:28px 0 4px}
+.mtab{height:44px;padding:0 20px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:14.5px;display:inline-flex;align-items:center;gap:9px;transition:all .25s}
+.mtab:hover{border-color:var(--coral);transform:translateY(-2px)}
+.mtab.on{background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;border-color:var(--coral);box-shadow:0 10px 20px -10px rgba(230,115,36,.75)}
+
+.playlist-bar{background:var(--surface);border:1.5px solid var(--line);border-radius:26px;padding:18px 20px;margin-top:16px;box-shadow:var(--shadow);display:grid;gap:16px}
+.playlist-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.playlist-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pl-pill{height:38px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:8px;transition:all .2s}
+.pl-pill.on{background:var(--cyan);color:#163036;border-color:#5ba8b2}
+[data-theme=dark] .pl-pill.on{background:#1d3b42;color:var(--cyan);border-color:#30626d}
+.pl-pill em{font-style:normal;background:var(--surface);padding:1px 8px;border-radius:99px;font-size:11.5px}
+.admin-box{background:var(--bg);border:1.5px dashed var(--coral);border-radius:20px;padding:16px;display:grid;gap:12px}
+.admin-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.admin-row input,.admin-row select{height:40px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);padding:0 14px;font-size:13.5px}
+.admin-row input{flex:1;min-width:190px}
+.admin-badge{display:inline-flex;align-items:center;gap:6px;background:var(--coral);color:#1f1612;font-weight:800;font-size:12px;padding:4px 12px;border-radius:99px}
+
 /* toolbar */
-.chips{display:flex;gap:9px;overflow-x:auto;padding:30px 4px 8px;scrollbar-width:none}
+.chips{display:flex;gap:9px;overflow-x:auto;padding:20px 4px 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:9px 17px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;transition:all .3s cubic-bezier(.3,1.6,.5,1);animation:chipin .6s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes chipin{from{opacity:0;transform:scale(.6)}}
@@ -168,6 +188,7 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 .media::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(25,22,20,.55),transparent 55%);pointer-events:none}
 .src{position:absolute;left:10px;top:10px;z-index:2;background:rgba(255,255,255,.94);color:#2c211d;font-size:12px;font-weight:700;padding:5px 11px 5px 9px;border-radius:99px;display:flex;align-items:center;gap:6px}
 .src i{width:8px;height:8px;border-radius:50%}
+.rank-tag{position:absolute;left:10px;top:44px;z-index:2;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:99px;box-shadow:0 4px 10px rgba(0,0,0,.15)}
 .fav{position:absolute;right:10px;top:10px;z-index:2;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.94);color:#2c211d;display:grid;place-items:center;transition:transform .3s cubic-bezier(.3,1.8,.5,1),background .2s}
 .fav:hover{transform:scale(1.2) rotate(-12deg)}.fav.on{background:var(--coral);color:#1f1612}.fav.pop{animation:pop .5s}
 @keyframes pop{40%{transform:scale(1.6) rotate(-14deg)}}
@@ -175,12 +196,17 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 @keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.08)}}
 .ver{position:absolute;right:12px;bottom:10px;z-index:2;color:#fff;font-weight:700;font-size:12.5px}
 .cbody{padding:14px 10px 8px;display:flex;flex-direction:column;flex:1}
-.cat{font-size:13px;color:var(--deep);font-weight:700}
-.card h3{font-size:19px;line-height:1.2;margin:4px 0 7px;font-weight:700;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;background:linear-gradient(var(--coral),var(--coral)) 0 100%/0 2px no-repeat;transition:background-size .4s;width:fit-content;max-width:100%}
+.cat-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px}
+.cat{color:var(--deep);font-weight:700}
+.pub-date{color:var(--mute);font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.card h3{font-size:19px;line-height:1.2;margin:5px 0 7px;font-weight:700;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;background:linear-gradient(var(--coral),var(--coral)) 0 100%/0 2px no-repeat;transition:background-size .4s;width:fit-content;max-width:100%}
 .card h3:hover{background-size:100% 2px}
 .card p{font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
 .cfoot{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
 .cfoot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfoot-act{display:flex;align-items:center;gap:6px;flex:none}
+.pl-mini{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);display:grid;place-items:center;font-size:12.5px;transition:all .2s}
+.pl-mini:hover,.pl-mini.in-pl{background:var(--cyan);color:#163036;border-color:#5ba8b2}
 .dl{flex:none;background:var(--cyan);color:#163036;text-decoration:none;font-weight:700;font-size:13.5px;padding:9px 15px;border-radius:99px;display:flex;gap:8px;align-items:center;transition:all .3s cubic-bezier(.3,1.6,.5,1)}
 [data-theme=dark] .dl{background:#1d3b42;color:var(--cyan)}
 .dl:hover{background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;gap:13px;transform:scale(1.05)}
@@ -232,7 +258,7 @@ footer{margin-top:70px;padding:34px 0;font-size:13.5px;color:var(--mute);backgro
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.card{opacity:1;transform:none}}
 
-/* ===== Comptes (Interface soignée) ===== */
+/* ===== Comptes ===== */
 .ov{position:fixed;inset:0;z-index:140;background:rgba(19,26,29,.65);backdrop-filter:blur(8px);display:grid;place-items:center;padding:16px;animation:fade2 .3s}
 #auth-modal{z-index:145}
 .accwrap{margin-left:auto;position:relative}
@@ -351,6 +377,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
       <button id="btn-source-KingMods" class="source-btn" onclick="setSource('KingMods')"><i class="sq" style="background:var(--king)"></i>KingMods</button>
     </div>
     <div class="head-tools">
+      <button class="ibtn" id="admin-btn" onclick="toggleAdminMode()" title="Mode Admin (Playlists & Classement)" aria-label="Mode Admin"><i class="fa-solid fa-user-shield"></i></button>
       <button class="ibtn" id="refresh" onclick="loadMods(true)" title="Actualiser la liste" aria-label="Actualiser"><i class="fa-solid fa-rotate"></i></button>
       <button class="ibtn" onclick="toggleTheme()" title="Changer de thème" aria-label="Changer de thème"><i class="fa-solid fa-circle-half-stroke"></i></button>
     </div>
@@ -374,7 +401,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
       <div>
         <div id="hello" class="hello hidden" onclick="openAcc('favs')"></div>
         <h2 id="hero-title"></h2>
-        <p class="lead">Les nouveautés de KingMods et du ModHub officiel sont récupérées automatiquement, avec photos et fiches détaillées. Cherche, trie, garde tes favoris, télécharge à la source.</p>
+        <p class="lead">Les nouveautés de KingMods et du ModHub officiel sont récupérées automatiquement, avec photos, dates de publication et playlists personnalisées.</p>
         <div class="cta">
           <span class="live-pill"><span class="dot"></span><span id="mod-counter"><i class="fa-solid fa-database"></i> Initialisation...</span></span>
           <a class="btn y" href="#catalogue">Parcourir les mods</a>
@@ -398,13 +425,44 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 </section>
 
 <main class="wrap" id="catalogue">
+  <div class="main-tabs" role="tablist" aria-label="Sections du catalogue">
+    <button id="tab-all-mods" class="mtab on" onclick="setSectionTab('all')"><i class="fa-solid fa-border-all"></i> Tous les mods</button>
+    <button id="tab-ranking" class="mtab" onclick="setSectionTab('ranking')"><i class="fa-solid fa-trophy"></i> Classement & Playlists</button>
+  </div>
+
+  <section id="playlist-panel" class="playlist-bar hidden" aria-label="Playlists et classement">
+    <div class="playlist-top">
+      <div class="playlist-pills" id="playlist-pills"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn c s" onclick="exportPlaylists()"><i class="fa-solid fa-file-export"></i> Exporter playlists</button>
+        <label class="btn soft s" style="cursor:pointer"><i class="fa-solid fa-file-import"></i> Importer<input type="file" accept="application/json,.json" hidden onchange="importPlaylists(this)"></label>
+      </div>
+    </div>
+
+    <div id="admin-panel" class="admin-box hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <span class="admin-badge"><i class="fa-solid fa-user-shield"></i> Mode Admin actif</span>
+        <button type="button" class="btn g s" onclick="exitAdminMode()">Quitter le mode Admin</button>
+      </div>
+      <div class="admin-row">
+        <input id="new-playlist-name" type="text" maxlength="40" placeholder="Nouvelle playlist (ex: Top Tracteurs FS25)...">
+        <button type="button" class="btn y s" onclick="createPlaylist()"><i class="fa-solid fa-plus"></i> Créer playlist</button>
+        <button type="button" class="btn danger s" onclick="deleteCurrentPlaylist()"><i class="fa-regular fa-trash-can"></i> Supprimer playlist</button>
+      </div>
+      <div class="admin-row">
+        <select id="admin-mod-select" aria-label="Choisir un mod à ajouter"></select>
+        <button type="button" class="btn c s" onclick="addSelectedModToPlaylist()"><i class="fa-solid fa-list-check"></i> Ajouter au classement</button>
+      </div>
+    </div>
+  </section>
+
   <nav class="chips" id="category-bar" aria-label="Catégories"></nav>
   <div class="tools">
     <div class="count" id="result-count"></div>
     <button class="tbtn" id="fav-toggle" onclick="toggleFavFilter()"><i class="fa-solid fa-star"></i> Favoris <span class="n" id="fav-n">0</span></button>
     <select id="ver-select" onchange="filterMods()" aria-label="Version"><option value="ALL">Toutes versions</option></select>
     <select id="sort-select" onchange="filterMods()" aria-label="Tri">
-      <option value="recent">Plus récents</option><option value="az">Titre A à Z</option><option value="author">Auteur A à Z</option>
+      <option value="recent">Plus récents (date)</option><option value="az">Titre A à Z</option><option value="author">Auteur A à Z</option>
     </select>
     <div class="vt"><button id="v-grid" class="on" onclick="setView('grid')" aria-label="Grille"><i class="fa-solid fa-grip"></i></button><button id="v-list" onclick="setView('list')" aria-label="Liste"><i class="fa-solid fa-list"></i></button></div>
   </div>
@@ -556,16 +614,31 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 let allMods = [];
 let currentSource = 'ALL';
 let currentCategory = 'ALL';
+let currentSection = 'all'; // 'all' | 'ranking'
 let favOnly = false, limit = 24, modalIdx = -1;
 const PAGE = 24;
+const ADMIN_PIN = '2026';
 const fallbackImg = 'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80';
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 let favs = new Set(store.get('amh-favs', []));
+let isAdmin = !!store.get('amh-admin', false);
+let playlists = store.get('amh-playlists', [
+  { id: 'top-mods', name: 'Classement Top Mods', items: [] },
+  { id: 'pack-ferme', name: 'Playlist Pack Ferme', items: [] }
+]);
+if (!Array.isArray(playlists) || !playlists.length) {
+  playlists = [{ id: 'top-mods', name: 'Classement Top Mods', items: [] }];
+}
+let activePlaylistId = store.get('amh-active-pl', playlists[0].id);
+if (!playlists.some(p => p.id === activePlaylistId)) activePlaylistId = playlists[0].id;
+
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
+const modKey = m => m.sourceUrl || m.title;
+const favKey = modKey;
 
 /* Thème */
 function applyTheme(t) { document.documentElement.dataset.theme = t; }
@@ -590,9 +663,23 @@ window.addEventListener('load', () => {
 /* Utilitaires */
 function parseDate(s) {
   if (!s) return 0;
-  const m = String(s).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
-  const d = m ? new Date(+m[3], +m[2] - 1, +m[1]) : new Date(s);
+  const m = String(s).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if (m) {
+    const yr = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+    const d = new Date(yr, +m[2] - 1, +m[1]);
+    return isNaN(d) ? 0 : d.getTime();
+  }
+  const d = new Date(s);
   return isNaN(d) ? 0 : d.getTime();
+}
+function formatPubDate(s) {
+  if (!s) return 'Date non précisée';
+  const m = String(s).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if (m) {
+    const yr = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+    return `${String(m[1]).padStart(2, '0')}/${String(m[2]).padStart(2, '0')}/${yr}`;
+  }
+  return String(s);
 }
 function countUp(el, to) {
   const from = +el.textContent || 0, t0 = performance.now(), dur = 900;
@@ -605,10 +692,168 @@ function countUp(el, to) {
 let tt;
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200);
+  clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2300);
 }
 function showSkeleton() {
   $('mods-grid').innerHTML = '<div class="sk"></div>'.repeat(8);
+}
+
+/* Playlists & Admin */
+function getActivePlaylist() {
+  return playlists.find(p => p.id === activePlaylistId) || playlists[0];
+}
+function savePlaylists() {
+  store.set('amh-playlists', playlists);
+  store.set('amh-active-pl', activePlaylistId);
+}
+function syncAdminUI() {
+  $('admin-btn').classList.toggle('active-admin', isAdmin);
+  $('admin-panel').classList.toggle('hidden', !isAdmin);
+  const sel = $('admin-mod-select');
+  if (sel) {
+    sel.innerHTML = allMods.length
+      ? allMods.map(m => `<option value="${esc(modKey(m))}">${esc(m.title)} (${esc(m.source)} · ${esc(m.version || 'FS25')})</option>`).join('')
+      : '<option value="">Aucun mod disponible</option>';
+  }
+}
+function toggleAdminMode() {
+  if (isAdmin) {
+    exitAdminMode();
+    return;
+  }
+  const pin = prompt('Code Admin pour gérer le classement et les playlists (par défaut : 2026) :');
+  if (pin === null) return;
+  if (pin.trim() === ADMIN_PIN) {
+    isAdmin = true;
+    store.set('amh-admin', true);
+    setSectionTab('ranking');
+    syncAdminUI();
+    toast('Mode Admin activé');
+  } else {
+    toast('Code Admin incorrect');
+  }
+}
+function exitAdminMode() {
+  isAdmin = false;
+  store.set('amh-admin', false);
+  syncAdminUI();
+  toast('Mode Admin désactivé');
+}
+function setSectionTab(sec) {
+  currentSection = sec;
+  $('tab-all-mods').classList.toggle('on', sec === 'all');
+  $('tab-ranking').classList.toggle('on', sec === 'ranking');
+  $('playlist-panel').classList.toggle('hidden', sec !== 'ranking');
+  renderPlaylistsBar();
+  syncAdminUI();
+  filterMods();
+}
+function selectPlaylist(id) {
+  activePlaylistId = id;
+  savePlaylists();
+  renderPlaylistsBar();
+  filterMods();
+}
+function renderPlaylistsBar() {
+  $('playlist-pills').innerHTML = playlists.map(p =>
+    `<button type="button" class="pl-pill ${p.id === activePlaylistId ? 'on' : ''}" onclick="selectPlaylist('${esc(p.id)}')">
+      <i class="fa-solid fa-list-ol"></i> ${esc(p.name)} <em>${(p.items || []).length}</em>
+    </button>`
+  ).join('');
+}
+function createPlaylist() {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const inp = $('new-playlist-name');
+  const name = inp.value.trim();
+  if (!name) return toast('Donne un nom à ta playlist');
+  const id = 'pl-' + Date.now().toString(36);
+  playlists.push({ id, name, items: [] });
+  activePlaylistId = id;
+  inp.value = '';
+  savePlaylists();
+  renderPlaylistsBar();
+  filterMods();
+  toast(`Playlist "${name}" créée`);
+}
+function deleteCurrentPlaylist() {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  if (playlists.length <= 1) return toast('Garde au moins une playlist');
+  const current = getActivePlaylist();
+  playlists = playlists.filter(p => p.id !== current.id);
+  activePlaylistId = playlists[0].id;
+  savePlaylists();
+  renderPlaylistsBar();
+  filterMods();
+  toast(`Playlist "${current.name}" supprimée`);
+}
+function addModToCurrentPlaylist(key) {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  if (!key) return;
+  const pl = getActivePlaylist();
+  pl.items = pl.items || [];
+  if (pl.items.includes(key)) {
+    toast('Déjà dans cette playlist');
+    return;
+  }
+  pl.items.push(key);
+  savePlaylists();
+  renderPlaylistsBar();
+  filterMods();
+  toast(`Ajouté à "${pl.name}"`);
+}
+function removeModFromCurrentPlaylist(ev, key) {
+  if (ev) ev.stopPropagation();
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const pl = getActivePlaylist();
+  pl.items = (pl.items || []).filter(k => k !== key);
+  savePlaylists();
+  renderPlaylistsBar();
+  filterMods();
+  toast('Retiré du classement');
+}
+function moveModInPlaylist(ev, key, dir) {
+  if (ev) ev.stopPropagation();
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const pl = getActivePlaylist();
+  const arr = pl.items || [];
+  const idx = arr.indexOf(key);
+  const target = idx + dir;
+  if (idx < 0 || target < 0 || target >= arr.length) return;
+  [arr[idx], arr[target]] = [arr[target], arr[idx]];
+  pl.items = arr;
+  savePlaylists();
+  filterMods();
+}
+function addSelectedModToPlaylist() {
+  addModToCurrentPlaylist($('admin-mod-select').value);
+}
+function exportPlaylists() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'AgriMod Playlists', playlists }, null, 2)], { type: 'application/json' }));
+  a.download = 'agrimod-playlists.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Playlists exportées');
+}
+function importPlaylists(input) {
+  const f = input.files[0]; input.value = '';
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.playlists) || !d.playlists.length) throw 0;
+      playlists = d.playlists.filter(p => p && typeof p.name === 'string' && Array.isArray(p.items));
+      activePlaylistId = playlists[0].id || 'top-mods';
+      savePlaylists();
+      renderPlaylistsBar();
+      filterMods();
+      toast('Playlists importées');
+    } catch (_) {
+      toast('Fichier de playlists invalide');
+    }
+  };
+  r.readAsText(f);
 }
 
 /* Chargement des mods (mods.json) */
@@ -638,6 +883,7 @@ async function loadMods(manual = false) {
     vs.innerHTML = '<option value="ALL">Toutes versions</option>' + vers.map(v => `<option>${esc(v)}</option>`).join('');
     if (vers.includes(cur)) vs.value = cur;
 
+    syncAdminUI();
     heroShow();
     buildCategories();
     filterMods();
@@ -655,7 +901,7 @@ async function loadMods(manual = false) {
 }
 
 function heroShow() {
-  const m = [...allMods].sort((a, b) => parseDate(b.date) - parseDate(a.date))[0];
+  const m = [...allMods].sort((a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i)[0];
   if (!m) return;
   const i = $('hero-img');
   i.src = m.image || fallbackImg; i.onerror = () => { i.onerror = null; i.src = fallbackImg; };
@@ -694,7 +940,6 @@ function setView(v) {
   $('v-grid').classList.toggle('on', v === 'grid'); $('v-list').classList.toggle('on', v === 'list');
   store.set('amh-view', v);
 }
-const favKey = m => m.sourceUrl || m.title;
 
 function filterMods() {
   const query = $('search-input').value.toLowerCase().trim();
@@ -706,7 +951,17 @@ function filterMods() {
   if (allMods.length === 0) return;
 
   const ver = $('ver-select').value, sort = $('sort-select').value;
-  let filtered = allMods.filter(mod => {
+  let baseList = allMods;
+  let plOrder = null;
+
+  if (currentSection === 'ranking') {
+    const pl = getActivePlaylist();
+    plOrder = pl.items || [];
+    const mapByKey = new Map(allMods.map(m => [modKey(m), m]));
+    baseList = plOrder.map(k => mapByKey.get(k)).filter(Boolean);
+  }
+
+  let filtered = baseList.filter(mod => {
     const matchSource = currentSource === 'ALL' || mod.source === currentSource;
     const matchCat = currentCategory === 'ALL' || mod.category === currentCategory;
     const matchVer = ver === 'ALL' || mod.version === ver;
@@ -715,23 +970,36 @@ function filterMods() {
       (mod.title && mod.title.toLowerCase().includes(query)) ||
       (mod.author && mod.author.toLowerCase().includes(query)) ||
       (mod.category && mod.category.toLowerCase().includes(query)) ||
-      (mod.description && mod.description.toLowerCase().includes(query));
+      (mod.description && mod.description.toLowerCase().includes(query)) ||
+      (mod.date && mod.date.toLowerCase().includes(query));
     return matchSource && matchCat && matchVer && matchFav && matchText;
   });
-  const cmp = {
-    recent: (a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i,
-    az: (a, b) => (a.title || '').localeCompare(b.title || ''),
-    author: (a, b) => (a.author || '').localeCompare(b.author || '')
-  }[sort];
-  filtered.sort(cmp);
+
+  if (currentSection === 'ranking' && plOrder) {
+    filtered.sort((a, b) => plOrder.indexOf(modKey(a)) - plOrder.indexOf(modKey(b)));
+  } else {
+    const cmp = {
+      recent: (a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i,
+      az: (a, b) => (a.title || '').localeCompare(b.title || ''),
+      author: (a, b) => (a.author || '').localeCompare(b.author || '')
+    }[sort];
+    filtered.sort(cmp);
+  }
+
   window.currentFilteredMods = filtered;
   limit = PAGE;
 
-  $('result-count').innerHTML = `<b>${filtered.length}</b> mod${filtered.length > 1 ? 's' : ''} affiché${filtered.length > 1 ? 's' : ''}`;
+  const plLabel = currentSection === 'ranking' ? ` · ${getActivePlaylist().name}` : '';
+  $('result-count').innerHTML = `<b>${filtered.length}</b> mod${filtered.length > 1 ? 's' : ''} affiché${filtered.length > 1 ? 's' : ''}${esc(plLabel)}`;
   if (filtered.length === 0) {
     banner.classList.remove('hidden'); $('more').classList.add('hidden'); grid.innerHTML = '';
-    $('status-title').textContent = favOnly ? 'Aucun favori pour l\u2019instant' : 'Aucun mod ne correspond à ta recherche';
-    $('status-desc').textContent = favOnly ? 'Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.' : 'Essaie d\u2019autres mots-clés ou réinitialise les filtres.';
+    if (currentSection === 'ranking' && !query && currentSource === 'ALL' && currentCategory === 'ALL' && !favOnly) {
+      $('status-title').textContent = 'Playlist vide pour l\u2019instant';
+      $('status-desc').textContent = isAdmin ? 'Ajoute des mods depuis le sélecteur Admin ou via l\u2019icône playlist sur chaque carte.' : 'Active le mode Admin (icône bouclier en haut) pour ajouter des mods au classement.';
+    } else {
+      $('status-title').textContent = favOnly ? 'Aucun favori pour l\u2019instant' : 'Aucun mod ne correspond à ta recherche';
+      $('status-desc').textContent = favOnly ? 'Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.' : 'Essaie d\u2019autres mots-clés ou réinitialise les filtres.';
+    }
     return;
   }
   banner.classList.add('hidden');
@@ -742,22 +1010,48 @@ function filterMods() {
 function cardHTML(mod, idx) {
   const isHub = mod.source === 'ModHub';
   const isNew = parseDate(mod.date) && Date.now() - parseDate(mod.date) < 7 * 864e5;
-  const fav = favs.has(favKey(mod));
+  const key = favKey(mod);
+  const fav = favs.has(key);
+  const pubDate = formatPubDate(mod.date);
+  const pl = getActivePlaylist();
+  const inPl = (pl.items || []).includes(key);
+  const rankBadge = currentSection === 'ranking' ? `<span class="rank-tag">#${idx + 1}</span>` : '';
+
+  const adminControls = isAdmin && currentSection === 'ranking'
+    ? `<div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap">
+        <button type="button" class="pl-mini" title="Monter dans le classement" onclick="moveModInPlaylist(event,'${esc(key)}',-1)"><i class="fa-solid fa-arrow-up"></i></button>
+        <button type="button" class="pl-mini" title="Descendre dans le classement" onclick="moveModInPlaylist(event,'${esc(key)}',1)"><i class="fa-solid fa-arrow-down"></i></button>
+        <button type="button" class="pl-mini" title="Retirer de la playlist" onclick="removeModFromCurrentPlaylist(event,'${esc(key)}')"><i class="fa-solid fa-trash"></i></button>
+      </div>`
+    : '';
+
+  const addPlBtn = isAdmin
+    ? `<button type="button" class="pl-mini ${inPl ? 'in-pl' : ''}" title="${inPl ? 'Déjà dans ' + esc(pl.name) : 'Ajouter à ' + esc(pl.name)}" onclick="event.stopPropagation();addModToCurrentPlaylist('${esc(key)}')"><i class="fa-solid fa-${inPl ? 'check' : 'plus'}"></i></button>`
+    : '';
+
   return `<article class="card" data-i="${idx}">
     <div class="media" onclick="openModal(${idx})">
-      <img src="${esc(mod.image || fallbackImg)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="${esc(mod.title)}" loading="lazy">
+      <img src="${esc(mod.image || fallbackImg)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="${esc(mod.title)}" loading="lazy" referrerpolicy="no-referrer">
       <span class="src"><i style="background:var(--${isHub ? 'hub' : 'king'})"></i>${esc(mod.source)}</span>
+      ${rankBadge}
       <button class="fav ${fav ? 'on' : ''}" onclick="toggleFav(event,${idx})" aria-label="Favori"><i class="fa-${fav ? 'solid' : 'regular'} fa-star"></i></button>
       ${isNew ? '<span class="new">Nouveau</span>' : ''}
       <span class="ver">${esc(mod.version || 'FS25')}</span>
     </div>
     <div class="cbody">
-      <span class="cat">${esc(mod.category || 'Matériel')}</span>
+      <div class="cat-row">
+        <span class="cat">${esc(mod.category || 'Matériel')}</span>
+        <span class="pub-date"><i class="fa-regular fa-calendar"></i> ${esc(pubDate)}</span>
+      </div>
       <h3 onclick="openModal(${idx})">${esc(mod.title)}</h3>
       <p>${esc(mod.description || 'Ouvre la fiche pour voir les détails de ce mod.')}</p>
+      ${adminControls}
       <div class="cfoot">
-        <span title="${esc(mod.author || '')}"><i class="fa-solid fa-user"></i> ${esc(mod.author || 'Moddeur')}${mod.date ? ' · ' + esc(mod.date) : ''}</span>
-        <a class="dl" href="${esc(mod.sourceUrl || '#')}" target="_blank" rel="noopener noreferrer">Télécharger <i class="fa-solid fa-arrow-right"></i></a>
+        <span title="${esc(mod.author || '')}"><i class="fa-solid fa-user"></i> ${esc(mod.author || 'Moddeur')}</span>
+        <div class="cfoot-act">
+          ${addPlBtn}
+          <a class="dl" href="${esc(mod.sourceUrl || '#')}" target="_blank" rel="noopener noreferrer">Télécharger <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
       </div>
     </div>
   </article>`;
@@ -816,7 +1110,7 @@ function openModal(index, override) {
   $('modal-title').textContent = mod.title;
   $('modal-author').textContent = mod.author || 'Non précisé';
   $('modal-category').textContent = mod.category || 'Matériel';
-  $('modal-date').textContent = mod.date ? `Publié le ${mod.date}` : '';
+  $('modal-date').textContent = `Publié le ${formatPubDate(mod.date)}`;
   $('modal-desc').textContent = mod.description || 'Aucune description supplémentaire disponible.';
   $('modal-version').textContent = mod.version || 'FS25';
   $('modal-source').textContent = mod.source;
@@ -905,7 +1199,7 @@ document.addEventListener('pointerout', e => { const b = e.target.closest && e.t
   requestAnimationFrame(glow);
 })();
 
-/* ===== Comptes (enregistrés dans ce navigateur) ===== */
+/* ===== Comptes ===== */
 let users = store.get('amh-users', {});
 let session = null, modalMod = null, fails = 0, lockUntil = 0;
 try { session = sessionStorage.getItem('amh-session') || localStorage.getItem('amh-session'); } catch (e) {}
@@ -940,7 +1234,6 @@ async function hashPw(pw, salt) {
   }
 }
 
-/* Favoris liés au compte (ou à l'invité) */
 function loadFavs() { const u = me(); favs = new Set(u ? (u.favs || []) : store.get('amh-favs', [])); }
 function saveFavs() {
   const u = me();
@@ -958,7 +1251,6 @@ function pushRecent(mod) {
 }
 const modByKey = k => allMods.find(m => favKey(m) === k);
 
-/* Bouton de compte, menu et message d'accueil */
 function renderAccBtn() {
   const u = me(), b = $('acc-btn');
   b.classList.toggle('in', !!u);
@@ -978,7 +1270,6 @@ function onAccountClick(e) {
 }
 document.addEventListener('click', () => $('acc-menu').classList.add('hidden'));
 
-/* Connexion / inscription */
 function authErr(msg) {
   const el = $('auth-err'); el.classList.add('hidden'); void el.offsetWidth;
   if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
@@ -1047,7 +1338,6 @@ function logout() {
   toast('Tu es déconnecté');
 }
 
-/* Espace compte */
 function openAcc(tab) {
   if (!me()) return openAuth('login');
   $('acc-menu').classList.add('hidden');
@@ -1077,11 +1367,11 @@ function renderFavPane() {
   const u = me(); if (!u) return;
   const items = [...favs].map(k => ({ k, m: modByKey(k) }));
   $('fav-list').innerHTML = items.length ? items.map(({ k, m }, i) => m
-    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
+    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}" referrerpolicy="no-referrer"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
     : `<div class="fitem"><div><b style="cursor:default">Mod introuvable</b><small>Il n'est plus dans la liste actuelle</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button></div>`).join('')
     : '<div class="empty"><i class="fa-regular fa-star"></i><br>Aucun favori pour l\u2019instant. Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.</div>';
   const rec = (u.recent || []).map(modByKey).filter(Boolean);
-  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
+  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))" referrerpolicy="no-referrer">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
 }
 function unfav(k) { favs.delete(k); saveFavs(); filterMods(); toast('Retiré des favoris'); }
 
@@ -1173,7 +1463,7 @@ function importData(input) {
   r.readAsText(f);
 }
 
-loadFavs(); renderAccBtn();
+loadFavs(); renderAccBtn(); renderPlaylistsBar(); syncAdminUI();
 setView(store.get('amh-view', 'grid'));
 loadMods();
 setInterval(() => loadMods(false), 300000);
