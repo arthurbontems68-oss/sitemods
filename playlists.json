@@ -1,0 +1,14 @@
+{
+  "playlists": [
+    {
+      "id": "top-mods",
+      "name": "Classement Top Mods",
+      "items": []
+    },
+    {
+      "id": "pack-ferme",
+      "name": "Playlist Pack Ferme",
+      "items": []
+    }
+  ]
+}
