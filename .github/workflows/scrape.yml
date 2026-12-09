@@ -2,7 +2,7 @@ name: Récupérer les nouveaux mods
 
 on:
   schedule:
-    - cron: '17 * * * *'   # toutes les heures
+    - cron: '7,37 * * * *'   # toutes les 30 minutes
   workflow_dispatch:        # bouton « Run workflow » pour lancer à la main
 
 permissions:
@@ -32,5 +32,8 @@ jobs:
           git add mods.json
           git diff --cached --quiet && exit 0
           git commit -m "Mise à jour automatique des mods"
-          git pull --rebase
-          git push
+          for i in 1 2 3; do
+            git pull --rebase --autostash && git push && exit 0
+            sleep 5
+          done
+          exit 1
