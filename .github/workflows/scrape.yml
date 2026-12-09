@@ -2,7 +2,7 @@ name: Récupérer les nouveaux mods
 
 on:
   schedule:
-    - cron: '*/10 * * * *'   # toutes les 10 minutes
+    - cron: '7,37 * * * *'    # toutes les 10 minutes
   workflow_dispatch:        # bouton « Run workflow » pour lancer à la main
 
 permissions:
