@@ -1,5 +1,77 @@
 [
   {
+    "id": "mh-375572",
+    "title": "Škoda 706MT Pack",
+    "author": "Lukasino",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Camions",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00375572/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=375572&title=fs2025",
+    "description": "Liaz truck with 3 tipper bodies, manure spreader, slurry spreader. Liaz Truck Price 75000 $ Power: 210 HP Color configuration: Cabin, roof, bumper, mirror holders, box, interior, color of the tank cover , front mask, wheel rims Tipper body MTS Capacity: 9000 Liter Capacity Extension: 16000 Liter Price: 6000 $ Trailer 16.12 Capacity: 16500 Liter Price: 18000€ Silage body MA 1-015 Capacity: 20500 Liter Price: 8000 $ Si",
+    "date": "10/11/2026"
+  },
+  {
+    "id": "mh-355698",
+    "title": "Étiquettes De Mod - Nouveau Et Mis À Jour",
+    "author": "JonoChromatic",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Gameplay",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00355698/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=355698&title=fs2025",
+    "description": "Displays a coloured ribbon label on shop item tiles to help you keep track of what is new or updated in your mod collection. A green NEW label appears on any mod you have not seen before in the shop. An orange UPDATED label appears when a mod's version number increases. Both labels are shown for 14 days before fading away automatically. Note: UPDATED only appears if the mod version increases after your first run of t",
+    "date": "21/04/2026"
+  },
+  {
+    "id": "mh-341258",
+    "title": "Buildings Of Norway",
+    "author": "OlaHaldor",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Packs",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00341258/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=341258&title=fs2025",
+    "description": "Farmhouses, barns, sheds and more with a distinct Norwegian architecture. 13 Farmhouses Price range: $100000-250000 8 Animal Husbandries/Barns Price range: $40000-300000 3 Production Buildings Price range: $50000-260000 2 Silos Price range: $30000-100000 1 Object Storage Price: 30000 14 Simple Placeables (Decorative) Price range: $7500-250000 4 Sheds/Storages Price range: $10000-35000 The collection of buildings have",
+    "date": "30/01/2026"
+  },
+  {
+    "id": "mh-317641",
+    "title": "Kotschenreuther K300r",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Miscellaneous",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00317641/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=317641&title=fs2025",
+    "description": "Category: Miscellaneous Price: $310,000 Power: 301 hp Max. speed: 40 kph Changelog Version 1.0.0.1: - Improved AI definitions",
+    "date": "02/09/2025"
+  },
+  {
+    "id": "mh-259299",
+    "title": "Valmet Series 880 980",
+    "author": "SrVertex",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Petits tracteurs",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00259299/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=259299&title=fs2022",
+    "description": "A Classic and beloved line of Valtra Tractors In South America, being the favorite until today of several Farmers, for its power, robustness, torque and weight. The Valmet 880-980 Series is Perfect for anyone starting their Agricultural journey, whatever the area: Planting, Canavieiro, Rice, Fruit, Forestry or animal husbandry, it will serve you with several functions, options, and Designs. This Version contains seve",
+    "date": "07/08/2023"
+  },
+  {
+    "id": "mh-300216",
+    "title": "John Deere Hillco S700 Série",
+    "author": "JHHG Modding",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Moissonneuses",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00300216/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=300216&title=fs2022",
+    "description": "This is John Deere Hillside S700 Series Hillco Leveling Systems are packed with a long list of industry leading features and benefits such as true bolt-on design, fully automatic variable speed leveling, and fully automatic header height and lateral tilt control. Other benefits include increased hillside capacity, reduced hillside grain loss, improved sample quality, and comfortable hillside operation. Additionally, ",
+    "date": "12/10/2024"
+  },
+  {
     "id": "km-fs25-85616",
     "title": "Entrepôt d'œufs BR",
     "author": "Communauté KingMods",
