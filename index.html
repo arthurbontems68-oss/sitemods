@@ -154,6 +154,7 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 /* onglets principaux + classement/playlists */
 .main-tabs{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:28px 0 4px}
 .mtab{height:44px;padding:0 20px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:14.5px;display:inline-flex;align-items:center;gap:9px;transition:all .25s}
+.main-tabs,.live-pill{display:none!important}
 .mtab:hover{border-color:var(--coral);transform:translateY(-2px)}
 .mtab.on{background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;border-color:var(--coral);box-shadow:0 10px 20px -10px rgba(230,115,36,.75)}
 
@@ -669,8 +670,16 @@ function sanitizeImgUrl(url) {
 
 
 /* Images : direct -> même fichier sur farming-simulator.com -> proxy wsrv.nl -> image par défaut */
-function imgChain(url) {
-  const u = sanitizeImgUrl(url), list = [u];
+function imgChain(url, mod) {
+  const u = sanitizeImgUrl(url), list = [];
+  const id = ((mod && mod.sourceUrl) || '').match(/mod_id=(\d+)/);
+  if (u === fallbackImg && id) {   // image par défaut enregistrée : on retente l'adresse officielle du ModHub
+    const p = 'modHub/storage/' + id[1].padStart(8, '0') + '/screenshot0.jpg';
+    list.push('https://cdn31.giants-software.com/' + p, 'https://www.farming-simulator.com/' + p,
+              'https://wsrv.nl/?w=800&output=jpg&url=' + encodeURIComponent('cdn31.giants-software.com/' + p));
+    list.push(fallbackImg); return list;
+  }
+  list.push(u);
   const m = u.match(/giants-software\.com\/(modHub\/storage\/.+)$/i);
   if (m) list.push('https://www.farming-simulator.com/' + m[1]);
   if (u !== fallbackImg) list.push('https://wsrv.nl/?w=800&output=jpg&url=' + encodeURIComponent(u.replace(/^https?:\/\//, '')));
@@ -678,13 +687,13 @@ function imgChain(url) {
   return list;
 }
 function imgErr(img) {
-  const chain = imgChain(img.dataset.o || ''), n = (+img.dataset.n || 0) + 1;
+  const chain = imgChain(img.dataset.o || '', { sourceUrl: img.dataset.u }), n = (+img.dataset.n || 0) + 1;
   if (n >= chain.length) { img.onerror = null; return; }
   img.dataset.n = n; img.src = chain[n];
 }
-function setImg(img, url) {
-  img.referrerPolicy = 'no-referrer'; img.dataset.o = url || ''; img.dataset.n = 0;
-  img.onerror = () => imgErr(img); img.src = imgChain(url)[0];
+function setImg(img, url, mod) {
+  img.referrerPolicy = 'no-referrer'; img.dataset.o = url || ''; img.dataset.u = (mod && mod.sourceUrl) || ''; img.dataset.n = 0;
+  img.onerror = () => imgErr(img); img.src = imgChain(url, mod)[0];
 }
 
 /* Thème */
@@ -992,7 +1001,7 @@ function heroShow() {
   const m = [...allMods].sort((a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i)[0];
   if (!m) return;
   const i = $('hero-img');
-  setImg(i, m.image);
+  setImg(i, m.image, m);
   const c = $('hero-cap');
   c.textContent = 'Dernier ajout : ' + m.title; c.href = m.sourceUrl || '#';
 }
@@ -1119,7 +1128,7 @@ function cardHTML(mod, idx) {
 
   return `<article class="card" data-i="${idx}">
     <div class="media" onclick="openModal(${idx})">
-      <img referrerpolicy="no-referrer" loading="lazy" src="${esc(sanitizeImgUrl(mod.image))}" data-o="${esc(mod.image || '')}" onerror="imgErr(this)" alt="${esc(mod.title)}">
+      <img referrerpolicy="no-referrer" loading="lazy" src="${esc(imgChain(mod.image, mod)[0])}" data-o="${esc(mod.image || '')}" data-u="${esc(mod.sourceUrl || '')}" onerror="imgErr(this)" alt="${esc(mod.title)}">
       <span class="src"><i style="background:var(--${isHub ? 'hub' : 'king'})"></i>${esc(mod.source)}</span>
       ${rankBadge}
       <button class="fav ${fav ? 'on' : ''}" onclick="toggleFav(event,${idx})" aria-label="Favori"><i class="fa-${fav ? 'solid' : 'regular'} fa-star"></i></button>
@@ -1194,7 +1203,7 @@ function openModal(index, override) {
   if (!mod) return;
   modalIdx = override ? -1 : index; modalMod = mod; pushRecent(mod);
   const img = $('modal-img'); img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
-  setImg(img, mod.image);
+  setImg(img, mod.image, mod);
   $('modal-title').textContent = mod.title;
   $('modal-author').textContent = mod.author || 'Non précisé';
   $('modal-category').textContent = mod.category || 'Matériel';
@@ -1450,16 +1459,16 @@ function renderAcc() {
   $('avc-list').innerHTML = AVC.map((c, i) => `<button type="button" style="background:${c}" class="${!u.avatar && (u.avColor || AVC[0]) === c ? 'on' : ''}" onclick="setAvc(${i})" aria-label="Couleur ${i + 1}"></button>`).join('');
   renderFavPane();
 }
-function miniMod(m) { return `${esc(sanitizeImgUrl(m.image))}`; }
+function miniMod(m) { return `${esc(imgChain(m.image, m)[0])}`; }
 function renderFavPane() {
   const u = me(); if (!u) return;
   const items = [...favs].map(k => ({ k, m: modByKey(k) }));
   $('fav-list').innerHTML = items.length ? items.map(({ k, m }, i) => m
-    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img referrerpolicy="no-referrer" src="${miniMod(m)}" data-o="${esc(m.image || '')}" onerror="imgErr(this)" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
+    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img referrerpolicy="no-referrer" src="${miniMod(m)}" data-o="${esc(m.image || '')}" data-u="${esc(m.sourceUrl || '')}" onerror="imgErr(this)" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
     : `<div class="fitem"><div><b style="cursor:default">Mod introuvable</b><small>Il n'est plus dans la liste actuelle</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button></div>`).join('')
     : '<div class="empty"><i class="fa-regular fa-star"></i><br>Aucun favori pour l\u2019instant. Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.</div>';
   const rec = (u.recent || []).map(modByKey).filter(Boolean);
-  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img referrerpolicy="no-referrer" src="${miniMod(m)}" data-o="${esc(m.image || '')}" onerror="imgErr(this)" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
+  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img referrerpolicy="no-referrer" src="${miniMod(m)}" data-o="${esc(m.image || '')}" data-u="${esc(m.sourceUrl || '')}" onerror="imgErr(this)" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
 }
 function unfav(k) { favs.delete(k); saveFavs(); filterMods(); toast('Retiré des favoris'); }
 
