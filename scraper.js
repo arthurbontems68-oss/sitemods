@@ -218,7 +218,9 @@ function readExistingMods() {
 }
 
 // Mods enregistrés avec l'ancien script : fausse image, il faut relire leur fiche
-const needsRepair = m => !m.image || /images\.unsplash\.com|og_base/.test(m.image);
+const MAX_REPAIRS = 5;     // après 5 essais sans image, on arrête de relire la fiche à chaque exécution
+const needsRepair = m => (!m.image || /images\.unsplash\.com|og_base/.test(m.image)) && (m.repairs || 0) < MAX_REPAIRS;
+const lacksImage = m => !m.image || /images\.unsplash\.com|og_base/.test(m.image);
 
 function applyDetails(mod, d) {
   for (const k of ['image', 'category', 'author', 'description', 'date']) if (d[k]) mod[k] = d[k];
@@ -265,6 +267,7 @@ async function run() {
       // Pour un nouveau mod KingMods, la date de la liste est la plus juste
       if (isNew.has(mod) && mod.source === 'KingMods') details.date = '';
       applyDetails(mod, details);
+      if (lacksImage(mod)) mod.repairs = (mod.repairs || 0) + 1; else delete mod.repairs;
     } catch (err) {
       failed++;
       console.warn(`Fiche illisible (${mod.sourceUrl}) : ${err.message}`);
@@ -274,7 +277,7 @@ async function run() {
 
   fs.writeFileSync('mods.json', JSON.stringify(all, null, 2));
   console.log(`Terminé : ${added.length} nouveaux, ${todo.length} fiches lues (${failed} échecs), `
-    + `${all.filter(needsRepair).length} sans image, ${all.length} au total.`);
+    + `${all.filter(lacksImage).length} sans image, ${all.length} au total.`);
 }
 
 run().catch(err => {
