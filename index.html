@@ -131,12 +131,25 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 .badge text{font:700 10.5px 'Figtree';fill:#1d2f34;letter-spacing:.6px}
 .fl{position:absolute;width:52px;height:52px;border-radius:50%;background:var(--surface);color:var(--deep);border:1px solid var(--line);display:grid;place-items:center;font-size:20px;box-shadow:var(--shadow);animation:float 6s ease-in-out infinite}
 .f1{left:8%;top:12%}.f2{right:12%;bottom:10%;animation-delay:-2s;color:#0284c7}.f3{left:40%;top:-2%;animation-delay:-4s;width:42px;height:42px;font-size:17px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:40px;position:relative;z-index:1}
-.stats div{padding:18px 22px;background:var(--surface);border:1.5px solid var(--line);border-radius:24px;box-shadow:var(--shadow);animation:float 7s ease-in-out infinite;transition:border .2s,transform .25s}
-.stats div:nth-child(2){animation-delay:-1.5s}.stats div:nth-child(3){animation-delay:-3s}.stats div:nth-child(4){animation-delay:-4.5s}
-.stats div:hover{border-color:var(--coral);transform:translateY(-4px)}
-.stats b{display:block;font:800 34px 'Bricolage Grotesque';line-height:1.1;color:var(--deep)}
-.stats span{font-size:13.5px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px;position:relative;z-index:1}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.stat{--a:var(--coral);position:relative;display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:26px;overflow:hidden;isolation:isolate;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--surface) 92%,var(--a)),var(--surface) 60%);
+  border:1.5px solid color-mix(in srgb,var(--a) 28%,var(--line));box-shadow:var(--shadow);
+  animation:bob 6s ease-in-out infinite;transition:border-color .25s,box-shadow .25s,transform .25s}
+.stat:nth-child(2){--a:#38bdf8;animation-delay:-1.5s}.stat:nth-child(3){--a:#a3e635;animation-delay:-3s}.stat:nth-child(4){--a:#f472b6;animation-delay:-4.5s}
+.stat::before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--a),transparent);z-index:-1}
+.stat::after{content:'';position:absolute;right:-34px;bottom:-44px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a) 30%,transparent),transparent 70%);z-index:-1;transition:transform .5s}
+.stat:hover{transform:translateY(-6px);border-color:var(--a);box-shadow:0 22px 40px -22px color-mix(in srgb,var(--a) 70%,transparent)}
+.stat:hover::after{transform:scale(1.5)}
+.stat .ic{flex:none;width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:21px;color:#1f1612;
+  background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 45%,#fff));box-shadow:0 10px 18px -8px var(--a);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.stat:hover .ic{transform:rotate(-8deg) scale(1.1)}
+.stat b{display:block;font:800 34px 'Bricolage Grotesque';line-height:1.05;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:13.5px;color:var(--mute);margin-top:2px}
+@media(max-width:900px){}
+@media(max-width:420px){.stat{padding:16px;gap:12px}.stat .ic{width:42px;height:42px;font-size:17px;border-radius:14px}.stat b{font-size:27px}}
+@media(prefers-reduced-motion:reduce){.stat{animation:none}}
 
 /* onglets principaux + classement/playlists */
 .main-tabs{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:28px 0 4px}
@@ -216,7 +229,7 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 #mods-grid.list .media{width:260px;aspect-ratio:auto;flex:none}
 #mods-grid.list .cbody{justify-content:center}
 @media(max-width:900px){.hgrid{grid-template-columns:1fr}.hvis{min-height:340px}}
-@media(max-width:640px){#mods-grid.list .card{flex-direction:column}#mods-grid.list .media{width:100%;aspect-ratio:16/11}.stats{grid-template-columns:1fr 1fr}.top .row{border-radius:28px}.seg{width:100%;justify-content:space-between}}
+@media(max-width:640px){#mods-grid.list .card{flex-direction:column}#mods-grid.list .media{width:100%;aspect-ratio:16/11}.top .row{border-radius:28px}.seg{width:100%;justify-content:space-between}}
 
 /* skeleton, vide, plus */
 .sk{height:340px;border-radius:28px;background:linear-gradient(100deg,var(--surface) 30%,var(--cyan) 50%,var(--surface) 70%) 0 0/300% 100%;animation:sh 1.4s infinite;border:1.5px solid var(--line)}
@@ -418,10 +431,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
       </div>
     </div>
     <div class="stats">
-      <div><b id="stat-total">0</b><span>mods indexés</span></div>
-      <div><b id="stat-hub">0</b><span>sur le ModHub</span></div>
-      <div><b id="stat-king">0</b><span>sur KingMods</span></div>
-      <div><b id="stat-cats">0</b><span>catégories</span></div>
+      <div class="stat"><div class="ic"><i class="fa-solid fa-layer-group"></i></div><div><b id="stat-total">0</b><span>mods indexés</span></div></div>
+      <div class="stat"><div class="ic"><i class="fa-solid fa-award"></i></div><div><b id="stat-hub">0</b><span>sur le ModHub</span></div></div>
+      <div class="stat"><div class="ic"><i class="fa-solid fa-crown"></i></div><div><b id="stat-king">0</b><span>sur KingMods</span></div></div>
+      <div class="stat"><div class="ic"><i class="fa-solid fa-tags"></i></div><div><b id="stat-cats">0</b><span>catégories</span></div></div>
     </div>
   </div>
 </section>
@@ -652,6 +665,26 @@ function sanitizeImgUrl(url) {
   if (trimmed.startsWith('http://')) return trimmed.replace(/^http:\/\//i, 'https://');
   if (trimmed.startsWith('https://')) return trimmed;
   return fallbackImg;
+}
+
+
+/* Images : direct -> même fichier sur farming-simulator.com -> proxy wsrv.nl -> image par défaut */
+function imgChain(url) {
+  const u = sanitizeImgUrl(url), list = [u];
+  const m = u.match(/giants-software\.com\/(modHub\/storage\/.+)$/i);
+  if (m) list.push('https://www.farming-simulator.com/' + m[1]);
+  if (u !== fallbackImg) list.push('https://wsrv.nl/?w=800&output=jpg&url=' + encodeURIComponent(u.replace(/^https?:\/\//, '')));
+  list.push(fallbackImg);
+  return list;
+}
+function imgErr(img) {
+  const chain = imgChain(img.dataset.o || ''), n = (+img.dataset.n || 0) + 1;
+  if (n >= chain.length) { img.onerror = null; return; }
+  img.dataset.n = n; img.src = chain[n];
+}
+function setImg(img, url) {
+  img.referrerPolicy = 'no-referrer'; img.dataset.o = url || ''; img.dataset.n = 0;
+  img.onerror = () => imgErr(img); img.src = imgChain(url)[0];
 }
 
 /* Thème */
@@ -895,6 +928,24 @@ function importPlaylists(input) {
   r.readAsText(f);
 }
 
+/* mods.json : sur GitHub Pages, on lit d'abord le fichier brut du dépôt, toujours à jour
+   même si Pages n'a pas encore redéployé le site après le passage du robot. */
+async function fetchModsJson() {
+  const urls = [];
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i), repo = location.pathname.split('/')[1];
+  if (m && repo) urls.push(`https://raw.githubusercontent.com/${m[1]}/${repo}/HEAD/mods.json`);
+  urls.push('mods.json');
+  for (const u of urls) {
+    try {
+      const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) continue;
+      const d = await r.json();
+      if (Array.isArray(d) && d.length) return d;
+    } catch (_) {}
+  }
+  throw new Error('mods.json introuvable');
+}
+
 /* Chargement des mods (mods.json) */
 async function loadMods(manual = false) {
   const counter = $('mod-counter'), btn = $('refresh');
@@ -904,12 +955,7 @@ async function loadMods(manual = false) {
   }
   if (!allMods.length) showSkeleton();
   try {
-    const [response] = await Promise.all([
-      fetch('mods.json?t=' + Date.now()),
-      loadOnlinePlaylists()
-    ]);
-    if (!response.ok) throw new Error('mods.json introuvable');
-    const data = await response.json();
+    const [data] = await Promise.all([fetchModsJson(), loadOnlinePlaylists()]);
     const prev = allMods.length;
     allMods = Array.isArray(data) ? data : [];
     allMods.forEach((m, i) => m._i = i);
@@ -946,7 +992,7 @@ function heroShow() {
   const m = [...allMods].sort((a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i)[0];
   if (!m) return;
   const i = $('hero-img');
-  i.src = sanitizeImgUrl(m.image); i.onerror = () => { i.onerror = null; i.src = fallbackImg; };
+  setImg(i, m.image);
   const c = $('hero-cap');
   c.textContent = 'Dernier ajout : ' + m.title; c.href = m.sourceUrl || '#';
 }
@@ -1073,7 +1119,7 @@ function cardHTML(mod, idx) {
 
   return `<article class="card" data-i="${idx}">
     <div class="media" onclick="openModal(${idx})">
-      <img referrerpolicy="no-referrer" loading="lazy" src="${esc(sanitizeImgUrl(mod.image))}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="${esc(mod.title)}">
+      <img referrerpolicy="no-referrer" loading="lazy" src="${esc(sanitizeImgUrl(mod.image))}" data-o="${esc(mod.image || '')}" onerror="imgErr(this)" alt="${esc(mod.title)}">
       <span class="src"><i style="background:var(--${isHub ? 'hub' : 'king'})"></i>${esc(mod.source)}</span>
       ${rankBadge}
       <button class="fav ${fav ? 'on' : ''}" onclick="toggleFav(event,${idx})" aria-label="Favori"><i class="fa-${fav ? 'solid' : 'regular'} fa-star"></i></button>
@@ -1148,7 +1194,7 @@ function openModal(index, override) {
   if (!mod) return;
   modalIdx = override ? -1 : index; modalMod = mod; pushRecent(mod);
   const img = $('modal-img'); img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
-  img.src = sanitizeImgUrl(mod.image); img.onerror = () => { img.onerror = null; img.src = fallbackImg; };
+  setImg(img, mod.image);
   $('modal-title').textContent = mod.title;
   $('modal-author').textContent = mod.author || 'Non précisé';
   $('modal-category').textContent = mod.category || 'Matériel';
@@ -1409,11 +1455,11 @@ function renderFavPane() {
   const u = me(); if (!u) return;
   const items = [...favs].map(k => ({ k, m: modByKey(k) }));
   $('fav-list').innerHTML = items.length ? items.map(({ k, m }, i) => m
-    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img referrerpolicy="no-referrer" src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
+    ? `<div class="fitem" style="animation-delay:${i * 50}ms"><img referrerpolicy="no-referrer" src="${miniMod(m)}" data-o="${esc(m.image || '')}" onerror="imgErr(this)" alt="" onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}"><div><b onclick="openModal(0, modByKey(this.dataset.k))" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.source)} · ${esc(m.category || 'Matériel')}</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer des favoris"><i class="fa-solid fa-xmark"></i></button></div>`
     : `<div class="fitem"><div><b style="cursor:default">Mod introuvable</b><small>Il n'est plus dans la liste actuelle</small></div><button data-k="${esc(k)}" onclick="unfav(this.dataset.k)" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button></div>`).join('')
     : '<div class="empty"><i class="fa-regular fa-star"></i><br>Aucun favori pour l\u2019instant. Clique sur l\u2019étoile d\u2019un mod pour le retrouver ici.</div>';
   const rec = (u.recent || []).map(modByKey).filter(Boolean);
-  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img referrerpolicy="no-referrer" src="${miniMod(m)}" onerror="this.onerror=null;this.src='${fallbackImg}'" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
+  $('recent-list').innerHTML = rec.length ? rec.map(m => `<img referrerpolicy="no-referrer" src="${miniMod(m)}" data-o="${esc(m.image || '')}" onerror="imgErr(this)" title="${esc(m.title)}" alt="${esc(m.title)}" data-k="${esc(favKey(m))}" onclick="openModal(0, modByKey(this.dataset.k))">`).join('') : '<div class="empty" style="width:100%">Les mods que tu ouvres apparaîtront ici.</div>';
 }
 function unfav(k) { favs.delete(k); saveFavs(); filterMods(); toast('Retiré des favoris'); }
 
@@ -1509,6 +1555,7 @@ loadFavs(); renderAccBtn(); renderPlaylistsBar(); syncAdminUI();
 setView(store.get('amh-view', 'grid'));
 loadMods();
 setInterval(() => loadMods(false), 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMods(false); });
 </script>
 </body>
 </html>
