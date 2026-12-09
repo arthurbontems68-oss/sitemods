@@ -469,7 +469,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
     <div class="playlist-top">
       <div class="playlist-pills" id="playlist-pills"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <span class="public-note"><i class="fa-solid fa-globe"></i> Source en ligne : <strong>playlists.json</strong></span>
+        <span class="public-note"><i class="fa-solid fa-globe"></i> Source en ligne : <strong>Supabase</strong></span>
         <button type="button" class="btn c s" onclick="exportPlaylists()"><i class="fa-solid fa-file-export"></i> Exporter playlists.json</button>
         <label class="btn soft s" style="cursor:pointer"><i class="fa-solid fa-file-import"></i> Importer<input type="file" accept="application/json,.json" hidden onchange="importPlaylists(this)"></label>
       </div>
@@ -489,7 +489,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
         <select id="admin-mod-select" aria-label="Choisir un mod à ajouter"></select>
         <button type="button" class="btn c s" onclick="addSelectedModToPlaylist()"><i class="fa-solid fa-list-check"></i> Ajouter au classement</button>
       </div>
-      <p style="font-size:12.5px;color:var(--mute)">Astuce : clique sur <strong>Exporter playlists.json</strong> puis remplace le fichier <code>playlists.json</code> sur GitHub pour publier tes changements à tous les visiteurs.</p>
+      <p style="font-size:12.5px;color:var(--mute)">Tes changements sont enregistrés automatiquement pour tous les visiteurs. <strong>Exporter playlists.json</strong> reste disponible comme sauvegarde.</p>
     </div>
   </section>
 
@@ -909,7 +909,7 @@ function createPlaylist() {
   savePlaylists();
   renderPlaylistsBar();
   filterMods();
-  toast(`Playlist "${name}" créée (pense à exporter playlists.json)`);
+  toast(`Playlist "${name}" créée`);
 }
 function deleteCurrentPlaylist() {
   if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
@@ -1622,6 +1622,294 @@ setView(store.get('amh-view', 'grid'));
 loadMods();
 setInterval(() => loadMods(false), 120000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMods(false); });
+</script>
+
+<!-- ===================== SUPABASE : comptes, favoris, playlists admin ===================== -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  /* 1) COLLE ICI TES DEUX CLÉS (Supabase > Project Settings > API) */
+  const SUPABASE_URL = 'https://VOTRE-PROJET.supabase.co';
+  const SUPABASE_ANON_KEY = 'VOTRE_CLE_ANON_PUBLIQUE';
+
+  if (!/^https:\/\/[\w-]+\.supabase\.co$/.test(SUPABASE_URL) || SUPABASE_ANON_KEY.startsWith('VOTRE') || !window.supabase) {
+    console.warn('Supabase non configuré : le site garde son fonctionnement local d\u2019avant.');
+    return;
+  }
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  /* Anciens comptes locaux (gardés tels quels, utilisés seulement pour récupérer leurs favoris) */
+  const legacyUsers = Object.assign({}, users);
+  users = {}; session = null; isAdmin = false;
+
+  let adminAccount = false, hydratedUid = null, hydrating = null, welcome = false;
+  let remoteFavs = new Set(), remoteProfile = {}, remotePlIds = new Set();
+  let syncChain = Promise.resolve(), syncTimer = null;
+  let plTimer = null, plPending = false, lastPlSig = '';
+
+  const origLoadOnlinePlaylists = window.loadOnlinePlaylists;
+  const PROFILE_COLS = u => ({ name: u.name, bio: u.bio || '', avatar: u.avatar || '', av_color: u.avColor || AVC[0], banner: u.banner || '', grad: u.grad || 0, recent: u.recent || [] });
+  const plSig = () => JSON.stringify(playlists.map((p, i) => [p.id, p.name, p.items || [], i]));
+  const errMsg = m => {
+    m = String(m || '');
+    if (/invalid login/i.test(m)) return 'E-mail ou mot de passe incorrect.';
+    if (/not confirmed/i.test(m)) return 'Confirme d\u2019abord ton adresse e-mail (regarde ta boîte de réception).';
+    if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cet e-mail. Connecte-toi.';
+    if (/rate limit|too many/i.test(m)) return 'Trop de tentatives, réessaie dans quelques minutes.';
+    if (/password/i.test(m) && /least|short|weak/i.test(m)) return 'Mot de passe trop faible (8 caractères minimum).';
+    return m || 'Erreur inconnue.';
+  };
+
+  /* ---------- Synchronisation profil + favoris ---------- */
+  function doFlush() {
+    const u = me(); if (!u) return Promise.resolve(true);
+    return (async () => {
+      let ok = true;
+      // profil : on n'envoie que ce qui a changé
+      const cur = PROFILE_COLS(u), diff = {};
+      for (const k in cur) if (JSON.stringify(cur[k]) !== JSON.stringify(remoteProfile[k])) diff[k] = cur[k];
+      if (Object.keys(diff).length) {
+        const { error } = await sb.from('profiles').update(diff).eq('id', u.id);
+        if (error) { ok = false; console.warn(error); toast('Profil non enregistré : ' + errMsg(error.message)); }
+        else Object.assign(remoteProfile, JSON.parse(JSON.stringify(diff)));
+      }
+      // favoris : ajouts / retraits
+      const now = new Set(u.favs || []);
+      const add = [...now].filter(k => !remoteFavs.has(k)), del = [...remoteFavs].filter(k => !now.has(k));
+      if (add.length) {
+        const { error } = await sb.from('favorites').upsert(add.map(k => ({ user_id: u.id, mod_key: k })), { onConflict: 'user_id,mod_key', ignoreDuplicates: true });
+        if (error) { ok = false; console.warn(error); toast('Favoris non enregistrés : ' + errMsg(error.message)); }
+        else add.forEach(k => remoteFavs.add(k));
+      }
+      if (del.length) {
+        const { error } = await sb.from('favorites').delete().eq('user_id', u.id).in('mod_key', del);
+        if (error) { ok = false; console.warn(error); toast('Favoris non enregistrés : ' + errMsg(error.message)); }
+        else del.forEach(k => remoteFavs.delete(k));
+      }
+      return ok;
+    })();
+  }
+  const flushNow = () => { clearTimeout(syncTimer); syncChain = syncChain.then(doFlush, doFlush); return syncChain; };
+  // Toutes les fonctions du site qui appelaient saveUsers() (favoris, récents, profil, import…) passent par ici
+  window.saveUsers = function () { clearTimeout(syncTimer); syncTimer = setTimeout(flushNow, 400); return true; };
+
+  /* ---------- Session ---------- */
+  function showAdminBtn() {
+    const b = $('admin-btn');
+    if (b) b.style.setProperty('display', adminAccount ? 'grid' : 'none', 'important');
+  }
+  function clearLocalUser() {
+    users = {}; session = null; isAdmin = false; adminAccount = false; hydratedUid = null;
+    remoteFavs = new Set(); remoteProfile = {};
+    loadFavs(); renderAccBtn(); showAdminBtn(); syncAdminUI(); renderPlaylistsBar(); filterMods(); closeAcc();
+  }
+  async function hydrate() {
+    const { data: { session: s } } = await sb.auth.getSession();
+    if (!s) { if (hydratedUid) clearLocalUser(); return; }
+    if (hydratedUid === s.user.id) return;
+    if (hydrating) return hydrating;
+    hydrating = (async () => {
+      const uid = s.user.id;
+      const [pr, fv] = await Promise.all([
+        sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
+        sb.from('favorites').select('mod_key')
+      ]);
+      if (pr.error || fv.error) {
+        console.warn(pr.error || fv.error);
+        toast('Connexion à la base impossible : ' + errMsg((pr.error || fv.error).message));
+        return;
+      }
+      let p = pr.data;
+      if (!p) {  // filet de sécurité si le profil n'a pas été créé par le trigger
+        const name = String((s.user.user_metadata && s.user.user_metadata.name) || s.user.email.split('@')[0]).slice(0, 24).padEnd(2, '_');
+        const ins = await sb.from('profiles').insert({ id: uid, name }).select().maybeSingle();
+        p = ins.data || { name };
+      }
+      const u = {
+        id: uid, name: p.name, email: s.user.email, bio: p.bio || '', avatar: p.avatar || '', avColor: p.av_color || AVC[0],
+        banner: p.banner || '', grad: p.grad || 0, recent: p.recent || [], favs: (fv.data || []).map(r => r.mod_key),
+        created: Date.parse(s.user.created_at) || Date.now()
+      };
+      remoteFavs = new Set(u.favs);
+      remoteProfile = JSON.parse(JSON.stringify(PROFILE_COLS(u)));
+
+      // favoris faits sans compte + favoris d'un ancien compte local de même e-mail
+      const guest = store.get('amh-favs', []);
+      const old = Object.values(legacyUsers).find(x => x && x.email === String(s.user.email).toLowerCase());
+      const extra = [...guest, ...((old && old.favs) || [])].filter(k => typeof k === 'string' && !remoteFavs.has(k));
+      const merged = [...new Set(extra)];
+      if (merged.length) u.favs = [...new Set([...u.favs, ...merged])];
+      if (guest.length) store.set('amh-favs', []);
+
+      users = { [uid]: u }; session = uid; hydratedUid = uid;
+      adminAccount = !!p.is_admin; isAdmin = adminAccount;
+      loadFavs(); renderAccBtn(); showAdminBtn(); syncAdminUI(); renderPlaylistsBar(); filterMods();
+      if (merged.length) flushNow();
+      if (welcome) {
+        welcome = false; closeAuth();
+        toast(adminAccount ? `Connecté en admin, ${u.name}` : merged.length ? `Bienvenue ${u.name}, ${merged.length} favori(s) ajouté(s) à ton compte` : `Content de te voir, ${u.name}`);
+      }
+    })().finally(() => { hydrating = null; });
+    return hydrating;
+  }
+
+  sb.auth.onAuthStateChange((ev) => {
+    // pas d'appel Supabase direct ici : on repasse par un setTimeout (évite un blocage connu)
+    if (ev === 'SIGNED_OUT') setTimeout(clearLocalUser, 0);
+    else if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') setTimeout(hydrate, 0);
+  });
+
+  /* ---------- Connexion / inscription / déconnexion ---------- */
+  window.doLogin = async function (e) {
+    e.preventDefault();
+    if (Date.now() < lockUntil) return authErr(`Trop d'essais. Réessaie dans ${Math.ceil((lockUntil - Date.now()) / 1000)} s.`);
+    const email = $('l-email').value.trim().toLowerCase(), pw = $('l-pw').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) return authErr('Connecte-toi avec ton adresse e-mail.');
+    welcome = true;
+    const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) {
+      welcome = false;
+      if (++fails >= 5) { lockUntil = Date.now() + 30000; fails = 0; }
+      return authErr(errMsg(error.message));
+    }
+    fails = 0; $('l-pw').value = '';
+    hydrate();
+    return false;
+  };
+  window.doSignup = async function (e) {
+    e.preventDefault();
+    const name = $('r-name').value.trim(), email = $('r-email').value.trim().toLowerCase(), pw = $('r-pw').value;
+    if (name.length < 2) return authErr('Le pseudo doit faire au moins 2 caractères.');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return authErr('Adresse e-mail invalide.');
+    if (pw.length < 8) return authErr('Le mot de passe doit faire au moins 8 caractères.');
+    if (pw !== $('r-pw2').value) return authErr('Les deux mots de passe sont différents.');
+    welcome = true;
+    const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { name } } });
+    if (error) { welcome = false; return authErr(errMsg(error.message)); }
+    if (data.user && data.user.identities && data.user.identities.length === 0) { welcome = false; return authErr('Un compte existe déjà avec cet e-mail. Connecte-toi.'); }
+    ['r-name', 'r-email', 'r-pw', 'r-pw2'].forEach(i => $(i).value = ''); pwStrength('');
+    if (!data.session) {  // confirmation par e-mail activée dans Supabase
+      welcome = false; setAuthTab('login'); $('l-email').value = email;
+      toast('Compte créé ! Clique sur le lien reçu par e-mail, puis connecte-toi.');
+    } else hydrate();
+    return false;
+  };
+  window.logout = async function () {
+    await flushNow();
+    await sb.auth.signOut();
+    clearLocalUser();
+    $('acc-menu').classList.add('hidden');
+    toast('Tu es déconnecté');
+  };
+
+  /* ---------- Profil, mot de passe, suppression ---------- */
+  window.saveProfile = async function (e) {
+    e.preventDefault(); const u = me(); if (!u) return false;
+    const name = $('p-name').value.trim(), email = $('p-email').value.trim().toLowerCase(), bio = $('p-bio').value.trim().slice(0, 140);
+    if (name.length < 2 || name.length > 24) { toast('Le pseudo doit faire entre 2 et 24 caractères'); return false; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Adresse e-mail invalide'); return false; }
+    Object.assign(u, { name, bio });
+    const ok = await flushNow();
+    let msg = 'Profil enregistré';
+    if (email !== u.email) {
+      const { error } = await sb.auth.updateUser({ email });
+      msg = error ? 'Nouvel e-mail refusé : ' + errMsg(error.message) : 'Profil enregistré. Confirme ton nouvel e-mail via le message reçu.';
+    }
+    renderAccBtn(); renderAcc();
+    if (ok) toast(msg);
+    return false;
+  };
+  window.changePw = async function (e) {
+    e.preventDefault(); const u = me(); if (!u) return false;
+    const n = $('s-new').value;
+    if (n.length < 8) { toast('Le nouveau mot de passe doit faire au moins 8 caractères'); return false; }
+    if (n !== $('s-new2').value) { toast('Les deux mots de passe sont différents'); return false; }
+    const chk = await sb.auth.signInWithPassword({ email: u.email, password: $('s-cur').value });
+    if (chk.error) { toast('Mot de passe actuel incorrect'); return false; }
+    const { error } = await sb.auth.updateUser({ password: n });
+    if (error) toast(errMsg(error.message));
+    else { ['s-cur', 's-new', 's-new2'].forEach(i => $(i).value = ''); toast('Mot de passe mis à jour'); }
+    return false;
+  };
+  let delTimer;
+  window.deleteAccount = async function () {
+    const b = $('del-btn');
+    if (!b.classList.contains('arm')) {
+      b.classList.add('arm'); b.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Clique pour confirmer';
+      delTimer = setTimeout(() => { b.classList.remove('arm'); b.innerHTML = '<i class="fa-regular fa-trash-can"></i> Supprimer mon compte'; }, 4000);
+      return;
+    }
+    clearTimeout(delTimer);
+    b.classList.remove('arm'); b.innerHTML = '<i class="fa-regular fa-trash-can"></i> Supprimer mon compte';
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) return toast('Suppression impossible : ' + errMsg(error.message));
+    await sb.auth.signOut(); clearLocalUser(); toast('Compte supprimé');
+  };
+
+  /* ---------- Playlists (lecture publique, écriture admin) ---------- */
+  window.loadOnlinePlaylists = async function () {
+    if (plPending) return;   // des changements admin sont en cours d'envoi
+    try {
+      const { data, error } = await sb.from('playlists').select('id,name,items,position').order('position');
+      if (error) throw error;
+      if (data && data.length) {
+        playlists = data.map(r => ({ id: r.id, name: r.name, items: Array.isArray(r.items) ? r.items : [] }));
+        remotePlIds = new Set(playlists.map(p => p.id));
+        if (!playlists.some(p => p.id === activePlaylistId)) activePlaylistId = playlists[0].id;
+        lastPlSig = plSig();
+        store.set('amh-playlists-draft', playlists);
+        renderPlaylistsBar(); filterMods();
+        return;
+      }
+    } catch (err) { console.warn('Playlists Supabase indisponibles :', err); }
+    return origLoadOnlinePlaylists();   // repli : playlists.json
+  };
+  async function pushPlaylists() {
+    const sig = plSig();
+    if (sig === lastPlSig) { plPending = false; return; }
+    try {
+      const rows = playlists.map((p, i) => ({ id: p.id, name: p.name, items: p.items || [], position: i }));
+      const up = await sb.from('playlists').upsert(rows);
+      if (up.error) throw up.error;
+      const gone = [...remotePlIds].filter(id => !rows.some(r => r.id === id));
+      if (gone.length) {
+        const del = await sb.from('playlists').delete().in('id', gone);
+        if (del.error) throw del.error;
+      }
+      remotePlIds = new Set(rows.map(r => r.id)); lastPlSig = sig;
+    } catch (err) {
+      console.warn(err); toast('Playlists non enregistrées : ' + errMsg(err.message));
+    } finally { plPending = false; }
+  }
+  window.savePlaylists = function () {
+    store.set('amh-playlists-draft', playlists);
+    store.set('amh-active-pl', activePlaylistId);
+    if (!adminAccount || plSig() === lastPlSig) return;
+    plPending = true; clearTimeout(plTimer); plTimer = setTimeout(pushPlaylists, 500);
+  };
+
+  /* ---------- Mode admin : lié au compte, plus de code PIN ---------- */
+  window.toggleAdminMode = function () {
+    if (!me()) { toast('Connecte-toi avec ton compte admin'); return openAuth('login'); }
+    if (!adminAccount) return toast('Ce compte n\u2019a pas les droits admin');
+    if (isAdmin) return exitAdminMode();
+    isAdmin = true; setSectionTab('ranking'); syncAdminUI(); toast('Mode Admin activé');
+  };
+
+  /* ---------- Petits textes à jour ---------- */
+  const lbl = document.querySelector('label[for="l-email"]'); if (lbl) lbl.textContent = 'E-mail';
+  const li = $('l-email'); if (li) { li.type = 'email'; li.placeholder = 'ton@email.com'; }
+  document.querySelectorAll('.note').forEach(n => { if (/cet appareil/.test(n.textContent)) n.innerHTML = '<i class="fa-solid fa-lock"></i> Ton compte est enregistré en ligne : retrouve tes favoris sur tous tes appareils.'; });
+  document.querySelectorAll('.hint').forEach(n => {
+    if (/de cet appareil/.test(n.textContent)) n.textContent = 'Efface définitivement ton compte et tes favoris.';
+  });
+
+  /* ---------- Démarrage ---------- */
+  hydrate();
+  loadOnlinePlaylists();
+})();
 </script>
 </body>
 </html>
