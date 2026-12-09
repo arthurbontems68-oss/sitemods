@@ -184,8 +184,13 @@ const CATEGORIES = {
 
 async function detailModHub(url) {
   const id = url.match(/mod_id=(\d+)/)[1];
-  const $ = await load(`${url}&lang=en&country=gb`);   // en anglais : libellés stables
-  const images = imageCandidates($, $('body'), MH).filter(u => isMhImage(u, id));
+  const { data: html } = await axios.get(`${url}&lang=en&country=gb`, { headers: HEADERS, timeout: 15000 });
+  const $ = cheerio.load(html);   // en anglais : libellés stables
+  // Toutes les adresses d'images de CE mod, même cachées dans un script, un lien ou une galerie
+  const raw = String(html).replace(/\\\//g, '/').replace(/&amp;/g, '&');
+  const rawImgs = [...raw.matchAll(new RegExp(`(?:https?:)?(?://[\\w.-]+)?/modHub/storage/0*${id}/[^"'\\s)<>\\\\?]+\\.(?:jpe?g|png|webp)`, 'gi'))]
+    .map(m => absUrl(m[0], MH)).filter(u => u && !/icon_|logo|avatar/i.test(u));
+  const images = [...new Set([...imageCandidates($, $('body'), MH).filter(u => isMhImage(u, id)), ...rawImgs])];
   const anyImgs = imageCandidates($, $('body'), MH).filter(isMhAny);
   const og = metaImage($, MH);
   const image = images.find(u => /screenshot/i.test(u)) || images[0]
