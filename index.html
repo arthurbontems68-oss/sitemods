@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NetMods — Mods Farming Simulator</title>
+<title>AgriMod Hub — Mods Farming Simulator en direct</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -473,11 +473,11 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
 <div id="progress"></div>
 <div id="glow"></div>
 
-<div id="splash"><div class="mk"><i class="fa-solid fa-tractor"></i></div><h1 class="disp" style="font-size:26px">NetMods</h1><div class="bar"><b></b></div></div>
+<div id="splash"><div class="mk"><i class="fa-solid fa-tractor"></i></div><h1 class="disp" style="font-size:26px">AgriMod Hub</h1><div class="bar"><b></b></div></div>
 
 <header class="top"><div class="wrap">
   <div class="row">
-    <a href="#" class="logo" onclick="resetFilters()"><i class="fa-solid fa-tractor"></i><div><b>NetMods</b><small>FS25 et FS22 en continu</small></div></a>
+    <a href="#" class="logo" onclick="resetFilters()"><i class="fa-solid fa-tractor"></i><div><b>AgriMod Hub</b><small>FS25 et FS22 en continu</small></div></a>
     <div class="search">
       <i class="fa-solid fa-magnifying-glass"></i>
       <input id="search-input" type="search" oninput="filterMods()" placeholder="Tracteur, map, Fendt, John Deere..." autocomplete="off" aria-label="Rechercher un mod">
@@ -533,7 +533,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
       <div class="hvis">
         <div class="photo"><img id="hero-img" referrerpolicy="no-referrer" alt="" src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80"></div>
         <a class="cap" id="hero-cap" href="#catalogue" target="_blank" rel="noopener noreferrer">Dernier ajout en cours de chargement</a>
-       
+        <svg class="badge" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="59" fill="#E0FEFF"/><defs><path id="cp" d="M60,60 m-41,0 a41,41 0 1,1 82,0 a41,41 0 1,1 -82,0"/></defs><text><textPath href="#cp">FS25 • FS22 • NOUVEAUX MODS • EN DIRECT •</textPath></text></svg>
         <i class="fl f1 fa-solid fa-wheat-awn"></i><i class="fl f2 fa-solid fa-seedling"></i><i class="fl f3 fa-solid fa-tractor"></i>
       </div>
     </div>
@@ -2372,7 +2372,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   /* ---------- Les mods acceptés rejoignent le catalogue ---------- */
   const toMod = r => ({
     id: 'mb-' + r.id, title: r.title, author: r.author_name || 'Membre', source: 'Membre', version: r.version,
-    category: r.category, image: r.image, sourceUrl: r.download_url, description: r.description, date: day(r.reviewed_at || r.created_at)
+    category: r.category, userId: r.user_id, image: r.image, sourceUrl: r.download_url, description: r.description, date: day(r.reviewed_at || r.created_at)
   });
   function mergeApproved() {
     allMods = allMods.filter(m => m.source !== 'Membre').concat(approved.map(toMod));
@@ -2388,7 +2388,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 
   async function loadApproved() {
     const { data, error } = await sb.from('mod_submissions')
-      .select('id,title,author_name,version,category,description,download_url,image,created_at,reviewed_at')
+      .select('id,user_id,title,author_name,version,category,description,download_url,image,created_at,reviewed_at')
       .eq('status', 'approved').order('reviewed_at', { ascending: false });
     if (error) { ready = false; console.warn('Mods des membres indisponibles :', error.message); return; }
     ready = true;
@@ -2566,6 +2566,123 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   refresh();
+})();
+</script>
+<!-- ===================== PROFIL PUBLIC DES AUTEURS ===================== -->
+<style>
+.card .cfoot>span,#modal-author{cursor:pointer;transition:color .2s}
+.card .cfoot>span:hover,#modal-author:hover{color:var(--deep);text-decoration:underline}
+.profbox{max-width:820px;padding:12px}
+.prof-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.prof-mod{text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:22px;padding:8px;display:grid;gap:6px;align-content:start;transition:border-color .2s,transform .25s}
+.prof-mod:hover{border-color:var(--coral);transform:translateY(-4px)}
+.prof-mod img{width:100%;aspect-ratio:16/11;object-fit:cover;border-radius:15px}
+.prof-mod b{font-size:14px;line-height:1.25;padding:0 4px;overflow-wrap:anywhere}
+.prof-mod small{color:var(--mute);font-size:12px;padding:0 4px 2px}
+</style>
+
+<div id="prof-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="prof-name">
+  <div class="mbox accbox profbox">
+    <div class="abanner" id="prof-banner"><button type="button" class="x" id="prof-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="ahead">
+      <div class="aavwrap"><div class="av lg" id="prof-av"></div></div>
+      <div class="ahead-info">
+        <div class="ahead-top"><h2 id="prof-name"></h2><span class="role-tag" id="prof-role"></span></div>
+        <p id="prof-bio"></p>
+      </div>
+    </div>
+    <div class="astats" id="prof-stats"></div>
+    <div class="apane">
+      <div class="panel-card">
+        <h4>Ses mods postés</h4>
+        <div class="prof-mods" id="prof-mods"></div>
+        <div class="row2"><button type="button" class="btn soft s hidden" id="prof-more">Afficher plus</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  let list = [], shown = 24, ask = 0;
+  const box = () => $('prof-modal');
+  // Données écrites par d'autres membres : on n'accepte que des images et couleurs bien formées
+  const safeImg = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
+  const safeColor = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : AVC[0];
+
+  function paintHead(name, p) {
+    const avatar = safeImg(p && p.avatar), banner = safeImg(p && p.banner);
+    $('prof-name').textContent = name;
+    $('prof-banner').style.background = banner ? `url(${banner}) center/cover` : GRADS[(p && p.grad) || 0] || GRADS[0];
+    $('prof-av').innerHTML = avatar ? `<img src="${avatar}" alt="">` : `<span style="background:${safeColor(p && p.av_color)}">${esc(initial(name))}</span>`;
+  }
+  function paintMods() {
+    $('prof-mods').innerHTML = list.slice(0, shown).map((m, i) => `<button type="button" class="prof-mod" data-i="${i}">
+      ${plImg(m)}<b>${esc(m.title)}</b><small>${esc(m.version || 'FS25')} · ${esc(formatPubDate(m.date))}</small></button>`).join('')
+      || '<p class="hint">Aucun mod publié pour l’instant.</p>';
+    $('prof-more').classList.toggle('hidden', shown >= list.length);
+  }
+  function paintStats(since) {
+    const vers = [...new Set(list.map(m => m.version).filter(Boolean))].sort().join(' · ') || '-';
+    $('prof-stats').innerHTML = `<div><b>${list.length}</b><span>mod${list.length > 1 ? 's' : ''} posté${list.length > 1 ? 's' : ''}</span></div>
+      <div><b>${esc(vers)}</b><span>versions</span></div>
+      <div><b>${esc(since.value)}</b><span>${esc(since.label)}</span></div>`;
+  }
+
+  async function openProfile(mod) {
+    if (!mod) return;
+    const ticket = ++ask, member = mod.source === 'Membre' && !!mod.userId;
+    const name = mod.author || 'Moddeur';
+    list = allMods.filter(m => member ? m.userId === mod.userId : m.source === mod.source && (m.author || 'Moddeur') === name)
+      .sort((a, b) => parseDate(b.date) - parseDate(a.date));
+    shown = 24;
+    const generic = /^(Communauté KingMods|GIANTS \/ ModHub|Moddeur)$/.test(name);
+    $('prof-role').textContent = member ? 'Membre AgriMod' : 'Auteur ' + mod.source;
+    $('prof-bio').textContent = member ? 'Pas encore de bio.'
+      : generic ? 'La source ne précise pas l’auteur de ces mods.' : `Mods publiés sur ${mod.source}.`;
+    const last = list[0] ? { value: formatPubDate(list[0].date), label: 'dernier mod' } : { value: '-', label: 'dernier mod' };
+    paintHead(name, null); paintStats(last); paintMods();
+    closeModal();
+    box().classList.remove('hidden');
+    box().firstElementChild.scrollTop = 0;
+    document.body.style.overflow = 'hidden';
+    $('prof-close').focus();
+    if (!member || !window.amhSb) return;
+    const { data, error } = await window.amhSb.rpc('amh_public_profile', { uid: mod.userId });
+    if (ticket !== ask) return;   // un autre profil a été ouvert entre-temps
+    if (error || !data) { if (error) console.warn('Profil public indisponible :', error.message); return; }
+    paintHead(data.name || name, data);
+    $('prof-bio').textContent = data.bio || 'Pas encore de bio.';
+    const since = new Date(data.created_at);
+    if (!isNaN(since)) paintStats({ value: since.toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }), label: 'membre depuis' });
+  }
+  function close() { ask++; box().classList.add('hidden'); document.body.style.overflow = ''; }
+
+  // Clic (ou Entrée) sur le nom de l'auteur, sur une carte ou dans la fiche
+  const fromAuthor = t => {
+    if (!t.closest) return null;
+    const span = t.closest('.card .cfoot > span');
+    if (span) return (window.currentFilteredMods || [])[+span.closest('.card').dataset.i];
+    return t.closest('#modal-author') ? modalMod : null;
+  };
+  document.addEventListener('click', e => { const m = fromAuthor(e.target); if (m) openProfile(m); });
+  // la fiche bloque la propagation des clics : on écoute directement le nom
+  $('modal-author').addEventListener('click', () => openProfile(modalMod));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { const m = fromAuthor(e.target); if (m) { e.preventDefault(); openProfile(m); } }
+    if (e.key === 'Escape' && !box().classList.contains('hidden')) close();
+  });
+  const focusable = el => { el.tabIndex = 0; el.setAttribute('role', 'button'); };
+  const mark = () => document.querySelectorAll('#mods-grid .cfoot > span').forEach(focusable);
+  new MutationObserver(mark).observe($('mods-grid'), { childList: true });
+  mark(); focusable($('modal-author'));
+
+  box().addEventListener('click', e => {
+    if (e.target === box() || e.target.closest('#prof-close')) return close();
+    if (e.target.closest('#prof-more')) { shown += 24; return paintMods(); }
+    const tile = e.target.closest('.prof-mod');
+    if (tile) { const m = list[+tile.dataset.i]; close(); openModal(-1, m); }
+  });
 })();
 </script>
 </body>
