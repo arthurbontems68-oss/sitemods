@@ -5,6 +5,24 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NetMods — Mods Farming Simulator</title>
+<!-- ===== Aperçu du lien (Discord, Facebook, WhatsApp, X...) : remplace TON-SITE.github.io/TON-DEPOT par l'adresse de ton site (4 fois) ===== -->
+<meta name="description" content="Les nouveaux mods Farming Simulator 25 et 22 du ModHub officiel et de KingMods, avec photos, classements et playlists. Propose aussi les tiens !">
+<link rel="canonical" href="https://netmods.kdns.fr">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="NetMods">
+<meta property="og:url" content="https://netmods.kdns.fr">
+<meta property="og:title" content="NetMods — Mods Farming Simulator">
+<meta property="og:description" content="Les nouveaux mods FS25 et FS22 du ModHub et de KingMods, avec photos, classements et playlists. Propose aussi les tiens !">
+<meta property="og:image" content="https://TON-SITE.github.io/TON-DEPOT/og-image.jpg?v=1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NetMods, mods Farming Simulator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://TON-SITE.github.io/TON-DEPOT/og-image.jpg?v=1">
+<meta name="theme-color" content="#b3232f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%9C%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -468,6 +486,41 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
 .recent img{width:104px;height:74px;object-fit:cover;border-radius:18px;border:1.5px solid var(--line);flex:none;cursor:pointer;transition:transform .35s cubic-bezier(.3,1.7,.5,1)}.recent img:hover{transform:scale(1.08) rotate(-2deg);border-color:var(--coral)}
 .empty{padding:26px;text-align:center;color:var(--mute);font-size:14px;border:2px dashed var(--line);border-radius:22px;margin-top:10px}
 </style>
+<!-- ===================== THÈME DE FÊTES (actif du 1er décembre au 6 janvier) ===================== -->
+<script>
+(function () {
+  var d = new Date(), off = false;
+  try { off = localStorage.getItem('amh-noel-off') === '1'; } catch (e) {}
+  window.amhSeason = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+  if (window.amhSeason && !off) document.documentElement.classList.add('noel');
+})();
+</script>
+<style>
+html.noel[data-theme]{--coral:#d9434f;--deep:#b3232f;--hero:#b3232f;--accent:#b3232f;--cyan:#e0f2e6;--yellow:#e0f2e6;--peach:#fde3e1;--bg:#fbf7f2;--line:#e6d8cc;--hub:#d9434f;
+  --shadow:0 2px 6px rgba(60,20,20,.06),0 22px 44px -26px rgba(179,35,47,.38)}
+html.noel[data-theme=dark]{--bg:#0d1714;--surface:#14231e;--line:#27443a;--peach:#3a2024;--deep:#ff8d95;--accent:#e0f2e6;--shadow:0 2px 8px rgba(0,0,0,.45),0 24px 46px -26px rgba(0,0,0,.85)}
+html.noel :is(.btn.y,.mtab.on,.chip.on,.accbtn:not(.in),.atabs button.on,.pl-count,.top-crown,.rank-tag,.ibtn.active-admin,#totop,.logo i,#fav-toggle.on,.top-ic,.dl:hover){background:linear-gradient(135deg,#c93441,#9c1826);color:#fff;border-color:#c93441}
+html.noel .chip.on em{background:rgba(255,255,255,.9);color:#7d1522}
+html.noel #splash{background:linear-gradient(135deg,#8e1a28,#12402f);color:#fff}
+html.noel #splash .bar b{background:#ffd166}
+html.noel .stat:nth-child(2){--a:#3f9d6b}html.noel .stat:nth-child(3){--a:#e8b13a}html.noel .stat:nth-child(4){--a:#d9434f}
+html.noel .b1{background:linear-gradient(135deg,#d9434f,#f6c453)}
+html.noel .b2{background:#cdebd8}html.noel[data-theme=dark] .b2{background:#1f5a42}
+html.noel .photo{border-color:#f6c453}
+html.noel .badge circle{fill:#ffe7a8}
+html.noel footer::before,html.noel #progress{background:linear-gradient(90deg,#c93441,#f6c453,#2f8f5f,#c93441)}
+html.noel footer{background:linear-gradient(180deg,color-mix(in srgb,#2f8f5f 22%,var(--surface)),var(--surface) 70%)}
+/* décorations */
+#noel-snow,#noel-lights,#noel-hello,.noel-hat,#noel-toggle{display:none}
+html.noel #noel-snow{display:block;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
+html.noel #noel-lights{display:flex;justify-content:space-around;position:absolute;left:0;right:0;top:0;height:30px;pointer-events:none;z-index:45;border-top:2px solid #2f5c45;overflow:hidden}
+#noel-lights b{width:10px;height:15px;margin-top:3px;border-radius:50%;background:var(--c);box-shadow:0 0 12px 3px var(--c);animation:twinkle 1.6s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.35;box-shadow:0 0 3px 0 var(--c)}}
+html.noel #noel-hello{display:flex;width:fit-content;align-items:center;gap:9px;margin-bottom:18px;padding:9px 18px;border-radius:99px;background:linear-gradient(135deg,#12583d,#1c7a54);color:#fff;font-weight:700;font-size:14px;box-shadow:var(--shadow)}
+html.noel .logo{position:relative}
+html.noel header .noel-hat{display:block;position:absolute;left:-7px;top:-14px;width:34px;height:30px;transform:rotate(-18deg);pointer-events:none}
+html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;left:18px;bottom:22px;width:44px;height:44px;border-radius:50%;background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--shadow);z-index:95;font-size:20px}
+</style>
 </head>
 <body>
 <div id="progress"></div>
@@ -477,7 +530,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
 
 <header class="top"><div class="wrap">
   <div class="row">
-    <a href="#" class="logo" onclick="resetFilters()"><i class="fa-solid fa-tractor"></i><div><b>NetMods</b><small>Mods Farming</small></div></a>
+    <a href="#" class="logo" onclick="resetFilters()"><i class="fa-solid fa-tractor"></i><div><b>NetMods</b><small>Mods Farming </small></div></a>
     <div class="search">
       <i class="fa-solid fa-magnifying-glass"></i>
       <input id="search-input" type="search" oninput="filterMods()" placeholder="Tracteur, map, Fendt, John Deere..." autocomplete="off" aria-label="Rechercher un mod">
@@ -533,7 +586,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
       <div class="hvis">
         <div class="photo"><img id="hero-img" referrerpolicy="no-referrer" alt="" src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80"></div>
         <a class="cap" id="hero-cap" href="#catalogue" target="_blank" rel="noopener noreferrer">Dernier ajout en cours de chargement</a>
-      
+        <svg class="badge" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="59" fill="#E0FEFF"/><defs><path id="cp" d="M60,60 m-41,0 a41,41 0 1,1 82,0 a41,41 0 1,1 -82,0"/></defs><text><textPath href="#cp">FS25 • FS22 • NOUVEAUX MODS • EN DIRECT •</textPath></text></svg>
         <i class="fl f1 fa-solid fa-wheat-awn"></i><i class="fl f2 fa-solid fa-seedling"></i><i class="fl f3 fa-solid fa-tractor"></i>
       </div>
     </div>
@@ -2682,6 +2735,68 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     if (e.target.closest('#prof-more')) { shown += 24; return paintMods(); }
     const tile = e.target.closest('.prof-mod');
     if (tile) { const m = list[+tile.dataset.i]; close(); openModal(-1, m); }
+  });
+})();
+</script>
+<!-- ===================== DÉCORATIONS DE FÊTES ===================== -->
+<canvas id="noel-snow" aria-hidden="true"></canvas>
+<button type="button" id="noel-toggle" title="Activer ou couper le thème de fêtes" aria-label="Activer ou couper le thème de fêtes">❄️</button>
+<script>
+(function () {
+  if (!window.amhSeason) return;
+  const root = document.documentElement;
+  root.classList.add('noel-season');
+
+  // Guirlande
+  const lights = document.createElement('div');
+  lights.id = 'noel-lights'; lights.setAttribute('aria-hidden', 'true');
+  const colors = ['#ff5864', '#ffd166', '#52d88a', '#6cc7ff'];
+  lights.innerHTML = Array.from({ length: Math.min(40, Math.ceil(innerWidth / 36)) }, (_, i) =>
+    `<b style="--c:${colors[i % 4]};animation-delay:${(i % 5) * .3}s"></b>`).join('');
+  document.body.appendChild(lights);
+
+  // Bonnet sur le logo
+  const logo = document.querySelector('header .logo');
+  if (logo) logo.insertAdjacentHTML('beforeend', '<svg class="noel-hat" viewBox="0 0 40 34" aria-hidden="true"><path d="M5 27C9 8 22 1 33 9l3 9-8-5c1 6 2 10 2 14z" fill="#d12c3a"/><rect x="3" y="25" width="30" height="8" rx="4" fill="#fff"/><circle cx="35" cy="19" r="4.5" fill="#fff"/></svg>');
+
+  // Message avec compte à rebours
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), day = now.getDate();
+  const left = Math.round((new Date(y, 11, 25) - new Date(y, m, day)) / 864e5);
+  const msg = m === 0 ? `🎉 Bonne année ${y} !`
+    : left > 1 ? `🎄 Joyeuses fêtes ! Noël dans ${left} jours`
+    : left === 1 ? '🎄 C’est le réveillon de Noël demain !'
+    : left === 0 ? '🎅 Joyeux Noël à tous les fermiers !'
+    : day === 31 ? `🥂 Bon réveillon, à l’année prochaine !`
+    : '🎁 Joyeuses fêtes de fin d’année !';
+  $('hero-title').insertAdjacentHTML('beforebegin', `<div id="noel-hello">${msg}</div>`);
+
+  // Neige
+  const c = $('noel-snow'), x = c.getContext('2d');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let flakes = [], running = false;
+  function size() {
+    c.width = innerWidth; c.height = innerHeight;
+    flakes = Array.from({ length: innerWidth < 700 ? 35 : 80 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: 1 + Math.random() * 2.6, v: .35 + Math.random() * .9, p: Math.random() * 6.28 }));
+  }
+  function fall() {
+    if (!root.classList.contains('noel') || calm) { running = false; return; }
+    x.clearRect(0, 0, c.width, c.height);
+    x.fillStyle = root.dataset.theme === 'dark' ? 'rgba(255,255,255,.75)' : 'rgba(130,170,200,.6)';
+    for (const f of flakes) {
+      f.y += f.v; f.p += .012; f.x += Math.sin(f.p) * .35;
+      if (f.y > c.height + 4) { f.y = -4; f.x = Math.random() * c.width; }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.29); x.fill();
+    }
+    requestAnimationFrame(fall);
+  }
+  const start = () => { if (!running) { running = true; requestAnimationFrame(fall); } };
+  addEventListener('resize', size); size(); start();
+
+  $('noel-toggle').addEventListener('click', () => {
+    const on = root.classList.toggle('noel');
+    try { localStorage.setItem('amh-noel-off', on ? '0' : '1'); } catch (e) {}
+    if (on) start();
+    toast(on ? 'Thème de fêtes activé' : 'Thème de fêtes coupé');
   });
 })();
 </script>
