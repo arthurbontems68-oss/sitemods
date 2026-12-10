@@ -1,5 +1,77 @@
 [
   {
+    "id": "mh-374679",
+    "title": "Case IH STX QuadTrac Series (US/EU)",
+    "author": "Casearias Modding",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Grands tracteurs",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00374679/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=374679&title=fs2025",
+    "description": "Case IH STX QuadTrac Series North American And European Version Category: Large Tractors Base Price: $114,900 Power: 372-535 hp Max. speed: 26 mph (40 kph) Features: - European And North American Market Options - Tracks Configurations - Different Engines and Frame Configurations - Different Color Configurations - Hitch/Attachers/Weights Configurations - Exhaust System Configurations - Seat Material Configurations - D",
+    "date": "26/10/2026"
+  },
+  {
+    "id": "mh-316312",
+    "title": "Hand Liftable Consumables",
+    "author": "MrHector",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Miscellaneous",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00316312/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=316312&title=fs2025",
+    "description": "This mod is a pack of small, hand liftable consumable objects with realistic packaging design and capacities. (Or in some cases semi-realistic capacities for better gameplay). This is very usefull for small or starting farms and some of the items will for sure find their place even in large scale farming. You do not have to buy entire pallet (that has to be lifted with manipulator) but instead buy smaller and exact q",
+    "date": "21/08/2026"
+  },
+  {
+    "id": "mh-338088",
+    "title": "Fendt 800 Vario Gen5",
+    "author": "Paul.",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Grands tracteurs",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00338088/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=338088&title=fs2025",
+    "description": "Category: Large Tractors Price: $287,500 Power: 283 - 343 hp Max. speed: 40 - 60 kph Engine Configurations: - 826 Vario Gen5 (283 hp) - 829 Vario Gen5 (313 hp) - 832 Vario Gen5 (343 hp) Configurations: - Reverse Driving - Wheel Weights - Line - Warning Signs - Displays - Design Line - Tech Rails - Design (EU, US) - Light (Vision, Ultra Vision) - Mirror Caps (Standard, Lackiert) - Hydraulic Couplings (DUDK, FFC) - Spe",
+    "date": "25/08/2026"
+  },
+  {
+    "id": "mh-328276",
+    "title": "BR-163 MS, Brésil",
+    "author": "Zero oito",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "South American Maps",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00328276/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=328276&title=fs2025",
+    "description": "Map based on a stretch of the BR-163 highway, in the region of the city of Dourados in the state of Mato Grosso do Sul, Brazil, adding several characteristics of the region. A region that produces mainly corn and soybeans. The map has: -75 buyable lands. -47 fields (0.34ha to 24.90ha). -2 grain selling points. -Multiple production points. -A quarry. -Sawmill. -Animal Dealer. -Vehicle shop. -BGA. -new productions NOTE",
+    "date": "03/12/2025"
+  },
+  {
+    "id": "mh-230408",
+    "title": "Old Farm Package",
+    "author": "[DMI]20mmNormandy",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Hangars",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00230408/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=230408&title=fs2022",
+    "description": "This packages contains two farmhouses and one old shed with doors in a North-West European style. Farmhouse01 has no useable doors. Cost: 75.000€ Farmhouse02 has a big door and you can park some medium sizes machinery in it. Cost: 100.000€ Farmhouse03 has a big door and you can park some medium sizes machinery in it. Cost: 100.000€ FarmhouseSheep is Farmhouse03 as 25 Sheepbarn without sleeptrigger. Cost: 100.000€ She",
+    "date": "08/06/2022"
+  },
+  {
+    "id": "mh-231204",
+    "title": "Silo Petit Grain",
+    "author": "Didek96",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Silos",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00231204/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=231204&title=fs2022",
+    "description": "A small, Polish grain silo is used mainly on very small or small farms due to its size and capacity. Adapted to all basic cereals. Changelog 1.0.0.2 - Added fill types : rye, triticale. Changelog 1.0.0.1 - Added fill types : Mineral feed, pigfood, lime, fertilizer, seeds, road salt. - Capacity: 25.100 liters - Price: 10.300 $ - Foldable auger and blower - An additional silo to increase capacity is also available - Ma",
+    "date": "04/06/2024"
+  },
+  {
     "id": "mh-315399",
     "title": "Kröger MUK 303",
     "author": "GIANTS Software",
