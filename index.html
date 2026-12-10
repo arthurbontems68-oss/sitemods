@@ -173,6 +173,81 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 .admin-row input{flex:1;min-width:190px}
 .admin-badge{display:inline-flex;align-items:center;gap:6px;background:var(--coral);color:#1f1612;font-weight:800;font-size:12px;padding:4px 12px;border-radius:99px}
 
+/* ===== Playlists en cadres + Top ===== */
+#catalogue.gal #category-bar,#catalogue.gal .tools,#catalogue.gal #mods-grid,#catalogue.gal #status-banner,#catalogue.gal #more{display:none!important}
+.pl-back{height:38px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:8px;transition:all .2s}
+.pl-back:hover{border-color:var(--coral);transform:translateY(-2px)}
+.pl-title{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:19px;letter-spacing:-.02em;display:inline-flex;align-items:center;gap:10px}
+.pl-title i{color:var(--deep);font-size:16px}
+.pl-title em{font-style:normal;font-family:'Figtree',sans-serif;font-size:12px;font-weight:700;background:var(--bg);border:1.5px solid var(--line);padding:2px 10px;border-radius:99px}
+.pl-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px}
+.pl-frame{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:28px;padding:10px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);cursor:pointer;transition:transform .3s cubic-bezier(.3,1.5,.5,1),border-color .2s,box-shadow .3s}
+.pl-frame:hover{transform:translateY(-6px);border-color:var(--coral);box-shadow:0 30px 50px -26px rgba(230,115,36,.45)}
+.pl-frame.sel{outline:2px dashed var(--coral);outline-offset:3px}
+.pl-mosaic{position:relative;aspect-ratio:16/11;border-radius:20px;overflow:hidden;background:var(--cyan);display:grid;gap:3px}
+.pl-mosaic.n0,.pl-mosaic.n1{grid-template-columns:1fr}
+.pl-mosaic.n2{grid-template-columns:1fr 1fr}
+.pl-mosaic.n3{grid-template-columns:1.4fr 1fr;grid-template-rows:1fr 1fr}
+.pl-mosaic.n3 img:first-child{grid-row:span 2}
+.pl-mosaic.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.pl-mosaic img{width:100%;height:100%;min-height:0;object-fit:cover;display:block;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.pl-frame:hover .pl-mosaic img{transform:scale(1.06)}
+.pl-mosaic::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(25,22,20,.5),transparent 50%);pointer-events:none}
+.pl-count{position:absolute;right:10px;bottom:10px;z-index:2;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;font-weight:800;font-size:12.5px;padding:5px 12px;border-radius:99px;box-shadow:0 4px 10px rgba(0,0,0,.18);display:inline-flex;gap:6px;align-items:center}
+.pl-empty{display:grid;place-content:center;justify-items:center;gap:6px;color:var(--mute);font-size:13.5px;font-weight:600}
+.pl-empty i{font-size:28px;color:var(--coral)}
+.pl-frame h3{font-size:18px;line-height:1.2;padding:0 8px 6px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.admin-lbl{font-size:12.5px;font-weight:700;color:var(--mute)}
+.admin-row select{flex:1 1 220px;min-width:0;max-width:100%}
+.pl-items{display:flex;flex-wrap:wrap;gap:8px}
+.pl-chip{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);font-size:12.5px;font-weight:600;max-width:100%}
+.pl-chip img{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none}
+.pl-chip span{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-chip button{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#e5483b;flex:none}
+.pl-chip button:hover{background:#e5483b;color:#fff}
+.top-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px}
+.top-card{background:var(--surface);border:1.5px solid var(--line);border-radius:28px;padding:10px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;align-content:start}
+.top-card.sel{outline:2px dashed var(--coral);outline-offset:3px}
+.top-head{display:flex;align-items:center;gap:12px;padding:8px 8px 2px}
+.top-ic{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;display:grid;place-items:center;font-size:18px;flex:none}
+.top-head h3{font-size:19px;line-height:1.15;font-weight:700}
+.top-head small{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:3px;color:var(--mute);font-size:12.5px}
+.top-head .pl-mini{margin-left:auto;flex:none}
+.top-tag{background:var(--cyan);color:#163036;font-weight:700;font-size:11.5px;padding:1px 9px;border-radius:99px}
+[data-theme=dark] .top-tag{background:#1d3b42;color:var(--cyan)}
+.top-first-wrap{position:relative}
+.top-first{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:20px;overflow:hidden;background:var(--cyan);text-align:left}
+.top-first img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.top-first:hover img{transform:scale(1.06)}
+.top-first::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(25,22,20,.78),transparent 62%);pointer-events:none}
+.top-crown{position:absolute;left:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:7px;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;font-weight:800;font-size:12.5px;padding:5px 12px;border-radius:99px;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.top-first .cap{position:absolute;left:16px;right:16px;bottom:13px;z-index:2;color:#fff;display:grid;gap:2px}
+.top-first .cap b{font-family:'Bricolage Grotesque',sans-serif;font-size:21px;line-height:1.15;letter-spacing:-.02em}
+.top-first .cap small{font-size:12.5px;opacity:.88}
+.top-list{list-style:none;padding:0;display:grid;gap:4px}
+.top-li{display:flex;align-items:center;gap:6px}
+.top-row{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:6px 10px 6px 6px;border-radius:18px;border:1.5px solid transparent;transition:background .2s,border-color .2s}
+.top-row:hover{background:var(--bg);border-color:var(--line)}
+.top-pos{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:13.5px;flex:none;border:1.5px solid var(--line);background:var(--bg)}
+.top-pos.p2{background:var(--cyan);color:#163036;border-color:#5ba8b2}
+.top-pos.p3{background:var(--peach);color:#7a3a10;border-color:var(--coral)}
+[data-theme=dark] .top-pos.p2{background:#1d3b42;color:var(--cyan);border-color:#30626d}
+[data-theme=dark] .top-pos.p3{color:var(--coral)}
+.top-thumb{width:56px;height:42px;border-radius:12px;overflow:hidden;flex:none;background:var(--cyan)}
+.top-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.top-info{min-width:0;flex:1;display:grid}
+.top-info b{font-size:14.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-info small{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-ver{flex:none;font-size:11.5px;font-weight:700;color:var(--mute);border:1.5px solid var(--line);border-radius:99px;padding:1px 9px}
+.top-adm{display:flex;gap:4px;flex:none}
+.top-adm .pl-mini{width:30px;height:30px;font-size:11.5px}
+.top-adm .pl-mini:disabled{opacity:.35;cursor:default}
+.top-first-wrap .top-adm{position:absolute;right:10px;top:10px;z-index:3}
+.top-empty{padding:18px 10px;color:var(--mute);font-size:13.5px;text-align:center}
+.top-none{grid-column:1/-1;display:grid;justify-items:center;gap:6px;padding:40px 10px}
+.top-none i{font-size:30px;color:var(--coral)}
+.top-none p{font-weight:700;color:var(--ink)}
+
 /* toolbar */
 .chips{display:flex;gap:9px;overflow-x:auto;padding:20px 4px 8px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -408,6 +483,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
     <div class="main-tabs" role="tablist" aria-label="Sections du catalogue">
     <button id="tab-all-mods" class="mtab on" onclick="setSectionTab('all')"><i class="fa-solid fa-border-all"></i> Tous les mods</button>
     <button id="tab-ranking" class="mtab" onclick="setSectionTab('ranking')"><i class="fa-solid fa-trophy"></i> Classement & Playlists</button>
+    <button id="tab-top" class="mtab" onclick="setSectionTab('top')"><i class="fa-solid fa-crown"></i> Top</button>
   </div>
     <div class="seg" role="group" aria-label="Source">
       <button id="btn-source-ALL" class="source-btn on" onclick="setSource('ALL')">Toutes</button>
@@ -475,6 +551,8 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
       </div>
     </div>
 
+    <div class="pl-gallery" id="pl-gallery"></div>
+
     <div id="admin-panel" class="admin-box hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <span class="admin-badge"><i class="fa-solid fa-user-shield"></i> Mode Admin actif</span>
@@ -483,14 +561,52 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
       <div class="admin-row">
         <input id="new-playlist-name" type="text" maxlength="40" placeholder="Nouvelle playlist (ex: Top Tracteurs FS25)...">
         <button type="button" class="btn y s" onclick="createPlaylist()"><i class="fa-solid fa-plus"></i> Créer playlist</button>
-        <button type="button" class="btn danger s" onclick="deleteCurrentPlaylist()"><i class="fa-regular fa-trash-can"></i> Supprimer playlist</button>
+        <button type="button" class="btn danger s" onclick="deleteCurrentPlaylist()"><i class="fa-regular fa-trash-can"></i> Supprimer la playlist choisie</button>
       </div>
       <div class="admin-row">
-        <select id="admin-mod-select" aria-label="Choisir un mod à ajouter"></select>
-        <button type="button" class="btn c s" onclick="addSelectedModToPlaylist()"><i class="fa-solid fa-list-check"></i> Ajouter au classement</button>
+        <span class="admin-lbl">Playlist à gérer</span>
+        <select id="admin-pl-select" onchange="adminPickPlaylist(this.value)" aria-label="Playlist à gérer"></select>
       </div>
+      <div class="admin-row">
+        <input id="admin-mod-search" type="search" oninput="renderAdminPickers()" placeholder="Chercher un mod à ajouter...">
+        <select id="admin-mod-select" aria-label="Choisir un mod à ajouter"></select>
+        <button type="button" class="btn c s" onclick="addSelectedModToPlaylist()"><i class="fa-solid fa-plus"></i> Ajouter à la playlist</button>
+      </div>
+      <div class="admin-lbl" id="admin-pl-items-title"></div>
+      <div class="pl-items" id="admin-pl-items"></div>
       <p style="font-size:12.5px;color:var(--mute)">Tes changements sont enregistrés automatiquement pour tous les visiteurs. <strong>Exporter playlists.json</strong> reste disponible comme sauvegarde.</p>
     </div>
+  </section>
+
+  <section id="top-panel" class="playlist-bar hidden" aria-label="Top des meilleurs mods">
+    <div class="playlist-top">
+      <div class="playlist-pills" id="top-cats"></div>
+      <span class="public-note"><i class="fa-solid fa-crown"></i> Les meilleurs mods, choisis par l’admin</span>
+    </div>
+    <div id="top-admin" class="admin-box hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <span class="admin-badge"><i class="fa-solid fa-user-shield"></i> Mode Admin actif</span>
+        <button type="button" class="btn g s" onclick="exitAdminMode()">Quitter le mode Admin</button>
+      </div>
+      <div class="admin-row">
+        <input id="new-top-name" type="text" maxlength="40" placeholder="Nouveau Top (ex: Meilleurs tracteurs)...">
+        <select id="new-top-cat" aria-label="Catégorie du Top"></select>
+        <button type="button" class="btn y s" onclick="createTop()"><i class="fa-solid fa-plus"></i> Créer le Top</button>
+      </div>
+      <div class="admin-row">
+        <span class="admin-lbl">Top à gérer</span>
+        <select id="top-select" onchange="adminPickTop(this.value)" aria-label="Top à gérer"></select>
+        <button type="button" class="btn danger s" onclick="deleteTop()"><i class="fa-regular fa-trash-can"></i> Supprimer ce Top</button>
+      </div>
+      <div class="admin-row">
+        <input id="top-mod-search" type="search" oninput="renderAdminPickers()" placeholder="Chercher un mod à classer...">
+        <select id="top-mod-select" aria-label="Mod à ajouter au Top"></select>
+        <button type="button" class="btn c s" onclick="addToTop()"><i class="fa-solid fa-plus"></i> Ajouter au Top</button>
+      </div>
+      <label class="admin-lbl" style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" id="top-all-mods" onchange="renderAdminPickers()"> Proposer tous les mods, pas seulement ceux de la catégorie du Top</label>
+      <p style="font-size:12.5px;color:var(--mute)">Un Top classe jusqu’à 10 mods. Les flèches sur chaque mod changent son rang, la corbeille le retire.</p>
+    </div>
+    <div id="top-grid" class="top-grid"></div>
   </section>
 
   <nav class="chips" id="category-bar" aria-label="Catégories"></nav>
@@ -708,6 +824,17 @@ if (!Array.isArray(playlists) || !playlists.length) {
 let activePlaylistId = store.get('amh-active-pl', playlists[0].id);
 if (!playlists.some(p => p.id === activePlaylistId)) activePlaylistId = playlists[0].id;
 
+/* Un « Top » est stocké comme une playlist dont l'id commence par tp- (aucun changement côté Supabase).
+   Sa catégorie est gardée dans le premier élément : "@cat:Camions". */
+const TOP_MAX = 10;
+let openPlaylistId = null, topFilter = 'ALL', adminTopId = null;
+const isTop = p => String(p.id).startsWith('tp-');
+const listPl = () => playlists.filter(p => !isTop(p));
+const listTop = () => playlists.filter(isTop);
+const topKeys = p => (p.items || []).filter(k => !String(k).startsWith('@cat:'));
+const topCat = p => { const m = (p.items || []).find(k => String(k).startsWith('@cat:')); return m ? String(m).slice(5) : ''; };
+const setTopItems = (p, keys, cat = topCat(p)) => { p.items = (cat ? ['@cat:' + cat] : []).concat(keys); };
+
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 const modKey = m => m.sourceUrl || m.title;
@@ -811,7 +938,7 @@ function showSkeleton() {
 
 /* Playlists publiques (playlists.json) & Admin */
 function getActivePlaylist() {
-  return playlists.find(p => p.id === activePlaylistId) || playlists[0];
+  return playlists.find(p => p.id === activePlaylistId && !isTop(p)) || listPl()[0] || playlists[0];
 }
 function savePlaylists() {
   if (JSON.stringify(playlists) !== JSON.stringify(store.get('amh-playlists-draft', playlists))) store.set('amh-playlists-dirty', true);
@@ -845,12 +972,9 @@ async function loadOnlinePlaylists() {
 function syncAdminUI() {
   $('admin-btn').classList.toggle('active-admin', isAdmin);
   $('admin-panel').classList.toggle('hidden', !isAdmin);
-  const sel = $('admin-mod-select');
-  if (sel) {
-    sel.innerHTML = allMods.length
-      ? allMods.map(m => `<option value="${esc(modKey(m))}">${esc(m.title)} (${esc(m.source)} · ${esc(m.version || 'FS25')})</option>`).join('')
-      : '<option value="">Aucun mod disponible</option>';
-  }
+  $('top-admin').classList.toggle('hidden', !isAdmin);
+  renderPlaylistsBar();
+  renderTops();
 }
 function toggleAdminMode() {
   if (isAdmin) {
@@ -862,7 +986,7 @@ function toggleAdminMode() {
   if (pin.trim() === ADMIN_PIN) {
     isAdmin = true;
     store.set('amh-admin', true);
-    setSectionTab('ranking');
+    setSectionTab(currentSection === 'top' ? 'top' : 'ranking');
     syncAdminUI();
     toast('Mode Admin activé');
   } else {
@@ -877,12 +1001,19 @@ function exitAdminMode() {
 }
 function setSectionTab(sec) {
   currentSection = sec;
+  openPlaylistId = null;   // un clic sur l'onglet ramène à la galerie de playlists
   $('tab-all-mods').classList.toggle('on', sec === 'all');
   $('tab-ranking').classList.toggle('on', sec === 'ranking');
+  $('tab-top').classList.toggle('on', sec === 'top');
   $('playlist-panel').classList.toggle('hidden', sec !== 'ranking');
+  $('top-panel').classList.toggle('hidden', sec !== 'top');
   renderPlaylistsBar();
   syncAdminUI();
   filterMods();
+}
+function syncSectionMode() {
+  const gal = currentSection === 'top' || (currentSection === 'ranking' && !openPlaylistId);
+  $('catalogue').classList.toggle('gal', gal);
 }
 function selectPlaylist(id) {
   activePlaylistId = id;
@@ -890,13 +1021,246 @@ function selectPlaylist(id) {
   renderPlaylistsBar();
   filterMods();
 }
-function renderPlaylistsBar() {
-  $('playlist-pills').innerHTML = playlists.map(p =>
-    `<button type="button" class="pl-pill ${p.id === activePlaylistId ? 'on' : ''}" onclick="selectPlaylist('${esc(p.id)}')">
-      <i class="fa-solid fa-list-ol"></i> ${esc(p.name)} <em>${(p.items || []).length}</em>
-    </button>`
-  ).join('');
+function openPlaylist(id) {
+  if (!listPl().some(p => p.id === id)) return;
+  openPlaylistId = id; activePlaylistId = id;
+  savePlaylists();
+  renderPlaylistsBar();
+  filterMods();
 }
+function closePlaylist() {
+  openPlaylistId = null;
+  renderPlaylistsBar();
+  filterMods();
+}
+function adminPickPlaylist(id) {
+  if (!listPl().some(p => p.id === id)) return;
+  activePlaylistId = id;
+  if (openPlaylistId) openPlaylistId = id;
+  savePlaylists();
+  renderPlaylistsBar();
+  filterMods();
+}
+
+const plImg = (m, alt = '') => `<img referrerpolicy="no-referrer" loading="lazy" src="${esc(imgChain(m.image, m)[0])}" data-o="${esc(m.image || '')}" data-u="${esc(m.sourceUrl || '')}" onerror="imgErr(this)" alt="${esc(alt)}">`;
+const modMap = () => new Map(allMods.map(m => [modKey(m), m]));
+
+function renderPlaylistsBar() {
+  const bar = $('playlist-pills'), gal = $('pl-gallery');
+  if (!bar || !gal) return;
+  const pls = listPl(), byKey = modMap();
+  const open = openPlaylistId ? pls.find(p => p.id === openPlaylistId) : null;
+  if (!open) openPlaylistId = null;
+  const resolved = p => (p.items || []).map(k => byKey.get(k)).filter(Boolean);
+  const countOf = p => allMods.length ? resolved(p).length : (p.items || []).length;
+  const plural = n => `${n} mod${n > 1 ? 's' : ''}`;
+  if (open) {
+    bar.innerHTML = `<button type="button" class="pl-back" data-act="pl-back"><i class="fa-solid fa-arrow-left"></i> Toutes les playlists</button>
+      <span class="pl-title"><i class="fa-solid fa-list-ol"></i> ${esc(open.name)} <em>${plural(countOf(open))}</em></span>`;
+    gal.innerHTML = '';
+  } else {
+    bar.innerHTML = `<span class="pl-title"><i class="fa-solid fa-layer-group"></i> ${pls.length} playlist${pls.length > 1 ? 's' : ''}</span>`;
+    const cur = getActivePlaylist();
+    gal.innerHTML = pls.length ? pls.map(p => {
+      const pics = resolved(p).slice(0, 4), n = pics.length, count = countOf(p);
+      const emptyTxt = (p.items || []).length ? 'Images indisponibles' : 'Playlist vide';
+      return `<div class="pl-frame ${isAdmin && cur && cur.id === p.id ? 'sel' : ''}" role="button" tabindex="0" data-act="pl-open" data-id="${esc(p.id)}" aria-label="Ouvrir ${esc(p.name)}">
+        <div class="pl-mosaic n${n}">
+          ${n ? pics.map(m => plImg(m)).join('') : `<div class="pl-empty"><i class="fa-solid fa-seedling"></i>${emptyTxt}</div>`}
+          <span class="pl-count"><i class="fa-solid fa-tractor"></i> ${plural(count)}</span>
+        </div>
+        <h3>${esc(p.name)}</h3>
+      </div>`;
+    }).join('') : '<p class="top-empty" style="grid-column:1/-1">Aucune playlist pour l\u2019instant.</p>';
+  }
+  gal.classList.toggle('hidden', !!open);
+  syncSectionMode();
+  renderAdminPickers();
+}
+
+/* ----- Panneau admin : listes déroulantes (playlists + Top) ----- */
+function modOptions(list, q) {
+  q = String(q || '').toLowerCase().trim();
+  const out = list.filter(m => !q || (m.title || '').toLowerCase().includes(q) || (m.author || '').toLowerCase().includes(q) || (m.category || '').toLowerCase().includes(q));
+  return out.length
+    ? out.slice(0, 300).map(m => `<option value="${esc(modKey(m))}">${esc(m.title)} (${esc(m.source)} · ${esc(m.version || 'FS25')})</option>`).join('')
+    : '<option value="">Aucun mod trouvé</option>';
+}
+function keepSel(sel, html) {
+  if (!sel) return;
+  const v = sel.value; sel.innerHTML = html;
+  if (v && [...sel.options].some(o => o.value === v)) sel.value = v;
+}
+function renderAdminPickers() {
+  if (!isAdmin || !$('admin-pl-select')) return;
+  const byKey = modMap();
+  // Playlists
+  const pls = listPl(), cur = getActivePlaylist();
+  $('admin-pl-select').innerHTML = pls.map(p => `<option value="${esc(p.id)}" ${cur && p.id === cur.id ? 'selected' : ''}>${esc(p.name)} (${(p.items || []).length})</option>`).join('');
+  const have = new Set(cur ? cur.items || [] : []);
+  keepSel($('admin-mod-select'), modOptions(allMods.filter(m => !have.has(modKey(m))), $('admin-mod-search').value));
+  const items = cur ? cur.items || [] : [];
+  $('admin-pl-items-title').textContent = cur ? `Mods dans « ${cur.name} » (${items.length})` : '';
+  $('admin-pl-items').innerHTML = items.length ? items.map(k => {
+    const m = byKey.get(k);
+    return `<span class="pl-chip">${m ? plImg(m) : ''}<span title="${esc(m ? m.title : k)}">${esc(m ? m.title : 'Mod introuvable')}</span><button type="button" title="Retirer de la playlist" aria-label="Retirer de la playlist" data-act="pl-rm" data-k="${esc(k)}"><i class="fa-solid fa-xmark"></i></button></span>`;
+  }).join('') : '<span style="font-size:12.5px;color:var(--mute)">Cette playlist est vide.</span>';
+  // Tops
+  const tops = listTop();
+  if (!tops.some(p => p.id === adminTopId)) adminTopId = tops[0] ? tops[0].id : null;
+  const tp = tops.find(p => p.id === adminTopId);
+  $('top-select').innerHTML = tops.length
+    ? tops.map(p => `<option value="${esc(p.id)}" ${tp && p.id === tp.id ? 'selected' : ''}>${esc(p.name)}${topCat(p) ? ' (' + esc(topCat(p)) + ')' : ''}</option>`).join('')
+    : '<option value="">Aucun Top pour l\u2019instant</option>';
+  const cats = [...new Set(allMods.map(m => m.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  keepSel($('new-top-cat'), '<option value="">Toutes catégories</option>' + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''));
+  const haveT = new Set(tp ? topKeys(tp) : []), cat = tp ? topCat(tp) : '', all = $('top-all-mods').checked;
+  keepSel($('top-mod-select'), modOptions(allMods.filter(m => !haveT.has(modKey(m)) && (all || !cat || m.category === cat)), $('top-mod-search').value));
+}
+
+/* ----- Top : cadres de classement ----- */
+function topCardHTML(p, byKey) {
+  const cat = topCat(p);
+  const mods = topKeys(p).map(k => ({ k, m: byKey.get(k) })).filter(x => x.m);
+  const adm = (k, i) => isAdmin ? `<div class="top-adm">
+      <button type="button" class="pl-mini" title="Monter" aria-label="Monter" data-act="top-up" data-t="${esc(p.id)}" data-k="${esc(k)}" ${i === 0 ? 'disabled' : ''}><i class="fa-solid fa-arrow-up"></i></button>
+      <button type="button" class="pl-mini" title="Descendre" aria-label="Descendre" data-act="top-down" data-t="${esc(p.id)}" data-k="${esc(k)}" ${i === mods.length - 1 ? 'disabled' : ''}><i class="fa-solid fa-arrow-down"></i></button>
+      <button type="button" class="pl-mini" title="Retirer du Top" aria-label="Retirer du Top" data-act="top-rm" data-t="${esc(p.id)}" data-k="${esc(k)}"><i class="fa-solid fa-trash"></i></button>
+    </div>` : '';
+  let body = '';
+  if (!mods.length) {
+    body = `<p class="top-empty">${isAdmin ? 'Ce Top est vide : ajoute des mods depuis le panneau Admin.' : 'Ce Top est vide pour l\u2019instant.'}</p>`;
+  } else {
+    const f = mods[0].m;
+    body = `<div class="top-first-wrap">
+      <button type="button" class="top-first" data-act="top-open" data-k="${esc(mods[0].k)}">
+        ${plImg(f, f.title)}
+        <span class="top-crown"><i class="fa-solid fa-crown"></i> N°1</span>
+        <span class="cap"><b>${esc(f.title)}</b><small>${esc(f.author || 'Moddeur')}, ${esc(f.version || 'FS25')}</small></span>
+      </button>${adm(mods[0].k, 0)}</div>`;
+    if (mods.length > 1) {
+      body += '<ol class="top-list" start="2">' + mods.slice(1).map((x, j) => {
+        const pos = j + 2;
+        return `<li class="top-li"><button type="button" class="top-row" data-act="top-open" data-k="${esc(x.k)}">
+          <span class="top-pos ${pos <= 3 ? 'p' + pos : ''}">${pos}</span>
+          <span class="top-thumb">${plImg(x.m)}</span>
+          <span class="top-info"><b>${esc(x.m.title)}</b><small>${esc(x.m.author || 'Moddeur')}</small></span>
+          <span class="top-ver">${esc(x.m.version || 'FS25')}</span>
+        </button>${adm(x.k, j + 1)}</li>`;
+      }).join('') + '</ol>';
+    }
+  }
+  return `<article class="top-card ${isAdmin && p.id === adminTopId ? 'sel' : ''}">
+    <header class="top-head">
+      <span class="top-ic"><i class="fa-solid fa-ranking-star"></i></span>
+      <div><h3>${esc(p.name)}</h3><small>${cat ? `<span class="top-tag">${esc(cat)}</span>` : ''}${mods.length} mod${mods.length > 1 ? 's' : ''}</small></div>
+      ${isAdmin ? `<button type="button" class="pl-mini" title="Gérer ce Top" aria-label="Gérer ce Top" data-act="top-pick" data-t="${esc(p.id)}"><i class="fa-solid fa-pen"></i></button>` : ''}
+    </header>
+    ${body}
+  </article>`;
+}
+function renderTops() {
+  const grid = $('top-grid'); if (!grid) return;
+  const all = listTop();
+  if (isAdmin && !all.some(p => p.id === adminTopId)) adminTopId = all[0] ? all[0].id : null;
+  const cats = [...new Set(all.map(topCat).filter(Boolean))];
+  if (topFilter !== 'ALL' && !cats.includes(topFilter)) topFilter = 'ALL';
+  const chip = (c, label, n) => `<button type="button" class="pl-pill ${topFilter === c ? 'on' : ''}" data-act="top-cat" data-c="${esc(c)}">${esc(label)} <em>${n}</em></button>`;
+  $('top-cats').innerHTML = cats.length
+    ? chip('ALL', 'Tous les Top', all.length) + cats.map(c => chip(c, c, all.filter(p => topCat(p) === c).length)).join('')
+    : '';
+  const shown = topFilter === 'ALL' ? all : all.filter(p => topCat(p) === topFilter);
+  if (!shown.length) {
+    grid.innerHTML = `<div class="top-none"><i class="fa-solid fa-crown"></i><p>${all.length ? 'Aucun Top dans cette catégorie.' : 'Aucun Top pour l\u2019instant.'}</p><span class="top-empty">${isAdmin ? 'Crée un Top depuis le panneau Admin ci-dessus.' : 'La sélection des meilleurs mods arrive bientôt.'}</span></div>`;
+  } else {
+    const byKey = modMap();
+    grid.innerHTML = shown.map(p => topCardHTML(p, byKey)).join('');
+  }
+  renderAdminPickers();
+}
+function setTopFilter(c) { topFilter = c; renderTops(); }
+function openTopMod(k) {
+  const m = allMods.find(x => modKey(x) === k);
+  if (m) openModal(-1, m);
+}
+function adminPickTop(id) { adminTopId = id; renderTops(); }
+function findTop(id) { return playlists.find(p => p.id === id && isTop(p)); }
+function createTop() {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const name = $('new-top-name').value.trim(), cat = $('new-top-cat').value;
+  if (!name) return toast('Donne un nom à ton Top');
+  const p = { id: 'tp-' + Date.now().toString(36), name, items: [] };
+  setTopItems(p, [], cat);
+  playlists.push(p);
+  adminTopId = p.id; topFilter = 'ALL';
+  $('new-top-name').value = '';
+  savePlaylists();
+  renderTops();
+  toast(`Top "${name}" créé`);
+}
+function deleteTop() {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const p = findTop(adminTopId);
+  if (!p) return toast('Aucun Top à supprimer');
+  playlists = playlists.filter(x => x.id !== p.id);
+  adminTopId = null;
+  savePlaylists();
+  renderTops();
+  toast(`Top "${p.name}" supprimé`);
+}
+function addToTop() {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const p = findTop(adminTopId);
+  if (!p) return toast('Crée d\u2019abord un Top');
+  const key = $('top-mod-select').value;
+  if (!key) return;
+  const keys = topKeys(p);
+  if (keys.includes(key)) return toast('Déjà dans ce Top');
+  if (keys.length >= TOP_MAX) return toast(`Un Top contient ${TOP_MAX} mods maximum`);
+  keys.push(key);
+  setTopItems(p, keys);
+  savePlaylists();
+  renderTops();
+  toast(`Ajouté à "${p.name}"`);
+}
+function removeFromTop(tid, key) {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const p = findTop(tid); if (!p) return;
+  setTopItems(p, topKeys(p).filter(k => k !== key));
+  savePlaylists();
+  renderTops();
+  toast('Retiré du Top');
+}
+function moveInTop(tid, key, dir) {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const p = findTop(tid); if (!p) return;
+  const keys = topKeys(p), known = new Set(allMods.map(modKey));
+  const vis = keys.filter(k => known.has(k)), i = vis.indexOf(key), j = i + dir;
+  if (i < 0 || j < 0 || j >= vis.length) return;
+  const a = keys.indexOf(vis[i]), b = keys.indexOf(vis[j]);
+  [keys[a], keys[b]] = [keys[b], keys[a]];
+  setTopItems(p, keys);
+  savePlaylists();
+  renderTops();
+}
+
+/* Clics sur les cadres, le Top et les puces admin */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const { act, k, t, id, c } = el.dataset;
+  if (act === 'pl-open') openPlaylist(id);
+  else if (act === 'pl-back') closePlaylist();
+  else if (act === 'pl-rm') removeModFromCurrentPlaylist(null, k);
+  else if (act === 'top-open') openTopMod(k);
+  else if (act === 'top-up') moveInTop(t, k, -1);
+  else if (act === 'top-down') moveInTop(t, k, 1);
+  else if (act === 'top-rm') removeFromTop(t, k);
+  else if (act === 'top-pick') adminPickTop(t);
+  else if (act === 'top-cat') setTopFilter(c);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.pl-frame')) { e.preventDefault(); e.target.click(); }
+});
 function createPlaylist() {
   if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
   const inp = $('new-playlist-name');
@@ -913,10 +1277,11 @@ function createPlaylist() {
 }
 function deleteCurrentPlaylist() {
   if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
-  if (playlists.length <= 1) return toast('Garde au moins une playlist');
+  if (listPl().length <= 1) return toast('Garde au moins une playlist');
   const current = getActivePlaylist();
   playlists = playlists.filter(p => p.id !== current.id);
-  activePlaylistId = playlists[0].id;
+  activePlaylistId = listPl()[0].id;
+  openPlaylistId = null;
   savePlaylists();
   renderPlaylistsBar();
   filterMods();
@@ -1895,7 +2260,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     if (!me()) { toast('Connecte-toi avec ton compte admin'); return openAuth('login'); }
     if (!adminAccount) return toast('Ce compte n\u2019a pas les droits admin');
     if (isAdmin) return exitAdminMode();
-    isAdmin = true; setSectionTab('ranking'); syncAdminUI(); toast('Mode Admin activé');
+    isAdmin = true; setSectionTab(currentSection === 'top' ? 'top' : 'ranking'); syncAdminUI(); toast('Mode Admin activé');
   };
 
   /* ---------- Petits textes à jour ---------- */
