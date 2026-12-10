@@ -2180,12 +2180,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
       if (guest.length) store.set('amh-favs', []);
 
       users = { [uid]: u }; session = uid; hydratedUid = uid;
-      adminAccount = !!p.is_admin; isAdmin = adminAccount;
+      u.role = p.is_admin ? 'admin' : (p.role || 'membre'); window.amhRole = u.role;
+      const acc = await sb.rpc('amh_my_access'); window.amhPerms = (acc.data && acc.data.perms) || {};
+      adminAccount = !!p.is_admin || u.role === 'admin' || !!window.amhPerms.playlists; isAdmin = adminAccount;
       loadFavs(); renderAccBtn(); showAdminBtn(); syncAdminUI(); renderPlaylistsBar(); filterMods();
       if (merged.length) flushNow();
       if (welcome) {
         welcome = false; closeAuth();
-        toast(adminAccount ? `Connecté en admin, ${u.name}` : merged.length ? `Bienvenue ${u.name}, ${merged.length} favori(s) ajouté(s) à ton compte` : `Content de te voir, ${u.name}`);
+        toast(adminAccount ? `Connecté en ${({ admin: 'admin', modo: 'modo', posteur: 'posteur' })[window.amhRole] || 'admin'}, ${u.name}` : merged.length ? `Bienvenue ${u.name}, ${merged.length} favori(s) ajouté(s) à ton compte` : `Content de te voir, ${u.name}`);
       }
     })().finally(() => { hydrating = null; });
     return hydrating;
@@ -2460,7 +2462,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     if (uid && ready) {
       const before = unread().length, waiting = queue.filter(q => q.status === 'pending').length;
       const pr = await sb.from('profiles').select('is_admin').eq('id', uid).maybeSingle();
-      admin = !!(pr.data && pr.data.is_admin);
+      const ac = await sb.rpc('amh_my_access');
+      admin = !!(pr.data && pr.data.is_admin) || !!(ac.data && ac.data.perms && ac.data.perms.review);
       const r = await sb.from('mod_submissions').select('*').eq('user_id', uid).order('created_at', { ascending: false });
       if (!r.error) mine = r.data || [];
       if (admin) {
@@ -2701,6 +2704,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     document.body.style.overflow = 'hidden';
     $('prof-close').focus();
     if (!member || !window.amhSb) return;
+    window.amhSb.rpc('amh_user_role', { uid: mod.userId }).then(r => { if (ticket === ask && r.data && window.amhRoleTag) window.amhRoleTag($('prof-role'), r.data); });
     const { data, error } = await window.amhSb.rpc('amh_public_profile', { uid: mod.userId });
     if (ticket !== ask) return;   // un autre profil a été ouvert entre-temps
     if (error || !data) { if (error) console.warn('Profil public indisponible :', error.message); return; }
@@ -2736,6 +2740,123 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     const tile = e.target.closest('.prof-mod');
     if (tile) { const m = list[+tile.dataset.i]; close(); openModal(-1, m); }
   });
+})();
+</script>
+<!-- ===================== RÔLES : admin, modo, posteur ===================== -->
+<style>
+.role-tag.staff{background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612}
+html.noel .role-tag.staff{background:linear-gradient(135deg,#c93441,#9c1826);color:#fff}
+.rl-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.rl-table th,.rl-table td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:center}
+.rl-table th:first-child,.rl-table td:first-child{text-align:left}
+.rl-table input{width:20px;height:20px;accent-color:var(--deep)}
+.rl-mem{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 12px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface);margin-top:8px}
+.rl-mem b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl-mem select{height:38px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px}
+</style>
+<div id="roles-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="rl-title">
+  <div class="mbox subbox">
+    <div class="subhead">
+      <h2 id="rl-title">Rôles et permissions</h2>
+      <button type="button" class="ibtn" id="rl-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="panel-card">
+      <h4 style="font:700 17px 'Bricolage Grotesque'">Permissions par rôle</h4>
+      <div id="rl-perms"></div>
+    </div>
+    <div class="panel-card">
+      <h4 style="font:700 17px 'Bricolage Grotesque'">Membres</h4>
+      <div class="fld" style="margin:10px 0 0"><input id="rl-search" type="search" placeholder="Chercher un pseudo..." autocomplete="off"></div>
+      <div id="rl-members"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const sb = window.amhSb;
+  if (!sb) return;
+  const LBL = { admin: 'Admin', modo: 'Modo', posteur: 'Posteur', membre: 'Membre' };
+  const ICO = { admin: 'fa-user-shield', modo: 'fa-gavel', posteur: 'fa-pen-nib' };
+  const PERMS = [['playlists', 'Créer et modifier les playlists et les Top'], ['review', 'Accepter ou refuser les mods des membres']];
+  let data = null;
+
+  window.amhRoleTag = function (el, role) {
+    if (!el || !ICO[role]) return;
+    el.className = 'role-tag staff';
+    el.innerHTML = `<i class="fa-solid ${ICO[role]}"></i> ${LBL[role]}`;
+  };
+
+  /* Rôle noté sur mon profil */
+  const oRA = window.renderAcc;
+  window.renderAcc = function () {
+    oRA.apply(this, arguments);
+    const el = $('a-name').nextElementSibling; if (!el) return;
+    if (ICO[window.amhRole]) window.amhRoleTag(el, window.amhRole);
+    else { el.className = 'role-tag'; el.innerHTML = '<i class="fa-solid fa-tractor"></i> Fermier AgriMod'; }
+  };
+
+  /* Étiquette du mode (Admin / Modo / Posteur) */
+  const oSA = window.syncAdminUI;
+  window.syncAdminUI = function () {
+    oSA.apply(this, arguments);
+    document.querySelectorAll('.admin-badge').forEach(b => { b.innerHTML = `<i class="fa-solid fa-user-shield"></i> Mode ${LBL[window.amhRole] || 'Admin'} actif`; });
+  };
+
+  /* Bouton dans le menu du compte (admin seulement) */
+  const mb = document.createElement('button');
+  mb.type = 'button'; mb.id = 'roles-menu'; mb.className = 'hidden';
+  mb.innerHTML = '<i class="fa-solid fa-users-gear"></i> Rôles et permissions';
+  $('sub-menu-admin').after(mb);
+  const oRB = window.renderAccBtn;
+  window.renderAccBtn = function () {
+    oRB.apply(this, arguments);
+    mb.classList.toggle('hidden', !(me() && window.amhRole === 'admin'));
+  };
+  renderAccBtn();
+
+  /* Fenêtre de gestion */
+  const perm = (r, p) => r === 'admin' || !!((data.perms || []).find(x => x.role === r && x.perm === p) || {}).allowed;
+  function renderPerms() {
+    $('rl-perms').innerHTML = '<table class="rl-table"><thead><tr><th>Permission</th><th>Admin</th><th>Modo</th><th>Posteur</th></tr></thead><tbody>' +
+      PERMS.map(([p, l]) => `<tr><td>${l}</td>` + ['admin', 'modo', 'posteur'].map(r =>
+        `<td><input type="checkbox" data-r="${r}" data-p="${p}" ${perm(r, p) ? 'checked' : ''} ${r === 'admin' ? 'disabled' : ''} aria-label="${LBL[r]} : ${esc(l)}"></td>`).join('') + '</tr>').join('') +
+      '</tbody></table><p class="hint" style="margin-top:10px">Les admins ont toujours toutes les permissions, pour qu’un admin ne puisse pas se retrouver bloqué. Les changements s’appliquent à la prochaine connexion de la personne.</p>';
+  }
+  function renderMembers() {
+    const q = $('rl-search').value.toLowerCase().trim(), mine = me() && me().id;
+    const rows = (data.members || []).filter(m => !q || (m.name || '').toLowerCase().includes(q));
+    $('rl-members').innerHTML = rows.slice(0, 100).map(m => `<div class="rl-mem"><b title="${esc(m.name)}">${esc(m.name)}${m.id === mine ? ' (toi)' : ''}</b>
+      <select data-id="${esc(m.id)}" ${m.id === mine ? 'disabled' : ''} aria-label="Rôle de ${esc(m.name)}">
+        ${['membre', 'posteur', 'modo', 'admin'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${LBL[r]}</option>`).join('')}
+      </select></div>`).join('') || '<div class="empty">Aucun membre trouvé.</div>';
+    if (rows.length > 100) $('rl-members').insertAdjacentHTML('beforeend', '<p class="hint" style="margin-top:8px">Les 100 premiers sont affichés : utilise la recherche.</p>');
+  }
+  async function load() {
+    const { data: d, error } = await sb.rpc('amh_admin_overview');
+    if (error) { toast('Rôles indisponibles : ' + error.message); return false; }
+    data = d; renderPerms(); renderMembers(); return true;
+  }
+  async function openRoles() {
+    if (!me() || window.amhRole !== 'admin') return;
+    $('acc-menu').classList.add('hidden');
+    $('roles-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    if (!(await load())) closeRoles();
+  }
+  function closeRoles() { $('roles-modal').classList.add('hidden'); document.body.style.overflow = ''; }
+
+  mb.addEventListener('click', openRoles);
+  $('rl-search').addEventListener('input', () => data && renderMembers());
+  $('roles-modal').addEventListener('click', e => { if (e.target.id === 'roles-modal' || e.target.closest('#rl-close')) closeRoles(); });
+  $('roles-modal').addEventListener('change', async e => {
+    const t = e.target;
+    let res;
+    if (t.matches('input[data-p]')) res = await sb.rpc('amh_set_permission', { r: t.dataset.r, p: t.dataset.p, v: t.checked });
+    else if (t.matches('select[data-id]')) res = await sb.rpc('amh_set_role', { target: t.dataset.id, new_role: t.value });
+    else return;
+    if (res.error) toast('Action impossible : ' + res.error.message); else toast('Enregistré');
+    await load();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('roles-modal').classList.contains('hidden')) closeRoles(); });
 })();
 </script>
 <!-- ===================== COMPTEUR DE VISITEURS (1 visiteur = 1 navigateur, compté 1 fois par jour) ===================== -->
