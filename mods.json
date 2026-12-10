@@ -1,5 +1,77 @@
 [
   {
+    "id": "mh-315399",
+    "title": "Kröger MUK 303",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Remorques",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00315399/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=315399&title=fs2025",
+    "description": "Category: Trailers Price: $51,000 Capacity: 37 m³",
+    "date": "19/02/2025"
+  },
+  {
+    "id": "mh-353976",
+    "title": "Remorque Grue Balles",
+    "author": "Carl-TG",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Transport",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00353976/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=353976&title=fs2025",
+    "description": "This type of trailer can be used to lift bales onto the trailer and easily transport to the farm! Category: Bale Transport price: $35,400 Suggested bale size is 125cm/150cm Color Configurations Wheel Configurations",
+    "date": "13/03/2026"
+  },
+  {
+    "id": "mh-317639",
+    "title": "Köckerling Vector 5.70",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Cultivateurs",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00317639/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=317639&title=fs2025",
+    "description": "Category: Cultivators Price: $51,500 - $71,500 Working widths: 5.7m - 8m Working speed: 15 kph Changelog Version 1.0.0.1: - Added shallow cultivation option - Added hoses to lights - Changed front wheels setup - Updated attacher model",
+    "date": "02/09/2025"
+  },
+  {
+    "id": "mh-328682",
+    "title": "Balisage Temporaire Français",
+    "author": "Kaymara",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Décorations",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00328682/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=328682&title=fs2025",
+    "description": "Transform your construction sites with this complete pack of French temporary signage, designed to bring realism, immersion, and safety to all your work zones. Whether you're building, developing, or securing, this mod provides everything you need to efficiently organize your spaces. Available as both placeable objects and purchasable items in the shop (Misc section), this pack includes 15 placeable items from the br",
+    "date": "10/07/2026"
+  },
+  {
+    "id": "mh-245873",
+    "title": "Eau Naturelle Rivières Et Étangs Pack",
+    "author": "LMoonlight [MA]",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Décorations",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00245873/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=245873&title=fs2022",
+    "description": "You want a wide river or a narrow stream or a beautiful pond on your map? Then go for it! The 'Natural Water Rivers And Ponds Pack' contains many different elements to create a stream, a river or a pond. You can find them in the construction menu -> decoration -> uncategorized. Slots: 2 Included elements with bluish water: - River straight, 20x80 meters, price: 1.500 $ - River straight, 20x160 meters, price: 3.000 $ ",
+    "date": "13/07/2022"
+  },
+  {
+    "id": "mh-244534",
+    "title": "CSZ Pack",
+    "author": "DD ModPassion",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Wheel Loaders",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00244534/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=244534&title=fs2022",
+    "description": "CSZ Pack contains equipment made for front loaders, skid steer loaders, telehandlers and wheel loaders. These include the following equipment: silage bucket, bucket for potatoes and beets, normal bucket, bucket with grapple, raptor bucket, bucket with central exhaust, bale fork, manure fork, fork with grapple, big fork, fork for wrapped bales, biting fork, big bag handler, extension cord, adapters, translator, extra ",
+    "date": "24/01/2025"
+  },
+  {
     "id": "km-fs25-85656",
     "title": "Espigadeira Bocuda Eagle différentes tailles",
     "author": "Communauté KingMods",
