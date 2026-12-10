@@ -495,6 +495,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
       <button id="btn-source-KingMods" class="source-btn" onclick="setSource('KingMods')"><i class="sq" style="background:var(--king)"></i>KingMods</button>
     </div>
     <div class="head-tools">
+      <button type="button" class="ibtn hidden" id="sub-btn" aria-label="Mods envoyés"><i class="fa-solid fa-inbox"></i></button>
       <button class="ibtn" id="admin-btn" onclick="toggleAdminMode()" title="Mode Admin (Playlists & Classement)" aria-label="Mode Admin"><i class="fa-solid fa-user-shield"></i></button>
       <button class="ibtn" id="refresh" onclick="loadMods(true)" title="Actualiser la liste" aria-label="Actualiser"><i class="fa-solid fa-rotate"></i></button>
       <button class="ibtn" onclick="toggleTheme()" title="Changer de thème" aria-label="Changer de thème"><i class="fa-solid fa-circle-half-stroke"></i></button>
@@ -505,6 +506,8 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
         <div id="menu-head" class="mhead"></div>
         <button onclick="openAcc('profile')"><i class="fa-regular fa-id-card"></i> Mon profil</button>
         <button onclick="openAcc('favs')"><i class="fa-regular fa-star"></i> Mes favoris</button>
+        <button type="button" id="sub-menu-mine"><i class="fa-solid fa-upload"></i> Mes mods envoyés</button>
+        <button type="button" id="sub-menu-admin" class="hidden"><i class="fa-solid fa-clipboard-check"></i> Mods à vérifier</button>
         <button onclick="openAcc('security')"><i class="fa-solid fa-shield-halved"></i> Sécurité</button>
         <button class="out" onclick="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Se déconnecter</button>
       </div>
@@ -524,6 +527,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
           <span class="live-pill"><span class="dot"></span><span id="mod-counter"><i class="fa-solid fa-database"></i> Initialisation...</span></span>
           <a class="btn y" href="#catalogue">Parcourir les mods</a>
           <button class="btn g" onclick="randomMod()"><i class="fa-solid fa-dice"></i> Un mod au hasard</button>
+          <button type="button" class="btn c" id="sub-open"><i class="fa-solid fa-upload"></i> Proposer mon mod</button>
         </div>
       </div>
       <div class="hvis">
@@ -2017,6 +2021,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
+  window.amhSb = sb;   // partagé avec le bloc « mods des membres »
 
   /* Anciens comptes locaux (gardés tels quels, utilisés seulement pour récupérer leurs favoris) */
   const legacyUsers = Object.assign({}, users);
@@ -2287,6 +2292,280 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   /* ---------- Démarrage ---------- */
   hydrate();
   loadOnlinePlaylists();
+})();
+</script>
+<!-- ===================== MODS DES MEMBRES : envoi, validation admin, suivi ===================== -->
+<style>
+#sub-btn{position:relative}
+.sub-n{position:absolute;right:-5px;top:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#e5483b;color:#fff;font:800 11px/19px 'Figtree';text-align:center}
+.subbox{max-width:680px;padding:12px 22px 24px}
+.subhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
+.subhead h2{font-size:26px;line-height:1.15}
+.subbox .fld{margin:14px 0 0}
+.subbox .fld select,.subbox .fld input[type=file]{width:100%;height:46px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 16px}
+.subbox .fld input[type=file]{padding:10px 16px;font-size:13px}
+.subbox .fld textarea{height:110px;resize:vertical}
+.sub-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.sub-row{grid-template-columns:1fr}}
+.sub-item{border:1.5px solid var(--line);background:var(--bg);border-radius:22px;padding:14px;margin-top:12px;display:grid;gap:10px}
+.sub-item img{width:100%;max-height:230px;object-fit:cover;border-radius:15px}
+.sub-item h3{font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.sub-item p{font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.sub-item small{color:var(--mute);overflow-wrap:anywhere}
+.sub-item a{color:var(--deep);font-weight:700;overflow-wrap:anywhere}
+.sub-item input{height:40px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);padding:0 14px;width:100%}
+.st{justify-self:start;font-weight:800;font-size:12px;padding:4px 12px;border-radius:99px}
+.st.pending{background:#fff0c2;color:#6b4e00}.st.approved{background:#d3f5dc;color:#11602c}.st.rejected{background:#ffe3df;color:#a8281d}
+</style>
+
+<div id="sub-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="sub-title">
+  <div class="mbox subbox">
+    <div class="subhead">
+      <h2 id="sub-title"></h2>
+      <button type="button" class="ibtn" id="sub-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="atabs" id="sub-tabs"></div>
+
+    <form id="sub-form" class="hidden" novalidate>
+      <p id="sub-err" class="err hidden" role="alert"></p>
+      <div class="fld"><label for="sub-name">Nom du mod</label><input id="sub-name" maxlength="80" placeholder="Ex : Fendt 942 Vario"></div>
+      <div class="sub-row">
+        <div class="fld"><label for="sub-ver">Version du jeu</label><select id="sub-ver"><option>FS25</option><option>FS22</option></select></div>
+        <div class="fld"><label for="sub-cat">Catégorie</label><select id="sub-cat"></select></div>
+      </div>
+      <div class="fld"><label for="sub-desc">Description (20 à 600 caractères)</label><textarea id="sub-desc" maxlength="600" placeholder="Que fait ton mod ? Prix, puissance, options..."></textarea></div>
+      <div class="fld"><label for="sub-url">Lien de téléchargement (https)</label><input id="sub-url" type="url" maxlength="500" placeholder="https://..."></div>
+      <div class="fld"><label for="sub-img">Photo du mod</label><input id="sub-img" type="file" accept="image/*"></div>
+      <label class="chk"><input type="checkbox" id="sub-ok"> C'est mon mod, ou j'ai l'autorisation de le partager.</label>
+      <button class="btn y sub" type="submit" id="sub-send"><i class="fa-solid fa-paper-plane"></i> Envoyer pour vérification</button>
+    </form>
+
+    <div id="sub-list"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const sb = window.amhSb;
+  const open = () => $('sub-open'), bell = $('sub-btn');
+  if (!sb) {   // Supabase non configuré : la fonction reste cachée
+    open().classList.add('hidden');
+    return;
+  }
+
+  const BUCKET = 'mod-images';
+  const LABEL = { pending: 'En attente', approved: 'Accepté', rejected: 'Refusé' };
+  let uid = null, admin = false, mine = [], queue = [], approved = [], approvedSig = '';
+  let view = 'form', filter = 'pending', ready = true;
+
+  const day = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const seenKey = () => 'amh-sub-seen-' + uid;
+  const unread = () => { const s = store.get(seenKey(), {}); return mine.filter(m => m.status !== 'pending' && s[m.id] !== m.status); };
+  // Lien propre : https uniquement, sans caractères qui pourraient casser la page
+  function cleanUrl(v) {
+    try {
+      const u = new URL(String(v).trim());
+      return u.protocol === 'https:' ? u.href.replace(/'/g, '%27').replace(/\\/g, '%5C') : '';
+    } catch (e) { return ''; }
+  }
+
+  /* ---------- Les mods acceptés rejoignent le catalogue ---------- */
+  const toMod = r => ({
+    id: 'mb-' + r.id, title: r.title, author: r.author_name || 'Membre', source: 'Membre', version: r.version,
+    category: r.category, image: r.image, sourceUrl: r.download_url, description: r.description, date: day(r.reviewed_at || r.created_at)
+  });
+  function mergeApproved() {
+    allMods = allMods.filter(m => m.source !== 'Membre').concat(approved.map(toMod));
+    allMods.forEach((m, i) => m._i = i);
+    $('mod-counter').innerHTML = `<i class="fa-solid fa-database"></i> <strong>${allMods.length}</strong> mods en ligne`;
+    countUp($('stat-total'), allMods.length);
+    countUp($('stat-cats'), new Set(allMods.map(m => m.category).filter(Boolean)).size);
+    $('foot-count').textContent = `${allMods.length} mods · mis à jour automatiquement`;
+  }
+  // À chaque rechargement de mods.json, on remet les mods des membres
+  const origHeroShow = window.heroShow;
+  window.heroShow = function () { mergeApproved(); origHeroShow(); };
+
+  async function loadApproved() {
+    const { data, error } = await sb.from('mod_submissions')
+      .select('id,title,author_name,version,category,description,download_url,image,created_at,reviewed_at')
+      .eq('status', 'approved').order('reviewed_at', { ascending: false });
+    if (error) { ready = false; console.warn('Mods des membres indisponibles :', error.message); return; }
+    ready = true;
+    const sig = JSON.stringify(data);
+    if (sig === approvedSig) return;
+    approvedSig = sig; approved = data || [];
+    if (allMods.length) { mergeApproved(); heroShow(); buildCategories(); filterMods(); }
+  }
+
+  /* ---------- Compte connecté ---------- */
+  async function refresh() {
+    await loadApproved();
+    const { data: { session: s } } = await sb.auth.getSession();
+    const id = s ? s.user.id : null;
+    if (id !== uid) { uid = id; admin = false; mine = []; queue = []; }
+    if (uid && ready) {
+      const before = unread().length, waiting = queue.filter(q => q.status === 'pending').length;
+      const pr = await sb.from('profiles').select('is_admin').eq('id', uid).maybeSingle();
+      admin = !!(pr.data && pr.data.is_admin);
+      const r = await sb.from('mod_submissions').select('*').eq('user_id', uid).order('created_at', { ascending: false });
+      if (!r.error) mine = r.data || [];
+      if (admin) {
+        const q = await sb.from('mod_submissions').select('*').order('created_at', { ascending: false });
+        if (!q.error) queue = q.data || [];
+      }
+      const news = unread(), now = queue.filter(q => q.status === 'pending').length;
+      if (news.length > before) toast(`Ton mod « ${news[0].title} » a été ${news[0].status === 'approved' ? 'accepté' : 'refusé'}`);
+      else if (admin && now > waiting) toast(`${now} mod${now > 1 ? 's' : ''} à vérifier`);
+    }
+    paintBadge();
+    // on ne redessine pas pendant que quelqu'un remplit un champ
+    if (!$('sub-modal').classList.contains('hidden') && view !== 'form' && !$('sub-list').contains(document.activeElement)) render();
+  }
+  function paintBadge() {
+    const n = admin ? queue.filter(q => q.status === 'pending').length : unread().length;
+    bell.classList.toggle('hidden', !uid);
+    bell.title = admin ? 'Mods à vérifier' : 'Mes envois';
+    bell.innerHTML = `<i class="fa-solid fa-inbox"></i>${n ? `<span class="sub-n">${n}</span>` : ''}`;
+    $('sub-menu-admin').classList.toggle('hidden', !admin);
+  }
+
+  /* ---------- Fenêtre ---------- */
+  function show(v) {
+    $('acc-menu').classList.add('hidden');
+    if (!uid) { toast('Connecte-toi pour envoyer un mod'); return openAuth('login'); }
+    if (!ready) return toast('Envoi de mods pas encore activé : lance le fichier SQL dans Supabase');
+    view = v === 'admin' && !admin ? 'mine' : v;
+    $('sub-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    render();
+    refresh();
+  }
+  function close() { $('sub-modal').classList.add('hidden'); document.body.style.overflow = ''; }
+
+  function itemHTML(r, forAdmin) {
+    const img = r.image ? `<img src="${esc(r.image)}" alt="" referrerpolicy="no-referrer">` : '';
+    const actions = forAdmin
+      ? `<input data-note="${r.id}" maxlength="300" placeholder="Message au membre (raison du refus, facultatif)" value="${esc(r.admin_note)}">
+         <div class="row2" style="margin-top:0">
+           ${r.status !== 'approved' ? `<button type="button" class="btn y s" data-sub="approved" data-id="${r.id}"><i class="fa-solid fa-check"></i> Accepter</button>` : ''}
+           ${r.status !== 'rejected' ? `<button type="button" class="btn danger s" data-sub="rejected" data-id="${r.id}"><i class="fa-solid fa-xmark"></i> Refuser</button>` : ''}
+         </div>`
+      : `${r.admin_note ? `<p><b>Message de l'admin :</b> ${esc(r.admin_note)}</p>` : ''}
+         ${r.status !== 'approved' ? `<div class="row2" style="margin-top:0"><button type="button" class="btn soft s" data-sub="remove" data-id="${r.id}"><i class="fa-regular fa-trash-can"></i> Retirer cet envoi</button></div>` : ''}`;
+    return `<article class="sub-item">
+      <span class="st ${esc(r.status)}">${LABEL[r.status] || ''}</span>
+      ${img}
+      <h3>${esc(r.title)}</h3>
+      <small>${esc(r.version)} · ${esc(r.category)} · envoyé le ${day(r.created_at)}${forAdmin ? ' par ' + esc(r.author_name) : ''}</small>
+      <p>${esc(r.description)}</p>
+      <a href="${esc(cleanUrl(r.download_url))}" target="_blank" rel="noopener noreferrer">${esc(r.download_url)}</a>
+      ${actions}
+    </article>`;
+  }
+
+  function render() {
+    const tab = (on, attr, icon, label) => `<button type="button" class="${on ? 'on' : ''}" ${attr}><i class="fa-solid ${icon}"></i> ${label}</button>`;
+    const count = s => queue.filter(q => q.status === s).length;
+    $('sub-title').textContent = view === 'admin' ? 'Mods à vérifier' : view === 'mine' ? 'Mes envois' : 'Proposer mon mod';
+    $('sub-tabs').innerHTML = view === 'admin'
+      ? ['pending', 'approved', 'rejected'].map(s => tab(filter === s, `data-filter="${s}"`, s === 'pending' ? 'fa-clock' : s === 'approved' ? 'fa-check' : 'fa-xmark', `${LABEL[s]} (${count(s)})`)).join('')
+      : tab(view === 'form', 'data-view="form"', 'fa-plus', 'Nouveau mod') + tab(view === 'mine', 'data-view="mine"', 'fa-list', `Mes envois (${mine.length})`);
+    $('sub-form').classList.toggle('hidden', view !== 'form');
+    $('sub-list').classList.toggle('hidden', view === 'form');
+    if (view === 'form') {
+      const sel = $('sub-cat'), v = sel.value;
+      const cats = [...new Set(allMods.map(m => m.category).filter(c => c && !/^(Nouveauté KingMods|ModHub Officiel|Autre)$/.test(c)))].sort((a, b) => a.localeCompare(b));
+      sel.innerHTML = '<option value="">Choisir...</option>' + cats.concat('Autre').map(c => `<option>${esc(c)}</option>`).join('');
+      sel.value = v;
+      return;
+    }
+    const rows = view === 'admin' ? queue.filter(q => q.status === filter) : mine;
+    $('sub-list').innerHTML = rows.length
+      ? rows.map(r => itemHTML(r, view === 'admin')).join('')
+      : `<div class="empty">${view === 'admin' ? 'Aucun mod dans cette liste.' : 'Tu n’as encore envoyé aucun mod.'}</div>`;
+    if (view === 'mine') {
+      store.set(seenKey(), Object.fromEntries(mine.map(m => [m.id, m.status])));
+      paintBadge();
+    }
+  }
+
+  /* ---------- Envoi ---------- */
+  const fail = msg => { const e = $('sub-err'); e.textContent = msg; e.classList.remove('hidden'); e.scrollIntoView({ block: 'nearest' }); };
+  let sending = false;
+  $('sub-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (sending) return;
+    $('sub-err').classList.add('hidden');
+    const title = $('sub-name').value.trim(), category = $('sub-cat').value, description = $('sub-desc').value.trim();
+    const url = cleanUrl($('sub-url').value), file = $('sub-img').files[0];
+    if (title.length < 3) return fail('Le nom du mod doit faire au moins 3 caractères.');
+    if (!category) return fail('Choisis une catégorie.');
+    if (description.length < 20) return fail('La description doit faire au moins 20 caractères.');
+    if (!url || url.length > 500) return fail('Le lien de téléchargement doit commencer par https://');
+    if (allMods.some(m => m.sourceUrl === url)) return fail('Ce lien est déjà dans le catalogue.');
+    if (!file || !file.type.startsWith('image/')) return fail('Ajoute une photo de ton mod.');
+    if (file.size > 10e6) return fail('Photo trop lourde (10 Mo maximum).');
+    if (!$('sub-ok').checked) return fail('Confirme que tu as le droit de partager ce mod.');
+    sending = true; $('sub-send').disabled = true;
+    try {
+      const blob = await (await fetch(await fileToData(file, 1200, 675, .82))).blob();
+      const path = `${uid}/${rid()}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+      if (up.error) throw up.error;
+      const image = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      const ins = await sb.from('mod_submissions').insert({ title, version: $('sub-ver').value, category, description, download_url: url, image });
+      if (ins.error) { await sb.storage.from(BUCKET).remove([path]); throw ins.error; }
+      $('sub-form').reset(); view = 'mine';
+      toast('Mod envoyé ! L’admin va le vérifier.');
+      await refresh();
+    } catch (err) {
+      console.warn(err);
+      fail('Envoi impossible : ' + ((err && err.message) || 'photo illisible'));
+    } finally { sending = false; $('sub-send').disabled = false; }
+  });
+
+  /* ---------- Accepter, refuser, retirer ---------- */
+  async function act(btn) {
+    const { sub, id } = btn.dataset;
+    btn.disabled = true;
+    let res;
+    if (sub === 'remove') {
+      const row = mine.find(m => m.id === id);
+      res = await sb.from('mod_submissions').delete().eq('id', id).select();
+      if (!res.error && res.data.length && row && row.image) await sb.storage.from(BUCKET).remove([row.image.split('/' + BUCKET + '/')[1]]);
+    } else {
+      const note = document.querySelector(`[data-note="${id}"]`).value.trim();
+      res = await sb.from('mod_submissions').update({ status: sub, admin_note: note }).eq('id', id).select();
+    }
+    if (res.error || !res.data.length) { btn.disabled = false; return toast('Action impossible : ' + (res.error ? res.error.message : 'droits insuffisants')); }
+    toast(sub === 'approved' ? 'Mod accepté et publié' : sub === 'rejected' ? 'Mod refusé' : 'Envoi retiré');
+    btn.blur();
+    await refresh();
+  }
+
+  $('sub-modal').addEventListener('click', e => {
+    if (e.target.id === 'sub-modal' || e.target.closest('#sub-close')) return close();
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.view) { view = b.dataset.view; render(); }
+    else if (b.dataset.filter) { filter = b.dataset.filter; render(); }
+    else if (b.dataset.sub) act(b);
+  });
+  // Les raccourcis du site (/, flèches) ne doivent pas gêner la saisie
+  $('sub-modal').addEventListener('keydown', e => { if (e.key === 'Escape') close(); e.stopPropagation(); });
+
+  open().addEventListener('click', () => show('form'));
+  bell.addEventListener('click', () => show(admin ? 'admin' : 'mine'));
+  $('sub-menu-mine').addEventListener('click', () => show('mine'));
+  $('sub-menu-admin').addEventListener('click', () => show('admin'));
+
+  sb.auth.onAuthStateChange(ev => {
+    if (ev === 'SIGNED_OUT') close();
+    setTimeout(refresh, 0);
+  });
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  refresh();
 })();
 </script>
 </body>
