@@ -4,21 +4,21 @@
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NetMods — Mods Farming Simulator</title>
+<title>AgriMod Hub — Mods Farming Simulator en direct</title>
 <!-- ===== Aperçu du lien (Discord, Facebook, WhatsApp, X...) : remplace TON-SITE.github.io/TON-DEPOT par l'adresse de ton site (4 fois) ===== -->
 <meta name="description" content="Les nouveaux mods Farming Simulator 25 et 22 du ModHub officiel et de KingMods, avec photos, classements et playlists. Propose aussi les tiens !">
-<link rel="canonical" href="https://netmods.kdns.fr">
+<link rel="canonical" href="https://TON-SITE.github.io/TON-DEPOT/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:site_name" content="NetMods">
-<meta property="og:url" content="https://netmods.kdns.fr">
-<meta property="og:title" content="NetMods — Mods Farming Simulator">
+<meta property="og:site_name" content="AgriMod Hub">
+<meta property="og:url" content="https://TON-SITE.github.io/TON-DEPOT/">
+<meta property="og:title" content="AgriMod Hub — Mods Farming Simulator en direct">
 <meta property="og:description" content="Les nouveaux mods FS25 et FS22 du ModHub et de KingMods, avec photos, classements et playlists. Propose aussi les tiens !">
 <meta property="og:image" content="https://TON-SITE.github.io/TON-DEPOT/og-image.jpg?v=1">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="NetMods, mods Farming Simulator">
+<meta property="og:image:alt" content="AgriMod Hub, mods Farming Simulator">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://TON-SITE.github.io/TON-DEPOT/og-image.jpg?v=1">
 <meta name="theme-color" content="#b3232f">
@@ -526,11 +526,11 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
 <div id="progress"></div>
 <div id="glow"></div>
 
-<div id="splash"><div class="mk"><i class="fa-solid fa-tractor"></i></div><h1 class="disp" style="font-size:26px">NetMods</h1><div class="bar"><b></b></div></div>
+<div id="splash"><div class="mk"><i class="fa-solid fa-tractor"></i></div><h1 class="disp" style="font-size:26px">AgriMod Hub</h1><div class="bar"><b></b></div></div>
 
 <header class="top"><div class="wrap">
   <div class="row">
-    <a href="#" class="logo" onclick="resetFilters()"><i class="fa-solid fa-tractor"></i><div><b>NetMods</b><small>Mods Farming </small></div></a>
+    <a href="#" class="logo" onclick="resetFilters()"><i class="fa-solid fa-tractor"></i><div><b>AgriMod Hub</b><small>FS25 et FS22 en continu</small></div></a>
     <div class="search">
       <i class="fa-solid fa-magnifying-glass"></i>
       <input id="search-input" type="search" oninput="filterMods()" placeholder="Tracteur, map, Fendt, John Deere..." autocomplete="off" aria-label="Rechercher un mod">
@@ -586,7 +586,7 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
       <div class="hvis">
         <div class="photo"><img id="hero-img" referrerpolicy="no-referrer" alt="" src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80"></div>
         <a class="cap" id="hero-cap" href="#catalogue" target="_blank" rel="noopener noreferrer">Dernier ajout en cours de chargement</a>
-        
+        <svg class="badge" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="59" fill="#E0FEFF"/><defs><path id="cp" d="M60,60 m-41,0 a41,41 0 1,1 82,0 a41,41 0 1,1 -82,0"/></defs><text><textPath href="#cp">FS25 • FS22 • NOUVEAUX MODS • EN DIRECT •</textPath></text></svg>
         <i class="fl f1 fa-solid fa-wheat-awn"></i><i class="fl f2 fa-solid fa-seedling"></i><i class="fl f3 fa-solid fa-tractor"></i>
       </div>
     </div>
@@ -2736,6 +2736,23 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     const tile = e.target.closest('.prof-mod');
     if (tile) { const m = list[+tile.dataset.i]; close(); openModal(-1, m); }
   });
+})();
+</script>
+<!-- ===================== COMPTEUR DE VISITEURS (1 visiteur = 1 navigateur, compté 1 fois par jour) ===================== -->
+<script>
+(function () {
+  const sb = window.amhSb;
+  if (!sb) return;
+  try {
+    const today = new Date().toLocaleDateString('sv-SE');
+    if (localStorage.getItem('amh-visit-day') === today) return;
+    let vid = localStorage.getItem('amh-vid');
+    if (!vid) {
+      vid = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+      localStorage.setItem('amh-vid', vid);
+    }
+    sb.rpc('amh_track_visit', { vid }).then(r => { if (!r.error) { try { localStorage.setItem('amh-visit-day', today); } catch (e) {} } });
+  } catch (e) {}
 })();
 </script>
 <!-- ===================== DÉCORATIONS DE FÊTES ===================== -->
