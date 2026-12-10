@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Stats — AgriMod Hub</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbf7f2;--s:#fff;--ink:#2c211d;--mute:#6f5e57;--line:#e6d8cc;--a:#b3232f}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1714;--s:#14231e;--ink:#eefbfb;--mute:#9cb5ba;--line:#27443a;--a:#ff8d95}}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:24px 16px}
+main{max-width:720px;margin:0 auto}
+h1{font-size:26px;margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+.c{background:var(--s);border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.c b{display:block;font-size:34px;color:var(--a)}
+.c span{color:var(--mute);font-size:13.5px}
+h2{font-size:16px;margin:22px 0 8px}
+table{width:100%;border-collapse:collapse;background:var(--s);border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+td{padding:9px 14px;border-bottom:1px solid var(--line);font-size:14.5px}
+td:last-child{text-align:right;font-weight:700}
+tr:last-child td{border-bottom:0}
+#err{color:var(--a);font-weight:600}
+@media(max-width:520px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Visiteurs</h1>
+  <p id="err"></p>
+  <div class="cards">
+    <div class="c"><b id="t">-</b><span>aujourd'hui</span></div>
+    <div class="c"><b id="w">-</b><span>cette semaine</span></div>
+    <div class="c"><b id="a">-</b><span>au total</span></div>
+  </div>
+  <h2>Par jour</h2>
+  <table id="days"></table>
+  <h2>Par semaine</h2>
+  <table id="weeks"></table>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb = window.supabase.createClient('https://hecainfupxnrsqbrjjph.supabase.co', 'sb_publishable_IuY59aAmi5_yleeM8DihqA_m5e7_-jk');
+const fmt = d => new Date(d + 'T00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+const fmtW = d => 'Semaine du ' + new Date(d + 'T00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+sb.rpc('amh_visit_stats').then(({ data, error }) => {
+  if (error || !data) { document.getElementById('err').textContent = 'Stats indisponibles : lance d\u2019abord le fichier stats-visiteurs.sql dans Supabase.'; return; }
+  t.textContent = data.today; w.textContent = data.week; a.textContent = data.total;
+  const rows = (list, k, f) => list.map(r => `<tr><td>${f(r[k])}</td><td>${r.n}</td></tr>`).join('');
+  days.innerHTML = rows(data.days, 'day', fmt);
+  weeks.innerHTML = rows(data.weeks, 'week', fmtW);
+});
+</script>
+</body>
+</html>
