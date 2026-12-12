@@ -1,5 +1,77 @@
 [
   {
+    "id": "mh-364847",
+    "title": "Krone ZX 470 GD",
+    "author": "AxeDiamend",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Forage Wagons",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00364847/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=364847&title=fs2025",
+    "description": "Krone ZX 470 GD Category: Grassland / Loading wagon Price: 119.000€ Required Power: 240 hp Capacity: 43 000l Working speed: 20 km/h",
+    "date": "23/06/2026"
+  },
+  {
+    "id": "mh-331256",
+    "title": "Polesine",
+    "author": "Mirkomod",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Maps européennes",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00331256/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=331256&title=fs2025",
+    "description": "Flat region in north of Italy charaterised by small medium size fields. Could be very complicate to drive big tractors betweenn small country roads, rivers, old buildings and the winter's fog. - More realistic calendar adapted to the region - Different texture of silage, lime, liquind manure on fields, solid manure on fields and plowed fields. - 255 farmlands - BGA - A small farm where you will start the game - A big",
+    "date": "23/12/2025"
+  },
+  {
+    "id": "mh-335746",
+    "title": "International 2+2 Series",
+    "author": "EY Modding",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Petits tracteurs",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00335746/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=335746&title=fs2025",
+    "description": "International 2+2 Series -30 2+2 Series Info: Power: 130-170 HP Price: $80,000 Max Speed: 33 kph Category: Small Tractors -60 2+2 Series Info: Power: 150-200 HP Price: $100,000 Max Speed: 33 kph Category: Small Tractors -Super 70 2+2 Series Info: Power: 200-235 HP Price: $160,000 Max Speed: 33 kph Category: Medium Tractors -Wheel Configuration -Motor Configuration -License Plate Configuration",
+    "date": "10/10/2025"
+  },
+  {
+    "id": "mh-346247",
+    "title": "Laumetris RS4",
+    "author": "Rimvis",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Seeders",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00346247/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=346247&title=fs2025",
+    "description": "This is a Lithuanian-made Universal Stubble Seeder Laumetris RS4 Price 71.000$ Capacity: Seeds:1200L Fertilizer:600L Required power: 280hp Working width: 4m Max. working speed: 15 kph",
+    "date": "04/02/2026"
+  },
+  {
+    "id": "mh-243197",
+    "title": "Case IH 2150 Early Riser Planters Series",
+    "author": "Custom Modding",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Planters",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00243197/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=243197&title=fs2022",
+    "description": "Case IH 2150 Early Riser Planters Series \"EVERY PLANT COUNTS\" That’s why the 2000 series Early Riser planter is designed to quickly recognize and accommodate varying conditions, delivering consistently accurate seed placement and depth control. Built on Agronomic Design™ principles and equipped with the latest Case IH and Precision Planting® technologies, this planter is engineered to deliver the highest yield potent",
+    "date": "05/01/2024"
+  },
+  {
+    "id": "mh-266822",
+    "title": "Corde De Récupération",
+    "author": "ViperGTS96",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Miscellaneous",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00266822/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=266822&title=fs2022",
+    "description": "Attach the \"Recovery Mount\" to a vehicle to pull it with the \"Recovery Rope\". The \"Recovery Mount\" is attached to vehicles using straps. For best results, unattach any trailers from the mounted vehicle, and start the engine so the any park brakes are turned off. Store Items: \"Recovery Rope\" Price: $500 \"Recovery Rope\" (Red) Price: $500 \"Recovery Mount\" Price: $700 Info: Using this mod together with \"Manual Attach Mod",
+    "date": "31/03/2023"
+  },
+  {
     "id": "km-fs25-85796",
     "title": "PTSS-20-01",
     "author": "Communauté KingMods",
