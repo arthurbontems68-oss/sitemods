@@ -323,7 +323,7 @@ async function run() {
     added.push({
       id: key,
       title: item.title,
-      author: isKm ? 'Communauté KingMods' : isFn ? 'FS25.net' : 'GIANTS / ModHub',
+      author: isKm ? 'NetMods' : isFn ? 'FS25.net' : 'GIANTS / ModHub',
       source: item.source,
       version: item.version,
       category: isKm ? 'Nouveauté KingMods' : isFn ? (item.category || 'Autre') : 'ModHub Officiel',
