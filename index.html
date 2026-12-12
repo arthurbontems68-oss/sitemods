@@ -680,6 +680,47 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
   <button id="more" class="btn y hidden" onclick="showMore()">Afficher plus de mods</button>
 </main>
 
+<!-- ===================== PUBS : chaînes YouTube et serveurs Discord ===================== -->
+<style>
+.pubbox{display:flex;align-items:center;gap:14px;margin-top:18px;padding:12px 14px;border:1.5px solid var(--line);border-radius:24px;background:var(--bg);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .25s}
+.pubbox.hidden{display:none}
+.pubbox:hover{border-color:var(--pub);transform:translateY(-3px)}
+.pub-ic{width:48px;height:48px;border-radius:50%;background:var(--pub);color:#fff;display:grid;place-items:center;font-size:21px;flex:none}
+.pub-txt{flex:1;min-width:0;display:grid;overflow-wrap:anywhere}
+.pub-txt small{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase}
+.pub-txt b{font-size:16px}
+.pub-txt>span{font-size:13px;color:var(--mute)}
+.pub-go{background:var(--pub);color:#fff;font-weight:700;font-size:13.5px;padding:9px 15px;border-radius:99px;flex:none}
+@media(max-width:520px){.pubbox{flex-wrap:wrap}.pub-go{width:100%;text-align:center}}
+</style>
+<script>
+/* ⬇️⬇️ TES PUBS : copie une ligne pour en ajouter, supprime une ligne pour en retirer ⬇️⬇️
+   type : 'discord' ou 'youtube'   |   lien : doit commencer par https://            */
+const PUBS = [
+  { type: 'discord', nom: 'AgriFarm', texte: 'Viens discuter mods avec nous !', lien: 'https://discord.gg/pR43cyaDjH' },
+ 
+];
+/* ⬆️⬆️ FIN DE LA LISTE ⬆️⬆️ */
+
+let lastPub = -1;
+function showPub() {
+  const box = document.getElementById('modal-pub');
+  const ok = PUBS.filter(p => /^https:\/\//i.test(p.lien || ''));
+  box.classList.toggle('hidden', !ok.length);
+  if (!ok.length) return;
+  let i = Math.floor(Math.random() * ok.length);
+  if (ok.length > 1 && i === lastPub) i = (i + 1) % ok.length;   // jamais la même 2 fois de suite
+  lastPub = i;
+  const p = ok[i], yt = p.type === 'youtube';
+  box.href = p.lien;
+  box.style.setProperty('--pub', yt ? '#e62117' : '#5865f2');
+  document.getElementById('pub-icon').className = 'fa-brands fa-' + (yt ? 'youtube' : 'discord');
+  document.getElementById('pub-name').textContent = p.nom;
+  document.getElementById('pub-desc').textContent = p.texte || '';
+  document.getElementById('pub-go').textContent = yt ? 'Voir la chaîne' : 'Rejoindre';
+}
+</script>
+
 <div id="mod-modal" class="hidden" onclick="closeModal(event)" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="mbox" onclick="event.stopPropagation()">
     <div class="mimg">
@@ -699,6 +740,11 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
         <button class="btn o" onclick="copyLink()"><i class="fa-solid fa-link"></i> Copier le lien</button>
         <span class="sp">Flèches du clavier pour naviguer</span>
       </div>
+      <a id="modal-pub" class="pubbox hidden" href="#" target="_blank" rel="noopener noreferrer sponsored">
+        <span class="pub-ic"><i id="pub-icon" aria-hidden="true"></i></span>
+        <span class="pub-txt"><small>Publicité</small><b id="pub-name"></b><span id="pub-desc"></span></span>
+        <span class="pub-go" id="pub-go"></span>
+      </a>
     </div>
   </div>
 </div>
@@ -739,7 +785,7 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
     <div class="ahead">
       <div class="aavwrap"><div class="av lg" id="a-av"></div><label class="chg-av" title="Changer la photo"><i class="fa-solid fa-camera"></i><input type="file" accept="image/*" hidden onchange="uploadImg('avatar',this)"></label></div>
       <div class="ahead-info">
-        <div class="ahead-top"><h2 id="a-name"></h2><span class="role-tag"><i class="fa-solid fa-tractor"></i> Fermier AgriMod</span></div>
+        <div class="ahead-top"><h2 id="a-name"></h2><span class="role-tag"><i class="fa-solid fa-tractor"></i> Membre</span></div>
         <p id="a-meta"></p>
       </div>
     </div>
@@ -1704,6 +1750,7 @@ function openModal(index, override) {
   $('modal-source').textContent = mod.source;
   $('modal-link').href = mod.sourceUrl || '#';
   $('modal-fav').classList.toggle('on', favs.has(favKey(mod)));
+  showPub();
   $('mod-modal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
 }
