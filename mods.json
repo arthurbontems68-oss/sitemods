@@ -1,5 +1,41 @@
 [
   {
+    "id": "mh-302228",
+    "title": "Kuhn MergeMaxx 950",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Windrowers",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00302228/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=302228&title=fs2025",
+    "description": "Category: Windrowers Price: $96,000 Required power: 140 hp Working width: 9.5m Working speed: 18 kph",
+    "date": "12/11/2024"
+  },
+  {
+    "id": "mh-378696",
+    "title": "Monde RC",
+    "author": "fitfueralles",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Hangars",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00378696/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=378696&title=fs2025",
+    "description": "RC World brings a drivable 1:17 miniature world into a Hörmann hall. Drive the small Fendt and transport maize between two built-in silos with the Fliegl trailer. The layout includes two driver platforms with camera views, a narrow connecting bridge, a recovery ramp and a walk-in container with a sleeping area and simulator rig. Hall, container and diorama lighting can be switched separately. Hörmann RC Hall Shop cat",
+    "date": "25/11/2026"
+  },
+  {
+    "id": "mh-249363",
+    "title": "Cow Barn With Garage",
+    "author": "Barney",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Animal Pens",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00249363/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=249363&title=fs2022",
+    "description": "Old cow barn with a garage. Price: 70000 $ Daily upkeep: 100 $ Capacity: 35 cows Changelog 1.0.0.1 : - Added bricks texture - Grass area changed - ModDesc version updated - Minor improvements",
+    "date": "14/10/2022"
+  },
+  {
     "id": "mh-364847",
     "title": "Krone ZX 470 GD",
     "author": "AxeDiamend",
