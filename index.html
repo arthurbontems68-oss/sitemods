@@ -546,6 +546,7 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
       <button id="btn-source-ALL" class="source-btn on" onclick="setSource('ALL')">Toutes</button>
       <button id="btn-source-ModHub" class="source-btn" onclick="setSource('ModHub')"><i class="sq" style="background:var(--hub)"></i>ModHub</button>
       <button id="btn-source-KingMods" class="source-btn" onclick="setSource('KingMods')"><i class="sq" style="background:var(--king)"></i>KingMods</button>
+      <button id="btn-source-FS25.net" class="source-btn" onclick="setSource('FS25.net')"><i class="sq" style="background:var(--fsnet)"></i>FS25.net</button>
     </div>
     <div class="head-tools">
       <button type="button" class="ibtn hidden" id="sub-btn" aria-label="Mods envoyés"><i class="fa-solid fa-inbox"></i></button>
@@ -616,12 +617,19 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
       </div>
       <div class="admin-row">
         <input id="new-playlist-name" type="text" maxlength="40" placeholder="Nouvelle playlist (ex: Top Tracteurs FS25)...">
+        <input id="new-playlist-group" type="text" maxlength="30" list="pl-groups-list" placeholder="Catégorie (ex: Tracteurs, Maps...)">
+        <datalist id="pl-groups-list"></datalist>
         <button type="button" class="btn y s" onclick="createPlaylist()"><i class="fa-solid fa-plus"></i> Créer playlist</button>
         <button type="button" class="btn danger s" onclick="deleteCurrentPlaylist()"><i class="fa-regular fa-trash-can"></i> Supprimer la playlist choisie</button>
       </div>
       <div class="admin-row">
         <span class="admin-lbl">Playlist à gérer</span>
         <select id="admin-pl-select" onchange="adminPickPlaylist(this.value)" aria-label="Playlist à gérer"></select>
+      </div>
+      <div class="admin-row">
+        <span class="admin-lbl">Catégorie de cette playlist</span>
+        <input id="pl-group-input" type="text" maxlength="30" list="pl-groups-list" placeholder="Vide = sans catégorie">
+        <button type="button" class="btn c s" onclick="setCurrentPlaylistGroup()"><i class="fa-solid fa-folder-tree"></i> Appliquer la catégorie</button>
       </div>
       <div class="admin-row">
         <input id="admin-mod-search" type="search" oninput="renderAdminPickers()" placeholder="Chercher un mod à ajouter...">
@@ -738,6 +746,7 @@ function showPub() {
         <a id="modal-link" class="btn y" href="#" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-download"></i> Télécharger sur la source</a>
         <button class="btn o" id="modal-fav" onclick="toggleFavModal()"><i class="fa-solid fa-star"></i> Favori</button>
         <button class="btn o" onclick="copyLink()"><i class="fa-solid fa-link"></i> Copier le lien</button>
+        <button class="btn o" id="modal-report" type="button"><i class="fa-solid fa-flag"></i> Signaler</button>
         <span class="sp">Flèches du clavier pour naviguer</span>
       </div>
       <a id="modal-pub" class="pubbox hidden" href="#" target="_blank" rel="noopener noreferrer sponsored">
@@ -884,6 +893,7 @@ function showPub() {
         <ul>
           <li><a class="fl2" href="https://www.farming-simulator.com/mods.php?title=fs2025" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-award"></i> ModHub officiel</a></li>
           <li><a class="fl2" href="https://www.kingmods.net/fr/fs25/nouveaux-mods" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-crown"></i> KingMods</a></li>
+          <li><a class="fl2" href="https://fs25.net/" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-wheat-awn"></i> FS25.net</a></li>
         </ul>
       </div>
       <div>
@@ -1148,6 +1158,13 @@ function adminPickPlaylist(id) {
 const plImg = (m, alt = '') => `<img referrerpolicy="no-referrer" loading="lazy" src="${esc(imgChain(m.image, m)[0])}" data-o="${esc(m.image || '')}" data-u="${esc(m.sourceUrl || '')}" onerror="imgErr(this)" alt="${esc(alt)}">`;
 const modMap = () => new Map(allMods.map(m => [modKey(m), m]));
 
+/* Catégorie d'une playlist : stockée comme marqueur "@grp:Nom" dans items (aucun changement côté Supabase) */
+let plGroupFilter = 'ALL';
+const isMark = k => String(k).startsWith('@');
+const plKeys = p => (p.items || []).filter(k => !isMark(k));
+const plGroup = p => { const m = (p.items || []).find(k => String(k).startsWith('@grp:')); return m ? String(m).slice(5) : ''; };
+const setPlGroup = (p, g) => { p.items = (g ? ['@grp:' + g] : []).concat((p.items || []).filter(k => !String(k).startsWith('@grp:'))); };
+
 function renderPlaylistsBar() {
   const bar = $('playlist-pills'), gal = $('pl-gallery');
   if (!bar || !gal) return;
@@ -1155,18 +1172,26 @@ function renderPlaylistsBar() {
   const open = openPlaylistId ? pls.find(p => p.id === openPlaylistId) : null;
   if (!open) openPlaylistId = null;
   const resolved = p => (p.items || []).map(k => byKey.get(k)).filter(Boolean);
-  const countOf = p => allMods.length ? resolved(p).length : (p.items || []).length;
+  const countOf = p => allMods.length ? resolved(p).length : plKeys(p).length;
   const plural = n => `${n} mod${n > 1 ? 's' : ''}`;
   if (open) {
     bar.innerHTML = `<button type="button" class="pl-back" data-act="pl-back"><i class="fa-solid fa-arrow-left"></i> Toutes les playlists</button>
       <span class="pl-title"><i class="fa-solid fa-list-ol"></i> ${esc(open.name)} <em>${plural(countOf(open))}</em></span>`;
     gal.innerHTML = '';
   } else {
-    bar.innerHTML = `<span class="pl-title"><i class="fa-solid fa-layer-group"></i> ${pls.length} playlist${pls.length > 1 ? 's' : ''}</span>`;
+    // Cat\u00e9gories de playlists : pastilles de filtre + sections s\u00e9par\u00e9es
+    const groups = [...new Set(pls.map(plGroup).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const hasNone = pls.some(p => !plGroup(p));
+    if (plGroupFilter !== 'ALL' && plGroupFilter !== '@none' && !groups.includes(plGroupFilter)) plGroupFilter = 'ALL';
+    if (plGroupFilter === '@none' && (!groups.length || !hasNone)) plGroupFilter = 'ALL';
+    const gpill = (c, label, n) => `<button type="button" class="pl-pill ${plGroupFilter === c ? 'on' : ''}" data-grp="${esc(c)}">${esc(label)} <em>${n}</em></button>`;
+    bar.innerHTML = `<span class="pl-title"><i class="fa-solid fa-layer-group"></i> ${pls.length} playlist${pls.length > 1 ? 's' : ''}</span>` +
+      (groups.length ? gpill('ALL', 'Toutes', pls.length) + groups.map(g => gpill(g, g, pls.filter(p => plGroup(p) === g).length)).join('') +
+        (hasNone ? gpill('@none', 'Sans cat\u00e9gorie', pls.filter(p => !plGroup(p)).length) : '') : '');
     const cur = getActivePlaylist();
-    gal.innerHTML = pls.length ? pls.map(p => {
+    const frame = p => {
       const pics = resolved(p).slice(0, 4), n = pics.length, count = countOf(p);
-      const emptyTxt = (p.items || []).length ? 'Images indisponibles' : 'Playlist vide';
+      const emptyTxt = plKeys(p).length ? 'Images indisponibles' : 'Playlist vide';
       return `<div class="pl-frame ${isAdmin && cur && cur.id === p.id ? 'sel' : ''}" role="button" tabindex="0" data-act="pl-open" data-id="${esc(p.id)}" aria-label="Ouvrir ${esc(p.name)}">
         <div class="pl-mosaic n${n}">
           ${n ? pics.map(m => plImg(m)).join('') : `<div class="pl-empty"><i class="fa-solid fa-seedling"></i>${emptyTxt}</div>`}
@@ -1174,7 +1199,17 @@ function renderPlaylistsBar() {
         </div>
         <h3>${esc(p.name)}</h3>
       </div>`;
-    }).join('') : '<p class="top-empty" style="grid-column:1/-1">Aucune playlist pour l\u2019instant.</p>';
+    };
+    const shown = pls.filter(p => plGroupFilter === 'ALL' || (plGroupFilter === '@none' ? !plGroup(p) : plGroup(p) === plGroupFilter));
+    if (!pls.length) {
+      gal.innerHTML = '<p class="top-empty" style="grid-column:1/-1">Aucune playlist pour l\u2019instant.</p>';
+    } else if (!groups.length) {
+      gal.innerHTML = shown.map(frame).join('');   // aucune cat\u00e9gorie : affichage d'avant
+    } else {
+      const sec = (title, icon, list) => list.length ? `<h4 class="pl-group-title"><i class="fa-solid ${icon}"></i> ${esc(title)} <em>${list.length}</em></h4>` + list.map(frame).join('') : '';
+      gal.innerHTML = groups.map(g => sec(g, 'fa-folder-open', shown.filter(p => plGroup(p) === g))).join('') +
+        sec('Sans cat\u00e9gorie', 'fa-folder', shown.filter(p => !plGroup(p)));
+    }
   }
   gal.classList.toggle('hidden', !!open);
   syncSectionMode();
@@ -1199,10 +1234,15 @@ function renderAdminPickers() {
   const byKey = modMap();
   // Playlists
   const pls = listPl(), cur = getActivePlaylist();
-  $('admin-pl-select').innerHTML = pls.map(p => `<option value="${esc(p.id)}" ${cur && p.id === cur.id ? 'selected' : ''}>${esc(p.name)} (${(p.items || []).length})</option>`).join('');
+  $('admin-pl-select').innerHTML = pls.map(p => `<option value="${esc(p.id)}" ${cur && p.id === cur.id ? 'selected' : ''}>${esc(p.name)}${plGroup(p) ? ' [' + esc(plGroup(p)) + ']' : ''} (${plKeys(p).length})</option>`).join('');
   const have = new Set(cur ? cur.items || [] : []);
   keepSel($('admin-mod-select'), modOptions(allMods.filter(m => !have.has(modKey(m))), $('admin-mod-search').value));
-  const items = cur ? cur.items || [] : [];
+  const items = cur ? plKeys(cur) : [];
+  // catégories de playlists : suggestions + valeur de la playlist choisie
+  const gl = $('pl-groups-list');
+  if (gl) gl.innerHTML = [...new Set(listPl().map(plGroup).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('');
+  const gi = $('pl-group-input');
+  if (gi && document.activeElement !== gi) gi.value = cur ? plGroup(cur) : '';
   $('admin-pl-items-title').textContent = cur ? `Mods dans « ${cur.name} » (${items.length})` : '';
   $('admin-pl-items').innerHTML = items.length ? items.map(k => {
     const m = byKey.get(k);
@@ -1370,9 +1410,12 @@ function createPlaylist() {
   const name = inp.value.trim();
   if (!name) return toast('Donne un nom à ta playlist');
   const id = 'pl-' + Date.now().toString(36);
-  playlists.push({ id, name, items: [] });
+  const np = { id, name, items: [] };
+  const gIn = $('new-playlist-group'), grp = gIn ? gIn.value.trim().slice(0, 30) : '';
+  if (grp) setPlGroup(np, grp);
+  playlists.push(np);
   activePlaylistId = id;
-  inp.value = '';
+  inp.value = ''; if (gIn) gIn.value = '';
   savePlaylists();
   renderPlaylistsBar();
   filterMods();
@@ -1420,10 +1463,12 @@ function moveModInPlaylist(ev, key, dir) {
   if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
   const pl = getActivePlaylist();
   const arr = pl.items || [];
-  const idx = arr.indexOf(key);
-  const target = idx + dir;
-  if (idx < 0 || target < 0 || target >= arr.length) return;
-  [arr[idx], arr[target]] = [arr[target], arr[idx]];
+  // on ne déplace que les mods (le marqueur de catégorie "@grp:" reste en place)
+  const vis = arr.filter(k => !isMark(k));
+  const i = vis.indexOf(key), j = i + dir;
+  if (i < 0 || j < 0 || j >= vis.length) return;
+  const a = arr.indexOf(vis[i]), b = arr.indexOf(vis[j]);
+  [arr[a], arr[b]] = [arr[b], arr[a]];
   pl.items = arr;
   savePlaylists();
   filterMods();
@@ -1535,6 +1580,7 @@ function buildCategories() {
   allMods.forEach(m => { if (m.category) counts[m.category] = (counts[m.category] || 0) + 1; });
   const mk = (key, label, n) => `<button class="chip cat-btn ${currentCategory === key ? 'on' : ''}" data-cat="${esc(key)}">${esc(label)} <em>${n}</em></button>`;
   $('category-bar').innerHTML = mk('ALL', 'Toutes les catégories', allMods.length) +
+    mk('@latest', '🆕 Les 10 derniers mods', Math.min(10, allMods.length)) +
     Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([c, n]) => mk(c, c, n)).join('');
   syncCatToggle();
 }
@@ -1546,7 +1592,7 @@ function syncCatToggle() {
   const over = bar.scrollHeight > bar.clientHeight + 4;   // des catégories sont cachées sur les lignes suivantes
   bar.classList.toggle('open', catsOpen);
   b.classList.toggle('hidden', !over && !catsOpen);
-  const n = Math.max(bar.querySelectorAll('.cat-btn').length - 1, 0);
+  const n = Math.max(bar.querySelectorAll('.cat-btn').length - 2, 0);
   b.innerHTML = catsOpen ? '<i class="fa-solid fa-chevron-up"></i> Réduire' : `<i class="fa-solid fa-chevron-down"></i> Voir les ${n} catégories`;
 }
 window.addEventListener('resize', syncCatToggle);
@@ -1597,7 +1643,7 @@ function filterMods() {
 
   let filtered = baseList.filter(mod => {
     const matchSource = currentSource === 'ALL' || mod.source === currentSource;
-    const matchCat = currentCategory === 'ALL' || mod.category === currentCategory;
+    const matchCat = currentCategory === 'ALL' || currentCategory === '@latest' || mod.category === currentCategory;
     const matchVer = ver === 'ALL' || mod.version === ver;
     const matchFav = !favOnly || favs.has(favKey(mod));
     const matchText = !query ||
@@ -1609,7 +1655,11 @@ function filterMods() {
     return matchSource && matchCat && matchVer && matchFav && matchText;
   });
 
-  if (currentSection === 'ranking' && plOrder) {
+  if (currentCategory === '@latest') {
+    // Catégorie spéciale : les 10 mods les plus récents (après filtres source / version / recherche)
+    filtered.sort((a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i);
+    filtered = filtered.slice(0, 10);
+  } else if (currentSection === 'ranking' && plOrder) {
     filtered.sort((a, b) => plOrder.indexOf(modKey(a)) - plOrder.indexOf(modKey(b)));
   } else {
     const cmp = {
@@ -1666,7 +1716,7 @@ function cardHTML(mod, idx) {
   return `<article class="card" data-i="${idx}">
     <div class="media" onclick="openModal(${idx})">
       <img referrerpolicy="no-referrer" loading="lazy" src="${esc(imgChain(mod.image, mod)[0])}" data-o="${esc(mod.image || '')}" data-u="${esc(mod.sourceUrl || '')}" onerror="imgErr(this)" alt="${esc(mod.title)}">
-      <span class="src"><i style="background:var(--${isHub ? 'hub' : 'king'})"></i>${esc(mod.source)}</span>
+      <span class="src"><i style="background:var(--${isHub ? 'hub' : mod.source === 'FS25.net' ? 'fsnet' : 'king'})"></i>${esc(mod.source)}</span>
       ${rankBadge}
       <button class="fav ${fav ? 'on' : ''}" onclick="toggleFav(event,${idx})" aria-label="Favori"><i class="fa-${fav ? 'solid' : 'regular'} fa-star"></i></button>
       ${isNew ? '<span class="new">Nouveau</span>' : ''}
@@ -2102,7 +2152,7 @@ $('foot-year').textContent = new Date().getFullYear();
 loadFavs(); renderAccBtn(); renderPlaylistsBar(); syncAdminUI();
 setView(store.get('amh-view', 'grid'));
 loadMods();
-setInterval(() => loadMods(false), 120000);
+setInterval(() => loadMods(false), 600000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadMods(false); });
 </script>
 
@@ -2983,6 +3033,184 @@ html.noel .role-tag.staff{background:linear-gradient(135deg,#c93441,#9c1826);col
     if (on) start();
     toast(on ? 'Thème de fêtes activé' : 'Thème de fêtes coupé');
   });
+})();
+</script>
+<!-- ===================== AJOUTS : 10 derniers mods, playlists par catégorie, source FS25.net, signalements ===================== -->
+<style>
+:root{--fsnet:#84cc16}
+.pl-group-title{grid-column:1/-1;display:flex;align-items:center;gap:10px;font:800 20px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;margin:10px 0 -6px}
+.pl-group-title:first-child{margin-top:0}
+.pl-group-title i{color:var(--deep);font-size:16px}
+.pl-group-title em{font-style:normal;font:700 12px 'Figtree',sans-serif;background:var(--bg);border:1.5px solid var(--line);padding:2px 10px;border-radius:99px}
+#new-playlist-group,#pl-group-input{flex:1;min-width:190px;height:40px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);padding:0 14px;font-size:13.5px}
+#rep-modal,#rep-admin{z-index:170}
+.rep-mod{margin:6px 0 0;font-weight:700;overflow-wrap:anywhere}
+.rep-box .fld select{width:100%;height:46px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 16px}
+.rep-box .fld textarea{height:100px;resize:vertical}
+.rep-who{font-size:12.5px;color:var(--mute)}
+.rep-reason{font-weight:800}
+</style>
+
+<div id="rep-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="rep-title">
+  <div class="mbox subbox rep-box">
+    <div class="subhead">
+      <h2 id="rep-title"><i class="fa-solid fa-flag"></i> Signaler ce mod</h2>
+      <button type="button" class="ibtn" id="rep-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p class="rep-mod" id="rep-mod-name"></p>
+    <p id="rep-err" class="err hidden" role="alert"></p>
+    <form id="rep-form" novalidate>
+      <div class="fld"><label for="rep-reason">Motif</label><select id="rep-reason"></select></div>
+      <div class="fld"><label for="rep-msg">Détails (facultatif, 500 caractères max)</label><textarea id="rep-msg" maxlength="500" placeholder="Explique le problème pour aider l'équipe..."></textarea></div>
+      <button class="btn y sub" type="submit" id="rep-send"><i class="fa-solid fa-paper-plane"></i> Envoyer le signalement</button>
+    </form>
+  </div>
+</div>
+
+<div id="rep-admin" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="rep-admin-title">
+  <div class="mbox subbox">
+    <div class="subhead">
+      <h2 id="rep-admin-title">Signalements</h2>
+      <button type="button" class="ibtn" id="rep-admin-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="atabs" id="rep-tabs"></div>
+    <div id="rep-list"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- Playlists : catégories ---------- */
+(function () {
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-grp]');
+    if (!b) return;
+    plGroupFilter = b.dataset.grp;
+    renderPlaylistsBar();
+  });
+  window.setCurrentPlaylistGroup = function () {
+    if (!isAdmin) return toast('Active le mode Admin d’abord');
+    const pl = getActivePlaylist(); if (!pl) return;
+    const g = $('pl-group-input').value.trim().slice(0, 30);
+    setPlGroup(pl, g);
+    savePlaylists();
+    renderPlaylistsBar();
+    filterMods();
+    toast(g ? `"${pl.name}" classée dans « ${g} »` : `"${pl.name}" sans catégorie`);
+  };
+})();
+
+/* ---------- Signalement de mods (compte requis) ---------- */
+(function () {
+  const sb = window.amhSb, btn = $('modal-report');
+  if (!sb) { btn.classList.add('hidden'); return; }   // Supabase non configuré : fonction cachée
+
+  const REASONS = ['Lien de téléchargement mort', 'Contenu inapproprié', 'Doublon', 'Mauvaise catégorie ou infos fausses', 'Mod volé / droits d’auteur', 'Autre'];
+  let sending = false, rows = [], filter = 'open';
+  const day = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const rErr = msg => { const e = $('rep-err'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); };
+  const errTxt = m => /relation .* does not exist|schema cache/i.test(m || '') ? 'Signalements pas encore activés : lance le fichier SQL dans Supabase.' : (m || 'Erreur inconnue.');
+
+  $('rep-reason').innerHTML = REASONS.map(r => `<option>${esc(r)}</option>`).join('');
+
+  /* Utilisateur : ouvrir le formulaire */
+  function openReport() {
+    const mod = modalMod; if (!mod) return;
+    if (!me()) { toast('Connecte-toi pour signaler un mod'); closeModal(); return openAuth('login'); }
+    $('rep-mod-name').textContent = mod.title;
+    rErr(''); $('rep-msg').value = ''; $('rep-reason').selectedIndex = 0;
+    $('rep-modal').classList.remove('hidden');
+  }
+  const closeReport = () => $('rep-modal').classList.add('hidden');
+  btn.addEventListener('click', openReport);
+  $('rep-close').addEventListener('click', closeReport);
+  $('rep-modal').addEventListener('click', e => { if (e.target.id === 'rep-modal') closeReport(); });
+  // les raccourcis du site (/, flèches) ne doivent pas gêner la saisie
+  $('rep-modal').addEventListener('keydown', e => { if (e.key === 'Escape') closeReport(); e.stopPropagation(); });
+
+  $('rep-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const mod = modalMod; if (!mod || sending) return;
+    if (!me()) return rErr('Connecte-toi pour signaler un mod.');
+    sending = true; $('rep-send').disabled = true; rErr('');
+    try {
+      const { error } = await sb.from('mod_reports').insert({
+        mod_key: favKey(mod), mod_title: String(mod.title || '').slice(0, 200), mod_url: String(mod.sourceUrl || '').slice(0, 500),
+        mod_source: String(mod.source || '').slice(0, 40), reason: $('rep-reason').value, message: $('rep-msg').value.trim().slice(0, 500)
+      });
+      if (error) {
+        if (error.code === '23505') { toast('Tu as déjà signalé ce mod, merci !'); closeReport(); }
+        else rErr('Envoi impossible : ' + errTxt(error.message));
+      } else { toast('Merci ! Ton signalement a été envoyé à l’équipe.'); closeReport(); }
+    } catch (err) { rErr('Envoi impossible : ' + errTxt(err && err.message)); }
+    finally { sending = false; $('rep-send').disabled = false; }
+  });
+
+  /* Admin / modo : liste des signalements */
+  const canReview = () => !!me() && (window.amhRole === 'admin' || window.amhRole === 'modo' || !!(window.amhPerms && window.amhPerms.review));
+  const mb = document.createElement('button');
+  mb.type = 'button'; mb.id = 'reports-menu'; mb.className = 'hidden';
+  mb.innerHTML = '<i class="fa-solid fa-flag"></i> Signalements';
+  ($('sub-menu-admin') || $('acc-menu').lastElementChild).after(mb);
+  const oRB = window.renderAccBtn;
+  window.renderAccBtn = function () { oRB.apply(this, arguments); mb.classList.toggle('hidden', !canReview()); };
+  renderAccBtn();
+
+  async function loadRows() {
+    let r = await sb.from('mod_reports').select('*, profiles(name)').order('created_at', { ascending: false });
+    if (r.error) r = await sb.from('mod_reports').select('*').order('created_at', { ascending: false });
+    if (r.error) { toast('Signalements indisponibles : ' + errTxt(r.error.message)); return false; }
+    rows = r.data || []; return true;
+  }
+  function renderAdmin() {
+    const n = s => rows.filter(r => r.status === s).length;
+    const tab = (s, icon, label) => `<button type="button" class="${filter === s ? 'on' : ''}" data-rf="${s}"><i class="fa-solid ${icon}"></i> ${label} (${n(s)})</button>`;
+    $('rep-tabs').innerHTML = tab('open', 'fa-clock', 'À traiter') + tab('resolved', 'fa-check', 'Traités');
+    const list = rows.filter(r => r.status === filter);
+    $('rep-list').innerHTML = list.length ? list.map(r => `<article class="sub-item">
+      <span class="st ${r.status === 'open' ? 'pending' : 'approved'}">${r.status === 'open' ? 'À traiter' : 'Traité'}</span>
+      <h3>${esc(r.mod_title)}</h3>
+      <small>${esc(r.mod_source || '')} · signalé le ${day(r.created_at)} par ${esc((r.profiles && r.profiles.name) || 'un membre')}</small>
+      <p><span class="rep-reason">${esc(r.reason)}</span>${r.message ? '\n' + esc(r.message) : ''}</p>
+      <div class="row2" style="margin-top:0">
+        <button type="button" class="btn soft s" data-ra="open" data-id="${esc(r.id)}"><i class="fa-solid fa-eye"></i> Voir le mod</button>
+        ${r.status === 'open'
+          ? `<button type="button" class="btn y s" data-ra="resolve" data-id="${esc(r.id)}"><i class="fa-solid fa-check"></i> Marquer traité</button>`
+          : `<button type="button" class="btn soft s" data-ra="reopen" data-id="${esc(r.id)}"><i class="fa-solid fa-rotate-left"></i> Rouvrir</button>`}
+        <button type="button" class="btn danger s" data-ra="delete" data-id="${esc(r.id)}"><i class="fa-regular fa-trash-can"></i> Supprimer</button>
+      </div></article>`).join('') : '<div class="empty">Aucun signalement dans cette liste.</div>';
+  }
+  async function openAdmin() {
+    if (!canReview()) return;
+    $('acc-menu').classList.add('hidden');
+    $('rep-admin').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    if (await loadRows()) renderAdmin(); else closeAdmin();
+  }
+  function closeAdmin() { $('rep-admin').classList.add('hidden'); document.body.style.overflow = ''; }
+  mb.addEventListener('click', openAdmin);
+
+  $('rep-admin').addEventListener('click', async e => {
+    if (e.target.id === 'rep-admin' || e.target.closest('#rep-admin-close')) return closeAdmin();
+    const f = e.target.closest('[data-rf]'); if (f) { filter = f.dataset.rf; return renderAdmin(); }
+    const b = e.target.closest('[data-ra]'); if (!b) return;
+    const row = rows.find(r => String(r.id) === b.dataset.id); if (!row) return;
+    if (b.dataset.ra === 'open') {
+      const m = modByKey(row.mod_key);
+      if (!m) return toast('Ce mod n’est plus dans la liste');
+      closeAdmin(); return openModal(-1, m);
+    }
+    b.disabled = true;
+    let res;
+    if (b.dataset.ra === 'delete') {
+      if (!confirm('Supprimer ce signalement ?')) { b.disabled = false; return; }
+      res = await sb.from('mod_reports').delete().eq('id', row.id).select();
+    } else {
+      res = await sb.from('mod_reports').update({ status: b.dataset.ra === 'resolve' ? 'resolved' : 'open' }).eq('id', row.id).select();
+    }
+    if (res.error || !res.data.length) { b.disabled = false; return toast('Action impossible : ' + (res.error ? res.error.message : 'droits insuffisants')); }
+    toast(b.dataset.ra === 'delete' ? 'Signalement supprimé' : b.dataset.ra === 'resolve' ? 'Marqué comme traité' : 'Signalement rouvert');
+    if (await loadRows()) renderAdmin();
+  });
+  $('rep-admin').addEventListener('keydown', e => { if (e.key === 'Escape') closeAdmin(); e.stopPropagation(); });
 })();
 </script>
 </body>
