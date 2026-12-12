@@ -1,5 +1,65 @@
 [
   {
+    "id": "mh-353426",
+    "title": "Pack Ferme Alpin",
+    "author": "Lamai",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Packs",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00353426/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=353426&title=fs2025",
+    "description": "Alpine Farm Pack 21-piece Alpine Farm Pack. You can build two different farms with customized roofs. The pack includes: - Farmhouse with sleeping and changing facilities. Shop Category: Farmhouses Price: $ 135,000 Daily upkeep: $ 35 - Farmhouse with sleeping and changing facilities and an integrated cow barn. Shop Category: Cow Barns Price: $ 165,000 Daily upkeep: $ 95 - Medium cow barn. Shop Category: Cow Barns Pric",
+    "date": "13/03/2026"
+  },
+  {
+    "id": "mh-376462",
+    "title": "Créateur De Chemins Et De Zones",
+    "author": "FrechDachs93",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Gameplay",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00376462/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=376462&title=fs2025",
+    "description": "Create field paths and freely shaped areas directly in construction mode. Place control points, adjust the settings and inspect the result in the preview. Field paths – important: • 2 points always create a straight field path. • Curves are only possible from the 3rd point onwards. • Choose 1 or 2 parallel field paths and adjust the spacing and side of the second path. Field Path – Meadow: Paints meadow along both si",
+    "date": "10/11/2026"
+  },
+  {
+    "id": "mh-308093",
+    "title": "Cressoni CRX Series",
+    "author": "SMI Modding Team",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Grain Headers",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00308093/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=308093&title=fs2025",
+    "description": "Cressoni CRX Series CRESSONI CRX is a foldable header for Harvesters suitable for cereals, rapeseeds, soybeans. It is equipped with the SojaFlex system and the universal toe ideal for all the crops. Cressoni CRX 6.00 Price: 52.000 $ Working speed: 10 kph Working width: 6 meters Cressoni CRX 6.60 Price: 58.000 $ Working speed: 10 kph Working width: 6.6 meters Cressoni CRX 7.20 Price: 60.000 $ Working speed: 10 kph Wor",
+    "date": "05/06/2026"
+  },
+  {
+    "id": "mh-298812",
+    "title": "Vlashich, Bosnia",
+    "author": "celobuki",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Map",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00298812/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=298812&title=fs2022",
+    "description": "Welcome to the Vlashich map. This map is based on a real place that lies on the plateau of the Vlashich mountain, in the very heart of Bosnia and Herzegovina. The terrain is quite hilly with beautiful landscapes, which abound in forests and mountain streams. The most represented branches of agriculture in these parts of country are animal husbandry and forestry, although fans of grass missions and forestry will enjoy",
+    "date": "22/10/2024"
+  },
+  {
+    "id": "mh-239083",
+    "title": "Günter Schmihing HTB 6000",
+    "author": "Chrisi136",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Wheel Loaders",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00239083/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=239083&title=fs2022",
+    "description": "Günter Schmihing HTB 6000 Price: 11.000$ Capacity: 6.000l - 6.500l Weight: 1.950kg Total width: 2.995mm Total depth: 2.030mm Total height: 1.684mm Tool holder: Wheel loader / Telehandler",
+    "date": "12/05/2022"
+  },
+  {
     "id": "mh-302228",
     "title": "Kuhn MergeMaxx 950",
     "author": "GIANTS Software",
