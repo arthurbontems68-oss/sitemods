@@ -4,6 +4,7 @@ const fs = require('fs');
 
 const KM = 'https://www.kingmods.net';
 const MH = 'https://www.farming-simulator.com';
+const FN = 'https://fs25.net';
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
   'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8',
@@ -13,7 +14,13 @@ const DEFAULT_IMG_KM = 'https://images.unsplash.com/photo-1589923188653-ba6fc5eb
 const DEFAULT_IMG_MH = 'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80';
 
 const MAX_DETAILS = 250;   // fiches ouvertes au maximum par exécution
-const MAX_MODS = 600;      // taille maximale de mods.json
+const MAX_MODS = 15000;    // taille maximale de mods.json
+// Remplissage automatique de fs25.net : tant que mods.json contient moins de FN_BACKFILL_UNTIL mods FS25.net,
+// chaque exécution lit en plus FN_BACKFILL_PAGES pages plus anciennes (environ 12 mods par page).
+const FN_BACKFILL_UNTIL = 12000;
+const FN_BACKFILL_PAGES = 40;
+const FN_PER_PAGE = 12;
+const FN_LAST_PAGE = 2200;
 const PAUSE = 300;         // pause entre deux fiches (ms), pour ménager les sites
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -78,6 +85,8 @@ function parseDateText(text) {
 function modKey(url) {
   let m = String(url).match(/kingmods\.net\/\w+\/(\w+)\/mods\/(\d+)/);
   if (m) return `km-${m[1]}-${m[2]}`;
+  m = String(url).match(/^https?:\/\/fs25\.net\/([^/?#]+)\/?$/);
+  if (m) return `fn-${m[1]}`;
   m = String(url).match(/[?&]mod_id=(\d+)/);
   return m ? `mh-${m[1]}` : String(url);
 }
@@ -213,6 +222,61 @@ async function detailModHub(url) {
   };
 }
 
+/* ---------- FS25.net ---------- */
+// Catégories fs25.net (anglais) -> catégories du site. Les autres gardent leur nom anglais.
+const FN_CATEGORIES = {
+  'Tractors': 'Tracteurs', 'Trailers': 'Remorques', 'Trucks': 'Camions', 'Cars': 'Voitures',
+  'Combines': 'Moissonneuses', 'Maps': 'Maps', 'AutoDrive': 'Maps', 'Implements and Tools': 'Outils',
+  'Placeable Objects': 'Bâtiments', 'Scripts and Tools': 'Gameplay', 'Packs': 'Packs'
+};
+const EN_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const isFnImage = u => /files\.fs25\.net\/mods\//i.test(u);
+
+// « December 12, 2026 » -> « 12/12/2026 »
+function parseEnDate(text) {
+  const m = clean(text).toLowerCase().match(new RegExp(`(${EN_MONTHS.join('|')}) (\\d{1,2}), (20\\d\\d)`));
+  return m ? fmt(new Date(+m[3], EN_MONTHS.indexOf(m[1]), +m[2])) : '';
+}
+
+async function listFs25Net(pageNumbers) {
+  const found = new Map();
+  for (const page of pageNumbers) {
+    try {
+      const $ = await load(page === 1 ? `${FN}/` : `${FN}/page/${page}/`);
+      $('h2 a[href]').each((_, el) => {
+        const a = $(el);
+        const url = absUrl(a.attr('href'), FN).split(/[?#]/)[0];
+        if (!/^https:\/\/fs25\.net\/[^/]+\/$/.test(url) || found.has(url)) return;
+        const title = clean(a.text());
+        if (!title) return;
+        const box = a.closest('li, article');
+        const scope = box.length ? box : a.parent().parent();
+        const catEn = clean(scope.find('a[href*="/category/"]').first().text());
+        found.set(url, {
+          title, url, version: 'FS25', source: 'FS25.net',
+          date: parseEnDate(scope.text()),
+          category: FN_CATEGORIES[catEn] || catEn || 'Autre',
+          image: imageCandidates($, scope, FN).find(isFnImage) || ''
+        });
+      });
+    } catch (err) {
+      console.warn(`[FS25.net p.${page}] Erreur : ${err.message}`);
+    }
+    await sleep(PAUSE);   // pause entre deux pages, pour ménager fs25.net
+  }
+  console.log(`[FS25.net] ${found.size} mods lus`);
+  return [...found.values()];
+}
+
+async function detailFs25Net(url) {
+  const $ = await load(url);
+  const og = absUrl($('meta[property="og:image"]').attr('content'), FN);
+  const image = (isFnImage(og) ? og : '') || imageCandidates($, $('body'), FN).find(isFnImage) || '';
+  let description = clean($('meta[property="og:description"]').attr('content') || $('meta[name="description"]').attr('content'));
+  if (/^download latest farming simulator/i.test(description)) description = '';   // texte générique du site
+  return { image, description: description.slice(0, 420) };
+}
+
 /* ---------- Assemblage ---------- */
 function readExistingMods() {
   if (!fs.existsSync('mods.json')) return [];
@@ -233,11 +297,19 @@ function applyDetails(mod, d) {
 
 async function run() {
   const existing = readExistingMods();
+  // Pages 1 à 3 = nouveautés ; en plus, un paquet de pages plus anciennes tant que le remplissage n'est pas fini
+  const fnPages = [1, 2, 3];
+  const fnCount = existing.filter(m => m.source === 'FS25.net').length;
+  if (fnCount < FN_BACKFILL_UNTIL) {
+    const from = Math.max(4, Math.floor(fnCount / FN_PER_PAGE) - 2);
+    for (let p = from; p < from + FN_BACKFILL_PAGES && p <= FN_LAST_PAGE; p++) fnPages.push(p);
+  }
   const listed = [
     ...await listKingMods('fs25', 'FS25'),
     ...await listKingMods('fs22', 'FS22'),
     ...await listModHub('fs2025', 'FS25', 3),
-    ...await listModHub('fs2022', 'FS22', 1)
+    ...await listModHub('fs2022', 'FS22', 1),
+    ...await listFs25Net(fnPages)
   ];
   if (!listed.length) throw new Error('Aucun mod lu sur les deux sites : mods.json non modifié');
 
@@ -247,14 +319,14 @@ async function run() {
     const key = modKey(item.url);
     if (known.has(key)) continue;
     known.add(key);
-    const isKm = item.source === 'KingMods';
+    const isKm = item.source === 'KingMods', isFn = item.source === 'FS25.net';
     added.push({
       id: key,
       title: item.title,
-      author: isKm ? 'Communauté KingMods' : 'GIANTS / ModHub',
+      author: isKm ? 'Communauté KingMods' : isFn ? 'FS25.net' : 'GIANTS / ModHub',
       source: item.source,
       version: item.version,
-      category: isKm ? 'Nouveauté KingMods' : 'ModHub Officiel',
+      category: isKm ? 'Nouveauté KingMods' : isFn ? (item.category || 'Autre') : 'ModHub Officiel',
       image: item.image || (isKm ? DEFAULT_IMG_KM : DEFAULT_IMG_MH),
       sourceUrl: item.url,
       description: `Nouveau mod ${item.title} (${item.version}). Clique sur Télécharger pour accéder à la fiche complète.`,
@@ -268,7 +340,8 @@ async function run() {
   let failed = 0;
   for (const mod of todo) {
     try {
-      const details = await (mod.source === 'KingMods' ? detailKingMods : detailModHub)(mod.sourceUrl);
+      const detailFn = mod.source === 'KingMods' ? detailKingMods : mod.source === 'FS25.net' ? detailFs25Net : detailModHub;
+      const details = await detailFn(mod.sourceUrl);
       // Pour un nouveau mod KingMods, la date de la liste est la plus juste
       if (isNew.has(mod) && mod.source === 'KingMods') details.date = '';
       applyDetails(mod, details);
