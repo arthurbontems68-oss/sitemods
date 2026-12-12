@@ -545,7 +545,7 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
     <div class="seg" role="group" aria-label="Source">
       <button id="btn-source-ALL" class="source-btn on" onclick="setSource('ALL')">Toutes</button>
       <button id="btn-source-ModHub" class="source-btn" onclick="setSource('ModHub')"><i class="sq" style="background:var(--hub)"></i>ModHub</button>
-      <button id="btn-source-KingMods" class="source-btn" onclick="setSource('KingMods')"><i class="sq" style="background:var(--king)"></i>KingMods</button>
+      <button id="btn-source-KingMods" class="source-btn" onclick="setSource('KingMods')"><i class="sq" style="background:var(--king)"></i>NetMods</button>
       <button id="btn-source-FS25.net" class="source-btn" onclick="setSource('FS25.net')"><i class="sq" style="background:var(--fsnet)"></i>FS25.net</button>
     </div>
     <div class="head-tools">
@@ -594,7 +594,7 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
     <div class="stats">
       <div class="stat"><div class="ic"><i class="fa-solid fa-layer-group"></i></div><div><b id="stat-total">0</b><span>mods indexés</span></div></div>
       <div class="stat"><div class="ic"><i class="fa-solid fa-award"></i></div><div><b id="stat-hub">0</b><span>sur le ModHub</span></div></div>
-      <div class="stat"><div class="ic"><i class="fa-solid fa-crown"></i></div><div><b id="stat-king">0</b><span>sur KingMods</span></div></div>
+      <div class="stat"><div class="ic"><i class="fa-solid fa-crown"></i></div><div><b id="stat-king">0</b><span>sur NetMods</span></div></div>
       <div class="stat"><div class="ic"><i class="fa-solid fa-tags"></i></div><div><b id="stat-cats">0</b><span>catégories</span></div></div>
     </div>
   </div>
@@ -949,6 +949,10 @@ const setTopItems = (p, keys, cat = topCat(p)) => { p.items = (cat ? ['@cat:' + 
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
+/* Nom affiché de la source (la valeur interne « KingMods » ne change pas, pour garder les filtres) */
+const srcLabel = s => s === 'KingMods' ? 'NetMods' : s;
+/* Heure réelle d'un mod : les mods postés à la main ont une heure exacte (ts), les autres seulement un jour */
+const modTime = m => m.ts || parseDate(m.date);
 const modKey = m => m.sourceUrl || m.title;
 const favKey = modKey;
 
@@ -1221,7 +1225,7 @@ function modOptions(list, q) {
   q = String(q || '').toLowerCase().trim();
   const out = list.filter(m => !q || (m.title || '').toLowerCase().includes(q) || (m.author || '').toLowerCase().includes(q) || (m.category || '').toLowerCase().includes(q));
   return out.length
-    ? out.slice(0, 300).map(m => `<option value="${esc(modKey(m))}">${esc(m.title)} (${esc(m.source)} · ${esc(m.version || 'FS25')})</option>`).join('')
+    ? out.slice(0, 300).map(m => `<option value="${esc(modKey(m))}">${esc(m.title)} (${esc(srcLabel(m.source))} · ${esc(m.version || 'FS25')})</option>`).join('')
     : '<option value="">Aucun mod trouvé</option>';
 }
 function keepSel(sel, html) {
@@ -1535,6 +1539,7 @@ async function loadMods(manual = false) {
     const [data] = await Promise.all([fetchModsJson(), loadOnlinePlaylists()]);
     const prev = allMods.length;
     allMods = Array.isArray(data) ? data : [];
+    allMods.forEach(m => { if (m.source === 'KingMods' && /^communauté kingmods$/i.test(m.author || '')) m.author = 'NetMods'; });
     allMods.forEach((m, i) => m._i = i);
 
     counter.innerHTML = `<i class="fa-solid fa-database"></i> <strong>${allMods.length}</strong> mods en ligne`;
@@ -1657,13 +1662,13 @@ function filterMods() {
 
   if (currentCategory === '@latest') {
     // Catégorie spéciale : les 10 mods les plus récents (après filtres source / version / recherche)
-    filtered.sort((a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i);
+    filtered.sort((a, b) => modTime(b) - modTime(a) || a._i - b._i);
     filtered = filtered.slice(0, 10);
   } else if (currentSection === 'ranking' && plOrder) {
     filtered.sort((a, b) => plOrder.indexOf(modKey(a)) - plOrder.indexOf(modKey(b)));
   } else {
     const cmp = {
-      recent: (a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i,
+      recent: (a, b) => modTime(b) - modTime(a) || a._i - b._i,
       az: (a, b) => (a.title || '').localeCompare(b.title || ''),
       author: (a, b) => (a.author || '').localeCompare(b.author || '')
     }[sort];
@@ -1716,7 +1721,7 @@ function cardHTML(mod, idx) {
   return `<article class="card" data-i="${idx}">
     <div class="media" onclick="openModal(${idx})">
       <img referrerpolicy="no-referrer" loading="lazy" src="${esc(imgChain(mod.image, mod)[0])}" data-o="${esc(mod.image || '')}" data-u="${esc(mod.sourceUrl || '')}" onerror="imgErr(this)" alt="${esc(mod.title)}">
-      <span class="src"><i style="background:var(--${isHub ? 'hub' : mod.source === 'FS25.net' ? 'fsnet' : 'king'})"></i>${esc(mod.source)}</span>
+      <span class="src"><i style="background:var(--${isHub ? 'hub' : mod.source === 'FS25.net' ? 'fsnet' : 'king'})"></i>${esc(srcLabel(mod.source))}</span>
       ${rankBadge}
       <button class="fav ${fav ? 'on' : ''}" onclick="toggleFav(event,${idx})" aria-label="Favori"><i class="fa-${fav ? 'solid' : 'regular'} fa-star"></i></button>
       ${isNew ? '<span class="new">Nouveau</span>' : ''}
@@ -1797,7 +1802,7 @@ function openModal(index, override) {
   $('modal-date').textContent = `Publié le ${formatPubDate(mod.date)}`;
   $('modal-desc').textContent = mod.description || 'Aucune description supplémentaire disponible.';
   $('modal-version').textContent = mod.version || 'FS25';
-  $('modal-source').textContent = mod.source;
+  $('modal-source').textContent = srcLabel(mod.source);
   $('modal-link').href = mod.sourceUrl || '#';
   $('modal-fav').classList.toggle('on', favs.has(favKey(mod)));
   showPub();
@@ -2524,7 +2529,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   /* ---------- Les mods acceptés rejoignent le catalogue ---------- */
   const toMod = r => ({
     id: 'mb-' + r.id, title: r.title, author: r.author_name || 'Membre', source: 'Membre', version: r.version,
-    category: r.category, userId: r.user_id, image: r.image, sourceUrl: r.download_url, description: r.description, date: day(r.reviewed_at || r.created_at)
+    category: r.category, userId: r.user_id, image: r.image, sourceUrl: r.download_url, description: r.description, date: day(r.reviewed_at || r.created_at), ts: Date.parse(r.reviewed_at || r.created_at) || 0
   });
   function mergeApproved() {
     allMods = allMods.filter(m => m.source !== 'Membre').concat(approved.map(toMod));
@@ -2789,10 +2794,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     list = allMods.filter(m => member ? m.userId === mod.userId : m.source === mod.source && (m.author || 'Moddeur') === name)
       .sort((a, b) => parseDate(b.date) - parseDate(a.date));
     shown = 24;
-    const generic = /^(Communauté KingMods|GIANTS \/ ModHub|Moddeur)$/.test(name);
-    $('prof-role').textContent = member ? 'Membre AgriMod' : 'Auteur ' + mod.source;
+    const generic = /^(Communauté KingMods|NetMods|FS25\.net|GIANTS \/ ModHub|Moddeur)$/.test(name);
+    $('prof-role').textContent = member ? 'Membre AgriMod' : 'Auteur ' + srcLabel(mod.source);
     $('prof-bio').textContent = member ? 'Pas encore de bio.'
-      : generic ? 'La source ne précise pas l’auteur de ces mods.' : `Mods publiés sur ${mod.source}.`;
+      : generic ? 'La source ne précise pas l’auteur de ces mods.' : `Mods publiés sur ${srcLabel(mod.source)}.`;
     const last = list[0] ? { value: formatPubDate(list[0].date), label: 'dernier mod' } : { value: '-', label: 'dernier mod' };
     paintHead(name, null); paintStats(last); paintMods();
     closeModal();
