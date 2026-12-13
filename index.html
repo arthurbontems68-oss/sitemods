@@ -869,7 +869,7 @@ function showPub() {
 <div id="auth-modal" class="ov hidden" onclick="closeAuth(event)">
   <div class="mbox authbox" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Connexion">
     <button type="button" class="auth-close" onclick="closeAuth()" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
-    <div class="auth-hero"><div class="ablob"></div><i class="fa-solid fa-tractor"></i><h2>Ton espace AgriMod</h2><p>Garde tes mods préférés et retrouve-les à chaque visite.</p></div>
+    <div class="auth-hero"><div class="ablob"></div><i class="fa-solid fa-tractor"></i><h2>Ton espace NetMods</h2><p>Garde tes mods préférés et retrouve-les à chaque visite.</p></div>
     <div class="atabs">
       <button id="tab-login" class="on" onclick="setAuthTab('login')"><i class="fa-solid fa-right-to-bracket"></i> Connexion</button>
       <button id="tab-signup" onclick="setAuthTab('signup')"><i class="fa-solid fa-user-plus"></i> Créer un compte</button>
@@ -2291,10 +2291,10 @@ function deleteAccount() {
 }
 function exportData() {
   const u = me();
-  const d = { app: 'AgriMod Hub', version: 1, exportedAt: new Date().toISOString(), profile: { name: u.name, email: u.email, bio: u.bio || '', avatar: u.avatar || '', avColor: u.avColor || '', banner: u.banner || '', grad: u.grad || 0 }, favs: [...favs], recent: u.recent || [] };
+  const d = { app: 'NetMods', version: 1, exportedAt: new Date().toISOString(), profile: { name: u.name, email: u.email, bio: u.bio || '', avatar: u.avatar || '', avColor: u.avColor || '', banner: u.banner || '', grad: u.grad || 0 }, favs: [...favs], recent: u.recent || [] };
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
-  a.download = `agrimod-${u.name.replace(/\W+/g, '-')}.json`; a.click();
+  a.download = `netmods-${u.name.replace(/\W+/g, '-')}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('Données exportées');
 }
 function importData(input) {
@@ -2303,7 +2303,7 @@ function importData(input) {
   r.onload = () => {
     try {
       const d = JSON.parse(r.result), u = me();
-      if (d.app !== 'AgriMod Hub' || !Array.isArray(d.favs)) throw 0;
+      if (typeof d.app !== 'string' || !Array.isArray(d.favs)) throw 0;   // accepte aussi les anciennes sauvegardes
       const p = d.profile || {}, img = v => typeof v === 'string' && v.startsWith('data:image/');
       favs = new Set([...favs, ...d.favs.filter(x => typeof x === 'string')]); u.favs = [...favs];
       if (typeof p.name === 'string' && p.name.trim().length >= 2) u.name = p.name.trim().slice(0, 24);
@@ -2980,7 +2980,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
       .sort((a, b) => parseDate(b.date) - parseDate(a.date));
     shown = 24;
     const generic = /^(Communauté KingMods|NetMods|FS25\.net|GIANTS \/ ModHub|Moddeur)$/.test(name);
-    $('prof-role').textContent = member ? 'Membre AgriMod' : 'Auteur ' + srcLabel(mod.source);
+    $('prof-role').textContent = member ? 'Membre NetMods' : 'Auteur ' + srcLabel(mod.source);
     $('prof-bio').textContent = member ? 'Pas encore de bio.'
       : generic ? 'La source ne précise pas l’auteur de ces mods.' : `Mods publiés sur ${srcLabel(mod.source)}.`;
     const last = list[0] ? { value: formatPubDate(list[0].date), label: 'dernier mod' } : { value: '-', label: 'dernier mod' };
@@ -3082,7 +3082,7 @@ html.noel .role-tag.staff{background:linear-gradient(135deg,#c93441,#9c1826);col
     oRA.apply(this, arguments);
     const el = $('a-name').nextElementSibling; if (!el) return;
     if (ICO[window.amhRole]) window.amhRoleTag(el, window.amhRole);
-    else { el.className = 'role-tag'; el.innerHTML = '<i class="fa-solid fa-tractor"></i> Fermier AgriMod'; }
+    else { el.className = 'role-tag'; el.innerHTML = '<i class="fa-solid fa-tractor"></i> Fermier NetMods'; }
   };
 
   /* Étiquette du mode (Admin / Modo / Posteur) */
