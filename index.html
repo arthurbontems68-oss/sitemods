@@ -4,6 +4,93 @@
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- ===== COMPATIBILITÉ ANCIENS NAVIGATEURS (ajout) : petits correctifs JS + styles de secours ===== -->
+<script>
+(function () {
+  var w = window, d = document, A = Array.prototype, S = String.prototype, O = Object;
+  var E = w.Element ? w.Element.prototype : null;
+  function def(o, n, f) { if (o && !o[n]) { try { O.defineProperty(o, n, { value: f, configurable: true, writable: true }); } catch (e) { o[n] = f; } } }
+  function pad(t, n, p, start) { t = String(t); p = p === undefined ? ' ' : String(p); n = n >> 0; if (t.length >= n || !p) return t; var f = ''; while (f.length < n - t.length) f += p; f = f.slice(0, n - t.length); return start ? f + t : t + f; }
+  try {
+    def(A, 'includes', function (x, i) { var n = this.length >>> 0; i = i | 0; if (i < 0) i = Math.max(0, n + i); for (; i < n; i++) { var v = this[i]; if (v === x || (v !== v && x !== x)) return true; } return false; });
+    def(S, 'includes', function (s, i) { return this.indexOf(s, i || 0) !== -1; });
+    def(S, 'startsWith', function (s, i) { i = i || 0; return this.substr(i, s.length) === s; });
+    def(S, 'endsWith', function (s, l) { var t = String(this); if (l === undefined || l > t.length) l = t.length; return t.substring(l - s.length, l) === s; });
+    def(S, 'padStart', function (n, p) { return pad(this, n, p, true); });
+    def(S, 'padEnd', function (n, p) { return pad(this, n, p, false); });
+    def(S, 'normalize', function () { return String(this); });
+    def(O, 'assign', function (t) { for (var i = 1; i < arguments.length; i++) { var s = arguments[i]; if (s) for (var k in s) if (O.prototype.hasOwnProperty.call(s, k)) t[k] = s[k]; } return t; });
+    def(O, 'values', function (o) { return O.keys(o).map(function (k) { return o[k]; }); });
+    def(O, 'entries', function (o) { return O.keys(o).map(function (k) { return [k, o[k]]; }); });
+    def(O, 'fromEntries', function (it) { var r = {}; for (var i = 0, a = A.slice.call(it); i < a.length; i++) r[a[i][0]] = a[i][1]; return r; });
+    if (w.Promise && !w.Promise.prototype['finally']) {
+      w.Promise.prototype['finally'] = function (f) {
+        var P = this.constructor || w.Promise;
+        return this.then(function (v) { return P.resolve(f()).then(function () { return v; }); }, function (e) { return P.resolve(f()).then(function () { throw e; }); });
+      };
+    }
+    if (E) {
+      if (!E.matches) E.matches = E.msMatchesSelector || E.webkitMatchesSelector;
+      if (!E.closest) E.closest = function (s) { var n = this; while (n && n.nodeType === 1) { if (n.matches(s)) return n; n = n.parentNode; } return null; };
+      var mk = function (a) { var f = d.createDocumentFragment(); for (var i = 0; i < a.length; i++) f.appendChild(typeof a[i] === 'string' ? d.createTextNode(a[i]) : a[i]); return f; };
+      def(E, 'remove', function () { if (this.parentNode) this.parentNode.removeChild(this); });
+      def(E, 'prepend', function () { this.insertBefore(mk(arguments), this.firstChild); });
+      def(E, 'append', function () { this.appendChild(mk(arguments)); });
+      def(E, 'after', function () { if (this.parentNode) this.parentNode.insertBefore(mk(arguments), this.nextSibling); });
+    }
+    if (w.NodeList && !w.NodeList.prototype.forEach) w.NodeList.prototype.forEach = A.forEach;
+    if (typeof w.CustomEvent !== 'function') {
+      var CE = function (t, p) { p = p || {}; var e = d.createEvent('CustomEvent'); e.initCustomEvent(t, !!p.bubbles, !!p.cancelable, p.detail); return e; };
+      CE.prototype = w.Event.prototype; w.CustomEvent = CE;
+    }
+    if (!w.CSS) w.CSS = {};
+    if (!w.CSS.escape) w.CSS.escape = function (s) { return String(s).replace(/[^a-zA-Z0-9_ -￿-]/g, function (c) { return '\\' + c; }); };
+    if (!w.requestAnimationFrame) w.requestAnimationFrame = function (f) { return setTimeout(function () { f(new Date().getTime()); }, 16); };
+    // Anciens Safari / Chrome sans IntersectionObserver : les cartes s'affichent directement
+    if (!w.IntersectionObserver) {
+      w.IntersectionObserver = function (cb) {
+        this.observe = function (el) { setTimeout(function () { cb([{ isIntersecting: true, target: el }]); }, 0); };
+        this.unobserve = this.disconnect = function () {};
+      };
+    }
+  } catch (e) {}
+
+  // Filet de sécurité : si le script du site n'a pas pu démarrer (navigateur trop ancien), on retire l'écran de chargement et on prévient
+  w.addEventListener('load', function () {
+    setTimeout(function () {
+      var sp = d.getElementById('splash');
+      if (sp && sp.parentNode) sp.parentNode.removeChild(sp);
+      if (!w.amhBooted && d.body) {
+        var n = d.createElement('div');
+        n.setAttribute('role', 'alert');
+        n.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999;background:#b3232f;color:#fff;padding:14px 16px;text-align:center;font:600 15px/1.4 Arial,sans-serif';
+        n.appendChild(d.createTextNode('Ton navigateur est trop ancien pour afficher NetMods en entier. Mets-le à jour (Chrome, Firefox, Edge ou Safari récent), puis recharge la page.'));
+        d.body.appendChild(n);
+      }
+    }, 3500);
+  });
+})();
+</script>
+<style>
+/* Styles de secours : placés AVANT le style principal. Un navigateur récent les remplace, un ancien les garde. */
+header.top{position:-webkit-sticky;position:sticky}
+.top .row{background:var(--surface);-webkit-backdrop-filter:blur(18px)}
+#mod-modal,.ov{-webkit-backdrop-filter:blur(8px)}
+.live-pill{border:1.5px solid #68b5be}
+.btn.c{border:1.5px solid #5ba8b2}
+.stat{background:var(--surface);border:1.5px solid var(--line)}
+.stat::after{background:radial-gradient(circle,rgba(255,161,97,.28),transparent 70%)}
+.stat .ic{background:var(--a)}
+footer{background:var(--surface)}
+footer::after{background:radial-gradient(circle,rgba(255,161,97,.22),transparent 70%)}
+#splash,#mod-modal,.ov,#site-bg,#noel-snow{top:0;right:0;bottom:0;left:0}
+.pl-mosaic::after,.top-first::after,.media::after,.abanner::after,#site-bg::after,.nsw input,.nsw span{top:0;right:0;bottom:0;left:0}
+.hero h2{font-size:48px}
+@media(max-width:700px){.hero h2{font-size:38px}}
+#modal-title{font-size:30px}
+.photo{width:88%;max-width:400px}
+.npanel{width:360px;max-width:calc(100vw - 24px);max-height:80vh}
+</style>
 <title>NetMods — Mods Farming Simulator</title>
 <!-- ===== Aperçu du lien (Discord, Facebook, WhatsApp, X...) : remplace TON-SITE.github.io/TON-DEPOT par l'adresse de ton site (4 fois) ===== -->
 <meta name="description" content="Les nouveaux mods Farming Simulator 25 et 22 du ModHub officiel et de KingMods, avec photos, classements et playlists. Propose aussi les tiens !">
@@ -521,11 +608,25 @@ html.noel .logo{position:relative}
 html.noel header .noel-hat{display:block;position:absolute;left:-7px;top:-14px;width:34px;height:30px;transform:rotate(-18deg);pointer-events:none}
 html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;left:18px;bottom:22px;width:44px;height:44px;border-radius:50%;background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--shadow);z-index:95;font-size:20px}
 </style>
+<style>
+/* Navigateurs sans aspect-ratio (Chrome < 88, Safari < 15) : on garde des images bien proportionnées */
+@supports not (aspect-ratio:1/1){
+  .media{height:0;padding-bottom:68.75%}
+  .media img{position:absolute;left:0;top:0}
+  #mods-grid.list .media{height:auto;min-height:170px;padding-bottom:0}
+  @media(max-width:640px){#mods-grid.list .media{height:0;min-height:0;padding-bottom:68.75%}}
+  .pl-mosaic{height:190px}
+  .top-first{height:200px}
+  .photo{height:340px}
+  .prof-mod img,.pl-tile img{height:110px}
+}
+</style>
 </head>
 <body>
 <div id="progress"></div>
 <div id="glow"></div>
 
+<noscript><p style="position:fixed;left:0;right:0;top:0;z-index:999;margin:0;padding:14px 16px;background:#b3232f;color:#fff;text-align:center;font:600 15px Arial,sans-serif">NetMods a besoin de JavaScript pour afficher les mods. Active-le dans ton navigateur.</p></noscript>
 <div id="splash"><div class="mk"><i class="fa-solid fa-tractor"></i></div><h1 class="disp" style="font-size:26px">NetMods</h1><div class="bar"><b></b></div></div>
 
 <header class="top"><div class="wrap">
@@ -951,6 +1052,7 @@ function showPub() {
 </footer>
 
 <script>
+window.amhBooted = true;
 let allMods = [];
 let currentSource = 'ALL';
 let currentCategory = 'ALL';
@@ -960,7 +1062,7 @@ const PAGE = 24;
 const ADMIN_PIN = '2026';
 const fallbackImg = 'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80';
 const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  get(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 let favs = new Set(store.get('amh-favs', []));
@@ -986,7 +1088,7 @@ const topKeys = p => (p.items || []).filter(k => !String(k).startsWith('@cat:'))
 const topCat = p => { const m = (p.items || []).find(k => String(k).startsWith('@cat:')); return m ? String(m).slice(5) : ''; };
 const setTopItems = (p, keys, cat = topCat(p)) => { p.items = (cat ? ['@cat:' + cat] : []).concat(keys); };
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 /* Nom affiché de la source (la valeur interne « KingMods » ne change pas, pour garder les filtres) */
 const srcLabel = s => s === 'KingMods' ? 'KingMods' : s;
@@ -2225,6 +2327,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 
 <!-- ===================== SUPABASE : comptes, favoris, playlists admin ===================== -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>if (!window.supabase) document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');</script>
+<script>if (!window.supabase) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');</script>
 <script>
 (function () {
   /* 1) COLLE ICI TES DEUX CLÉS (Supabase > Project Settings > API) */
