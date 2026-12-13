@@ -3648,9 +3648,14 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   async function search(q) {
     const t = ++ticket, words = q.toLowerCase().split(/\s+/).filter(Boolean);
     let res = fromMods(words);
-    if (sb) {   // membres sans mod publié (si la base l'autorise)
+    // ton propre profil : toujours trouvable, même sans mod publié
+    const meU = me();
+    if (meU && meU.name && words.every(w => meU.name.toLowerCase().includes(w)) && !res.some(e => e.member && e.mod.userId === meU.id))
+      res.push({ name: meU.name, n: 0, member: true, mod: { source: 'Membre', userId: meU.id, author: meU.name } });
+    if (sb) {   // autres membres sans mod publié
       try {
-        const r = await sb.from('profiles').select('id,name').ilike('name', '%' + q.replace(/[%_,()]/g, ' ').trim() + '%').limit(6);
+        let r = await sb.rpc('amh_search_profiles', { q });
+        if (r.error) r = await sb.from('profiles').select('id,name').ilike('name', '%' + q.replace(/[%_,()]/g, ' ').trim() + '%').limit(6);
         if (!r.error && r.data) r.data.forEach(p => {
           if (p.name && !res.some(e => e.member && e.mod.userId === p.id)) res.push({ name: p.name, n: 0, member: true, mod: { source: 'Membre', userId: p.id, author: p.name } });
         });
