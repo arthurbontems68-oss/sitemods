@@ -1,5 +1,53 @@
 [
   {
+    "id": "mh-361081",
+    "title": "Demco HarvestLink",
+    "author": "Bb Mods",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Auger Wagons",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00361081/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=361081&title=fs2025",
+    "description": "Streamline your harvest with the Demco HarvestLink, a 3,000 bushel field-edge storage solution designed to keep your combines running and eliminate delays. Acting as an intermediate grain hub, it allows grain carts to unload quickly while trucks load efficiently using the long auger—even from the road—reducing downtime and increasing daily productivity. By keeping heavy trucks out of the field, the HarvestLink helps ",
+    "date": "05/05/2026"
+  },
+  {
+    "id": "mh-319232",
+    "title": "New Holland CR10.90 Pack",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Moissonneuses",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00319232/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=319232&title=fs2025",
+    "description": "New Holland CR10.90 Revelation Category: Harvesters Price: $628,500 Power: 700 hp Max. speed: 30 kph Capacity: 14,500 L New Holland Varifeed 41FT Category: Grain Headers Price: $117,500 Working width: 12.0m Working speed: 10 kph New Holland 3162 Superflex Draper 45FT Category: Grain Headers Price: $135,000 Working width: 13.7m Working speed: 10 kph",
+    "date": "09/04/2025"
+  },
+  {
+    "id": "mh-308708",
+    "title": "Deutz-Fahr Series 6 TTV",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Tracteurs moyens",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00308708/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=308708&title=fs2025",
+    "description": "Category: Medium Tractors Price: $129,500 - $143,000 Power: 156 hp - 183 hp Max. speed: 50 kph Changelog Version 1.0.0.1: - Fixed upper link holder Changelog Version 1.0.0.2: - Fixed dirtmap on windscreen Changelog Version 1.0.0.3: - Added 1.5m narrow wheel configurations",
+    "date": "20/11/2025"
+  },
+  {
+    "id": "mh-241468",
+    "title": "Lindner Lintrac Supercup",
+    "author": "Creative Mesh",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Gameplay",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00241468/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=241468&title=fs2022",
+    "description": "For more than 20 years, the best tractor drivers in the Alpine region have competed in the Lintrac Supercup. Now, for the first time, Lindner offers the opportunity to master the course virtually: with the new Lintrac Supercup Virtual. Witch seesaw, chicane or inclined travel: The highlights of the Lintrac Supercup can now also be mastered virtually. Lindner has launched the new Lintrac Supercup Virtual for this purp",
+    "date": "04/06/2022"
+  },
+  {
     "id": "mh-369277",
     "title": "Krone GX520 (MY2024)",
     "author": "Jirka.T",
