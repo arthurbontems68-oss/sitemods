@@ -1,5 +1,65 @@
 [
   {
+    "id": "mh-369277",
+    "title": "Krone GX520 (MY2024)",
+    "author": "Jirka.T",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Remorques",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00369277/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=369277&title=fs2025",
+    "description": "GX520 (MY2024) Category: Trailers Capacity: 52m³ Price: $132,500 Configurations: - Wheels - Base Color - Rim Color",
+    "date": "05/08/2026"
+  },
+  {
+    "id": "mh-352720",
+    "title": "Pas De Collision Avec Le Trafic IA",
+    "author": "Huxinator",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Gameplay",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00352720/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=352720&title=fs2025",
+    "description": "Adds an in-game on/off toggle to disable object collisions for moving AI traffic vehicles. This lets you drive through traffic without obstruction. The traffic vehicles themselves will still detect you and stop in front of you or try to overtake you. Helpers driving via the helper system or with AutoDrive also no longer get stuck in AI traffic. However, AI traffic vehicles do not detect each other. Therefore, in rare",
+    "date": "16/03/2026"
+  },
+  {
+    "id": "mh-357229",
+    "title": "Favoris De Construction",
+    "author": "aaw3k",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Gameplay",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00357229/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=357229&title=fs2025",
+    "description": "Add a touch of convenience to your game by organizing your most used buildings and landscaping tools. Instead of constantly searching for the same items in the construction menu, you can now save your favorite items in up to 9 customly colored groups for quick and easy access. Features: - A new \"Favorites\" category right inside the construction menu. - Full support for all base game, DLC, and modded placeables, inclu",
+    "date": "30/04/2026"
+  },
+  {
+    "id": "mh-235576",
+    "title": "Production De Sirop D'Érable",
+    "author": "GtX",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Factories",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00235576/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=235576&title=fs2022",
+    "description": "It is time to enter the Maple Syrup business, you have the trees successfully tapped and a shed to reduce down the sap, now the rest is up to you. Set yourself up a roadside sale point and reap the rewards, plus maybe enjoy some with your breakfast, lunch or dinner. Maple Syrup Farm: - Price: 16000 $ - Daily Upkeep: 15 $ Maple Syrup Sales: - Price: 1000 $ - Daily Upkeep: 0 $ Changelog 1.0.1.0: - Correct pallet will n",
+    "date": "28/09/2022"
+  },
+  {
+    "id": "mh-230612",
+    "title": "Lizard 320 Excavator",
+    "author": "North Modding Company",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Miscellaneous",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00230612/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=230612&title=fs2022",
+    "description": "Lizard 320 Excavator will get the job done quickly toghether with Gjerstad G70 Hydr. Secure Lip (Quick Coupler) and the 1250L SD Excavator bucket. 320 Excavator: Shop Category: Miscellaneous Price: $210.000 Engine Power: 173 hp Max. speed: 6 kph Configurations: - Base color - Design colors - Rim color - Crawlers - Beacon lights - Safety rails - Mirrors - Lights SD Excavator Bucket: Price: $9.500 Capacity: 1250 L Chan",
+    "date": "26/01/2024"
+  },
+  {
     "id": "mh-353426",
     "title": "Pack Ferme Alpin",
     "author": "Lamai",
