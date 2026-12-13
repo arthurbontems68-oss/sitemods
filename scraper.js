@@ -27,8 +27,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 
 async function load(url) {
-  const { data } = await axios.get(url, { headers: HEADERS, timeout: 15000 });
-  return cheerio.load(data);
+  let lastErr;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const { data } = await axios.get(url, { headers: HEADERS, timeout: 20000 });
+      return cheerio.load(data);
+    } catch (err) {
+      lastErr = err;
+      if (err.response && [403, 404].includes(err.response.status)) break;   // inutile de réessayer
+      await sleep(1500 * (i + 1));
+    }
+  }
+  throw lastErr;
 }
 
 function absUrl(href, base) {
@@ -89,6 +99,15 @@ function modKey(url) {
   if (m) return `fn-${m[1]}`;
   m = String(url).match(/[?&]mod_id=(\d+)/);
   return m ? `mh-${m[1]}` : String(url);
+}
+
+// La source se déduit toujours de l'adresse du mod (jamais d'une étiquette enregistrée)
+function sourceFromUrl(url) {
+  const u = String(url || '');
+  if (/^https?:\/\/(www\.)?fs25\.net\//i.test(u)) return 'FS25.net';
+  if (/kingmods\.net\//i.test(u)) return 'KingMods';
+  if (/farming-simulator\.com\//i.test(u)) return 'ModHub';
+  return '';
 }
 
 /* ---------- KingMods ---------- */
@@ -238,43 +257,149 @@ function parseEnDate(text) {
   return m ? fmt(new Date(+m[3], EN_MONTHS.indexOf(m[1]), +m[2])) : '';
 }
 
-async function listFs25Net(pageNumbers) {
-  const found = new Map();
-  for (const page of pageNumbers) {
+// fs25.net refuse parfois les serveurs de GitHub (erreur 403). On essaie donc plusieurs chemins, dans l'ordre,
+// et on retient celui qui marche pour les pages suivantes.
+const FN_HEADERS = {
+  ...HEADERS, 'Referer': FN + '/', 'Upgrade-Insecure-Requests': '1',
+  'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Site': 'same-origin'
+};
+const RAW = { transformResponse: r => r, responseType: 'text' };
+const FN_TRANSPORTS = [
+  { name: 'direct', get: async u => (await axios.get(u, { headers: FN_HEADERS, timeout: 20000, ...RAW })).data },
+  { name: 'allorigins', get: async u => (await axios.get('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), { headers: { 'User-Agent': HEADERS['User-Agent'] }, timeout: 30000, ...RAW })).data },
+  { name: 'jina', get: async u => (await axios.get('https://r.jina.ai/' + u, { headers: { 'X-Return-Format': 'html', 'Accept': 'text/html' }, timeout: 45000, ...RAW })).data }
+];
+let fnFirst = 0;
+let fnLastWay = '';
+
+// Essaie chaque chemin ; un chemin est bon seulement si parse() trouve vraiment quelque chose
+async function fnFetch(url, parse) {
+  const errors = [];
+  for (let k = 0; k < FN_TRANSPORTS.length; k++) {
+    const idx = (fnFirst + k) % FN_TRANSPORTS.length, t = FN_TRANSPORTS[idx];
     try {
-      const $ = await load(page === 1 ? `${FN}/` : `${FN}/page/${page}/`);
-      $('h2 a[href]').each((_, el) => {
-        const a = $(el);
-        const url = absUrl(a.attr('href'), FN).split(/[?#]/)[0];
-        if (!/^https:\/\/fs25\.net\/[^/]+\/$/.test(url) || found.has(url)) return;
-        const title = clean(a.text());
-        if (!title) return;
-        const box = a.closest('li, article');
-        const scope = box.length ? box : a.parent().parent();
-        const catEn = clean(scope.find('a[href*="/category/"]').first().text());
-        found.set(url, {
-          title, url, version: 'FS25', source: 'FS25.net',
-          date: parseEnDate(scope.text()),
-          category: FN_CATEGORIES[catEn] || catEn || 'Autre',
-          image: imageCandidates($, scope, FN).find(isFnImage) || ''
-        });
-      });
+      const out = parse(String(await t.get(url)).replace(/^\uFEFF/, ''));
+      if (out && out.length) { fnFirst = idx; fnLastWay = t.name; return out; }
+      errors.push(`${t.name}: rien trouvé`);
     } catch (err) {
-      console.warn(`[FS25.net p.${page}] Erreur : ${err.message}`);
+      errors.push(`${t.name}: ${err.message}`);
     }
-    await sleep(PAUSE);   // pause entre deux pages, pour ménager fs25.net
   }
-  console.log(`[FS25.net] ${found.size} mods lus`);
+  throw new Error(errors.join(' | '));
+}
+
+// Lecture via l'API WordPress de fs25.net : 100 mods par requête, avec image, catégorie et date exactes
+function parseFnApi(raw) {
+  const posts = JSON.parse(raw);
+  if (!Array.isArray(posts)) throw new Error('réponse API inattendue');
+  const out = [];
+  for (const p of posts) {
+    const url = absUrl(p.link, FN).split(/[?#]/)[0];
+    if (!/^https:\/\/fs25\.net\/[^/]+\/$/.test(url)) continue;
+    const title = clean(cheerio.load(`<i>${(p.title && p.title.rendered) || ''}</i>`).text());
+    if (!title) continue;
+    const emb = p._embedded || {};
+    const media = emb['wp:featuredmedia'] && emb['wp:featuredmedia'][0];
+    const terms = (emb['wp:term'] && emb['wp:term'][0]) || [];
+    const catEn = clean(terms[0] && terms[0].name);
+    const src = absUrl(media && media.source_url, FN);
+    const image = isFnImage(src) ? src : '';
+    let description = clean(cheerio.load(`<i>${(p.excerpt && p.excerpt.rendered) || ''}</i>`).text());
+    if (/^download latest farming simulator/i.test(description)) description = '';
+    const d = p.date ? new Date(p.date) : null;
+    out.push({
+      title, url, version: 'FS25', source: 'FS25.net',
+      date: d && !isNaN(d) ? fmt(d) : '',
+      category: FN_CATEGORIES[catEn] || catEn || 'Autre',
+      image, description: description.slice(0, 420),
+      complete: !!(image && description)
+    });
+  }
+  return out;
+}
+
+// Lecture des pages HTML (solution de secours si l'API est fermée)
+function parseFnHtml(raw) {
+  const $ = cheerio.load(raw);
+  const out = [], seen = new Set();
+  $('h2 a[href]').each((_, el) => {
+    const a = $(el);
+    const url = absUrl(a.attr('href'), FN).split(/[?#]/)[0];
+    if (!/^https:\/\/fs25\.net\/[^/]+\/$/.test(url) || seen.has(url)) return;
+    const title = clean(a.text());
+    if (!title) return;
+    seen.add(url);
+    const box = a.closest('li, article');
+    const scope = box.length ? box : a.parent().parent();
+    const catEn = clean(scope.find('a[href*="/category/"]').first().text());
+    out.push({
+      title, url, version: 'FS25', source: 'FS25.net',
+      date: parseEnDate(scope.text()),
+      category: FN_CATEGORIES[catEn] || catEn || 'Autre',
+      image: imageCandidates($, scope, FN).find(isFnImage) || ''
+    });
+  });
+  return out;
+}
+
+async function listFs25Net(fnCount) {
+  const found = new Map();
+  const add = items => items.forEach(i => { if (!found.has(i.url)) found.set(i.url, i); });
+  let way = '';
+
+  // 1) API WordPress : page 1 = les 100 plus récents ; en plus, quelques pages plus anciennes tant que le remplissage n'est pas fini
+  const apiPages = [1];
+  if (fnCount < FN_BACKFILL_UNTIL) {
+    const from = Math.max(2, Math.floor(fnCount / 100));
+    for (let p = from; p < from + 3; p++) apiPages.push(p);
+  }
+  for (const p of apiPages) {
+    try {
+      add(await fnFetch(`${FN}/wp-json/wp/v2/posts?per_page=100&page=${p}&_embed=1&_fields=link,date,title,excerpt,_links,_embedded`, parseFnApi));
+      way = `API via ${fnLastWay}`;
+    } catch (err) {
+      if (p === 1) console.warn(`[FS25.net] API indisponible : ${err.message}`);
+      break;
+    }
+    await sleep(PAUSE);
+  }
+
+  // 2) Secours : pages HTML (on s'arrête après 3 échecs d'affilée au lieu d'insister)
+  if (!found.size) {
+    const pages = [1, 2, 3];
+    if (fnCount < FN_BACKFILL_UNTIL) {
+      const from = Math.max(4, Math.floor(fnCount / FN_PER_PAGE) - 2);
+      for (let p = from; p < from + FN_BACKFILL_PAGES && p <= FN_LAST_PAGE; p++) pages.push(p);
+    }
+    let fails = 0;
+    for (const page of pages) {
+      try {
+        add(await fnFetch(page === 1 ? `${FN}/` : `${FN}/page/${page}/`, parseFnHtml));
+        way = `pages HTML via ${fnLastWay}`;
+        fails = 0;
+      } catch (err) {
+        console.warn(`[FS25.net p.${page}] Erreur : ${err.message}`);
+        if (++fails >= 3) { console.warn('[FS25.net] 3 échecs d\'affilée : lecture arrêtée pour cette exécution'); break; }
+      }
+      await sleep(PAUSE);
+    }
+  }
+
+  console.log(`[FS25.net] ${found.size} mods lus${way ? ' (' + way + ')' : ''}`);
   return [...found.values()];
 }
 
 async function detailFs25Net(url) {
-  const $ = await load(url);
-  const og = absUrl($('meta[property="og:image"]').attr('content'), FN);
-  const image = (isFnImage(og) ? og : '') || imageCandidates($, $('body'), FN).find(isFnImage) || '';
-  let description = clean($('meta[property="og:description"]').attr('content') || $('meta[name="description"]').attr('content'));
-  if (/^download latest farming simulator/i.test(description)) description = '';   // texte générique du site
-  return { image, description: description.slice(0, 420) };
+  const [d] = await fnFetch(url, raw => {
+    const $ = cheerio.load(raw);
+    if (!$('meta[property="og:title"]').length) throw new Error('page non reconnue');
+    const og = absUrl($('meta[property="og:image"]').attr('content'), FN);
+    const image = (isFnImage(og) ? og : '') || imageCandidates($, $('body'), FN).find(isFnImage) || '';
+    let description = clean($('meta[property="og:description"]').attr('content') || $('meta[name="description"]').attr('content'));
+    if (/^download latest farming simulator/i.test(description)) description = '';   // texte générique du site
+    return [{ image, description: description.slice(0, 420) }];
+  });
+  return d;
 }
 
 /* ---------- Assemblage ---------- */
@@ -297,24 +422,27 @@ function applyDetails(mod, d) {
 
 async function run() {
   const existing = readExistingMods();
-  // Pages 1 à 3 = nouveautés ; en plus, un paquet de pages plus anciennes tant que le remplissage n'est pas fini
-  const fnPages = [1, 2, 3];
+  // La source se déduit de l'adresse : corrige les mods mal étiquetés (ex. fs25.net marqué KingMods)
+  for (const m of existing) { const src = sourceFromUrl(m.sourceUrl); if (src) m.source = src; }
   const fnCount = existing.filter(m => m.source === 'FS25.net').length;
-  if (fnCount < FN_BACKFILL_UNTIL) {
-    const from = Math.max(4, Math.floor(fnCount / FN_PER_PAGE) - 2);
-    for (let p = from; p < from + FN_BACKFILL_PAGES && p <= FN_LAST_PAGE; p++) fnPages.push(p);
+
+  const parts = {
+    'KingMods FS25': await listKingMods('fs25', 'FS25'),
+    'KingMods FS22': await listKingMods('fs22', 'FS22'),
+    'ModHub FS25': await listModHub('fs2025', 'FS25', 3),
+    'ModHub FS22': await listModHub('fs2022', 'FS22', 1),
+    'FS25.net': await listFs25Net(fnCount)
+  };
+  const listed = Object.values(parts).flat();
+  // Un site vide = alerte visible dans le journal GitHub (annotation jaune), sans arrêter les autres
+  for (const [name, items] of Object.entries(parts)) {
+    if (!items.length) console.log(`::warning title=Site vide::${name} : 0 mod lu pendant cette exécution`);
   }
-  const listed = [
-    ...await listKingMods('fs25', 'FS25'),
-    ...await listKingMods('fs22', 'FS22'),
-    ...await listModHub('fs2025', 'FS25', 3),
-    ...await listModHub('fs2022', 'FS22', 1),
-    ...await listFs25Net(fnPages)
-  ];
-  if (!listed.length) throw new Error('Aucun mod lu sur les deux sites : mods.json non modifié');
+  if (!listed.length) throw new Error('Aucun mod lu sur les sites : mods.json non modifié');
 
   const known = new Set(existing.map(m => modKey(m.sourceUrl)));
   const added = [];
+  const skip = new Set();   // mods dont la fiche est déjà complète : inutile de la relire
   for (const item of listed) {
     const key = modKey(item.url);
     if (known.has(key)) continue;
@@ -329,14 +457,15 @@ async function run() {
       category: isKm ? 'Nouveauté KingMods' : isFn ? (item.category || 'Autre') : 'ModHub Officiel',
       image: item.image || (isKm ? DEFAULT_IMG_KM : DEFAULT_IMG_MH),
       sourceUrl: item.url,
-      description: `Nouveau mod ${item.title} (${item.version}). Clique sur Télécharger pour accéder à la fiche complète.`,
+      description: item.description || `Nouveau mod ${item.title} (${item.version}). Clique sur Télécharger pour accéder à la fiche complète.`,
       date: item.date || fmt(new Date())
     });
+    if (item.complete) skip.add(added[added.length - 1]);
   }
 
   const all = [...added, ...existing].slice(0, MAX_MODS);
   const isNew = new Set(added);
-  const todo = all.filter(m => isNew.has(m) || needsRepair(m)).slice(0, MAX_DETAILS);
+  const todo = all.filter(m => !skip.has(m) && (isNew.has(m) || needsRepair(m))).slice(0, MAX_DETAILS);
   let failed = 0;
   for (const mod of todo) {
     try {
