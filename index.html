@@ -550,6 +550,7 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
     </div>
     <div class="head-tools">
       <button type="button" class="ibtn hidden" id="sub-btn" aria-label="Mods envoyés"><i class="fa-solid fa-inbox"></i></button>
+      <button type="button" class="ibtn hidden" id="notif-btn" title="Notifications" aria-label="Notifications" aria-haspopup="true"><i class="fa-solid fa-bell"></i></button>
       <button class="ibtn" id="admin-btn" onclick="toggleAdminMode()" title="Mode Admin (Playlists & Classement)" aria-label="Mode Admin"><i class="fa-solid fa-user-shield"></i></button>
       <button class="ibtn" id="refresh" onclick="loadMods(true)" title="Actualiser la liste" aria-label="Actualiser"><i class="fa-solid fa-rotate"></i></button>
       <button class="ibtn" onclick="toggleTheme()" title="Changer de thème" aria-label="Changer de thème"><i class="fa-solid fa-circle-half-stroke"></i></button>
@@ -802,6 +803,8 @@ function showPub() {
     <div class="atabs four" id="a-tabs">
       <button data-t="profile" class="on" onclick="accTab('profile')"><i class="fa-regular fa-id-card"></i> Profil</button>
       <button data-t="favs" onclick="accTab('favs')"><i class="fa-regular fa-star"></i> Favoris</button>
+      <button data-t="playlists" onclick="accTab('playlists')"><i class="fa-solid fa-layer-group"></i> Playlists</button>
+      <button data-t="notifs" onclick="accTab('notifs')"><i class="fa-solid fa-bell"></i> Notifications</button>
       <button data-t="security" onclick="accTab('security')"><i class="fa-solid fa-shield-halved"></i> Sécurité</button>
       <button data-t="data" onclick="accTab('data')"><i class="fa-solid fa-box-archive"></i> Données</button>
     </div>
@@ -836,6 +839,29 @@ function showPub() {
       <div class="panel-card">
         <h4>Consultés récemment</h4>
         <div class="recent" id="recent-list"></div>
+      </div>
+    </div>
+
+    <div class="apane hidden" id="pane-playlists">
+      <div class="panel-card">
+        <h4>Créer une playlist</h4>
+        <p class="hint">Rassemble tes mods préférés. Une playlist publique est visible sur ton profil, une playlist privée reste visible par toi seul.</p>
+        <div class="fld"><label for="mp-name">Nom de la playlist</label><input id="mp-name" maxlength="40" placeholder="Ex : Mes tracteurs préférés"></div>
+        <div class="fld"><label for="mp-vis">Visibilité</label>
+          <select id="mp-vis"><option value="private">Privée (visible par moi seul)</option><option value="public">Publique (visible sur mon profil)</option></select>
+        </div>
+        <div class="row2"><button type="button" class="btn y s" data-mp="create"><i class="fa-solid fa-plus"></i> Créer la playlist</button></div>
+        <p class="hint hidden" id="mp-offline" style="margin-top:12px"><i class="fa-solid fa-circle-info"></i> Partage en ligne indisponible pour l’instant : tes playlists sont gardées sur cet appareil et ne sont pas visibles publiquement.</p>
+      </div>
+      <div id="mp-list"></div>
+    </div>
+
+    <div class="apane hidden" id="pane-notifs">
+      <div class="panel-card">
+        <h4>Notifications</h4>
+        <p class="hint">Choisis ce qui s’affiche dans la cloche en haut de la page.</p>
+        <div class="nrow"><div><b>Mod accepté ou refusé</b><small>Quand un mod que tu as envoyé a été vérifié.</small></div><label class="nsw"><input type="checkbox" data-pref="decision" aria-label="Mod accepté ou refusé"><span></span></label></div>
+        <div class="nrow"><div><b>Nouveaux mods disponibles</b><small>Quand de nouveaux mods arrivent dans le catalogue.</small></div><label class="nsw"><input type="checkbox" data-pref="newmods" aria-label="Nouveaux mods disponibles"><span></span></label></div>
       </div>
     </div>
 
@@ -2041,7 +2067,7 @@ function openAcc(tab) {
 function closeAcc(e) { if (!e || e.target.id === 'acc-modal') $('acc-modal').classList.add('hidden'); }
 function accTab(t) {
   document.querySelectorAll('#a-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  ['profile', 'favs', 'security', 'data'].forEach(p => $('pane-' + p).classList.toggle('hidden', p !== t));
+  ['profile', 'favs', 'playlists', 'notifs', 'security', 'data'].forEach(p => $('pane-' + p).classList.toggle('hidden', p !== t));
 }
 function renderAcc() {
   const u = me(); if (!u) return;
@@ -2758,6 +2784,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
         <div class="prof-mods" id="prof-mods"></div>
         <div class="row2"><button type="button" class="btn soft s hidden" id="prof-more">Afficher plus</button></div>
       </div>
+      <div class="panel-card hidden" id="prof-pls-card">
+        <h4>Ses playlists</h4>
+        <div id="prof-pls"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -2804,6 +2834,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     paintHead(name, null); paintStats(last); paintMods();
     closeModal();
     box().classList.remove('hidden');
+    document.dispatchEvent(new CustomEvent('amh-profile', { detail: member ? mod.userId : null }));
     box().firstElementChild.scrollTop = 0;
     document.body.style.overflow = 'hidden';
     $('prof-close').focus();
@@ -3220,5 +3251,369 @@ html.noel .role-tag.staff{background:linear-gradient(135deg,#c93441,#9c1826);col
   $('rep-admin').addEventListener('keydown', e => { if (e.key === 'Escape') closeAdmin(); e.stopPropagation(); });
 })();
 </script>
+<!-- ===================== NOTIFICATIONS (cloche) + PLAYLISTS DES MEMBRES ===================== -->
+<style>
+#notif-btn{position:relative}
+#notif-btn.has-n,#notif-btn.open{background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;border-color:var(--coral)}
+html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(135deg,#c93441,#9c1826);color:#fff;border-color:#c93441}
+.npanel{position:fixed;z-index:150;width:min(360px,calc(100vw - 24px));max-height:min(520px,80vh);overflow:auto;background:var(--surface);border:1.5px solid var(--line);border-radius:26px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35);padding:8px;animation:menuIn .4s cubic-bezier(.2,1.4,.4,1);transform-origin:top right}
+.nhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 8px 14px}
+.nhead h3{font-size:18px}
+.nhead .ibtn{width:34px;height:34px}
+.nitem{display:flex;gap:12px;width:100%;text-align:left;padding:11px 12px;border-radius:18px;align-items:flex-start;transition:background .2s}
+.nitem.un{background:var(--peach)}
+.nitem:hover{background:var(--cyan);color:#163036}
+[data-theme=dark] .nitem:hover{background:#1d3b42;color:var(--cyan)}
+.nic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px}
+.nic.ok{background:#d3f5dc;color:#11602c}.nic.no{background:#ffe3df;color:#a8281d}.nic.new{background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612}
+.nbody{min-width:0;flex:1}
+.nbody b{display:block;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.nbody small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+.nempty{padding:26px 16px;text-align:center;color:var(--mute);font-size:14px}
+.nrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.nrow:first-of-type{border-top:0}
+.nrow b{display:block;font-size:14.5px}
+.nrow small{color:var(--mute);font-size:12.5px}
+.nsw{position:relative;width:46px;height:26px;flex:none}
+.nsw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.nsw span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .25s}
+.nsw span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .25s;box-shadow:0 2px 5px rgba(0,0,0,.25)}
+.nsw input:checked+span{background:var(--coral)}
+.nsw input:checked+span::after{transform:translateX(20px)}
+.nsw input:focus-visible+span{outline:2px solid var(--deep);outline-offset:2px}
+
+#pane-playlists select{width:100%;height:46px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 16px}
+.mp-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mp-head h4{margin:0;overflow-wrap:anywhere}
+.mp-tag{display:inline-flex;gap:6px;align-items:center;font-weight:800;font-size:12px;padding:4px 12px;border-radius:99px}
+.mp-tag.pub{background:#d3f5dc;color:#11602c}
+.mp-tag.priv{background:var(--peach);color:var(--deep)}
+.mp-q{width:100%;height:42px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);padding:0 16px;margin-top:12px}
+.mp-q:focus{outline:0;border-color:var(--coral);box-shadow:0 0 0 5px rgba(255,161,97,.25)}
+.mp-res{display:grid;gap:6px;margin-top:8px}
+.mp-res button{display:flex;gap:10px;align-items:center;text-align:left;padding:8px 12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:600}
+.mp-res button:hover{border-color:var(--coral)}
+.mp-res button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.mp-res button i{color:var(--deep)}
+.mp-empty{font-size:13px;color:var(--mute);margin-top:10px}
+.pl-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.pl-tile{text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:20px;padding:7px;display:grid;gap:5px;align-content:start;transition:border-color .2s,transform .25s}
+.pl-tile:hover{border-color:var(--coral);transform:translateY(-3px)}
+.pl-tile img{width:100%;aspect-ratio:16/11;object-fit:cover;border-radius:14px}
+.pl-tile b{font-size:13px;line-height:1.25;padding:0 4px 3px;overflow-wrap:anywhere}
+.pp-block+.pp-block{margin-top:18px}
+.pp-block h5{font:700 15px 'Bricolage Grotesque';display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pp-block h5 small{font:500 12.5px 'Figtree';color:var(--mute)}
+</style>
+
+<div id="notif-panel" class="npanel hidden" role="dialog" aria-label="Notifications"></div>
+
+<script>
+/* ---------- Cloche de notifications ---------- */
+(function () {
+  const sb = window.amhSb;
+  const bell = $('notif-btn'), panel = $('notif-panel');
+  const uidNow = () => { const u = me(); return u ? u.id : null; };
+  const PK = u => 'amh-notif-prefs-' + u, RK = u => 'amh-notif-read-' + u, SK = u => 'amh-notif-seen-mods-' + u;
+  const getPrefs = u => Object.assign({ decision: true, newmods: true }, store.get(PK(u), {}));
+  const hash = str => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x * 33) ^ str.charCodeAt(i)) >>> 0; return x.toString(36); };
+  const day = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  let uid = null, mine = [], lastCount = -1;
+
+  async function fetchMine() {
+    if (!sb || !uid) { mine = []; return; }
+    const r = await sb.from('mod_submissions').select('id,title,status,admin_note,created_at,reviewed_at').eq('user_id', uid);
+    if (!r.error) mine = r.data || [];
+  }
+
+  // Mods vus : au premier passage, tout ce qui est déjà dans le catalogue compte comme vu (pas d'avalanche)
+  function seenSet() {
+    let arr = store.get(SK(uid), null);
+    if (!Array.isArray(arr)) {
+      if (!allMods.length) return null;
+      arr = allMods.map(m => hash(modKey(m)));
+      store.set(SK(uid), arr);
+    }
+    return new Set(arr);
+  }
+  // Décisions déjà lues : on reprend ce que la fenêtre « Mes envois » considère comme vu
+  function readMap() {
+    let r = store.get(RK(uid), null);
+    if (!r || typeof r !== 'object') { r = Object.assign({}, store.get('amh-sub-seen-' + uid, {})); store.set(RK(uid), r); }
+    return r;
+  }
+
+  function build() {
+    const out = [], p = getPrefs(uid);
+    if (p.decision) {
+      const read = readMap();
+      mine.filter(m => m.status === 'approved' || m.status === 'rejected')
+        .sort((a, b) => Date.parse(b.reviewed_at || b.created_at) - Date.parse(a.reviewed_at || a.created_at))
+        .slice(0, 6)
+        .forEach(m => out.push({ t: 'decision', id: m.id, st: m.status, title: m.title, note: m.admin_note, when: m.reviewed_at || m.created_at, un: read[m.id] !== m.status, n: 1 }));
+    }
+    if (p.newmods) {
+      const seen = seenSet();
+      if (seen) {
+        const fresh = allMods.filter(m => m.userId !== uid && !seen.has(hash(modKey(m))));
+        if (fresh.length) out.unshift({ t: 'new', n: fresh.length, titles: fresh.slice(0, 3).map(m => m.title), un: true });
+      }
+    }
+    return out;
+  }
+
+  function paint() {
+    uid = uidNow();
+    bell.classList.toggle('hidden', !uid);
+    if (!uid) { lastCount = 0; return; }
+    const n = build().reduce((a, i) => a + (i.un ? i.n : 0), 0);
+    bell.classList.toggle('has-n', n > 0);
+    bell.innerHTML = `<i class="fa-solid fa-bell"></i>${n ? `<span class="sub-n">${n > 99 ? '99+' : n}</span>` : ''}`;
+    bell.title = n ? `Notifications (${n})` : 'Notifications';
+    lastCount = n;
+  }
+
+  function itemHTML(i) {
+    if (i.t === 'new') {
+      return `<button type="button" class="nitem ${i.un ? 'un' : ''}" data-go="new"><span class="nic new"><i class="fa-solid fa-wheat-awn"></i></span>
+        <span class="nbody"><b>${i.n} nouveau${i.n > 1 ? 'x' : ''} mod${i.n > 1 ? 's' : ''} disponible${i.n > 1 ? 's' : ''}</b><small>${esc(i.titles.join(', '))}${i.n > i.titles.length ? '…' : ''}</small></span></button>`;
+    }
+    const ok = i.st === 'approved';
+    return `<button type="button" class="nitem ${i.un ? 'un' : ''}" data-go="mine"><span class="nic ${ok ? 'ok' : 'no'}"><i class="fa-solid ${ok ? 'fa-check' : 'fa-xmark'}"></i></span>
+      <span class="nbody"><b>Ton mod « ${esc(i.title)} » a été ${ok ? 'accepté' : 'refusé'}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}<small>${esc(day(i.when))}</small></span></button>`;
+  }
+
+  function renderPanel() {
+    const items = build(), p = getPrefs(uid);
+    const empty = !p.decision && !p.newmods
+      ? 'Toutes les notifications sont désactivées.'
+      : 'Aucune notification pour le moment.';
+    panel.innerHTML = `<div class="nhead"><h3>Notifications</h3>
+      <button type="button" class="ibtn" data-go="settings" title="Choisir mes notifications" aria-label="Paramètres des notifications"><i class="fa-solid fa-gear"></i></button></div>
+      ${items.length ? items.map(itemHTML).join('') : `<div class="nempty">${empty}</div>`}`;
+    return items;
+  }
+
+  function place() {
+    const r = bell.getBoundingClientRect(), w = Math.min(360, innerWidth - 24);
+    panel.style.top = (r.bottom + 10) + 'px';
+    panel.style.left = Math.max(12, Math.min(r.right - w, innerWidth - w - 12)) + 'px';
+  }
+  function closePanel() { panel.classList.add('hidden'); bell.classList.remove('open'); }
+  function markAllRead() {
+    const items = build();
+    const read = readMap();
+    mine.forEach(m => { if (m.status !== 'pending') read[m.id] = m.status; });
+    store.set(RK(uid), read);
+    if (items.some(i => i.t === 'new')) store.set(SK(uid), allMods.map(m => hash(modKey(m))));
+    paint();
+  }
+  function openPanel() {
+    renderPanel(); place();
+    panel.classList.remove('hidden'); bell.classList.add('open');
+    markAllRead();   // la liste reste affichée avec ses éléments « non lus » en surbrillance
+  }
+
+  bell.addEventListener('click', e => { e.stopPropagation(); panel.classList.contains('hidden') ? openPanel() : closePanel(); });
+  panel.addEventListener('click', e => {
+    e.stopPropagation();
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    closePanel();
+    if (b.dataset.go === 'settings') openAcc('notifs');
+    else if (b.dataset.go === 'mine') { const m = $('sub-menu-mine'); if (m) m.click(); }
+    else if (b.dataset.go === 'new') { setSectionTab('all'); $('catalogue').scrollIntoView({ behavior: 'smooth' }); }
+  });
+  document.addEventListener('click', e => { if (!panel.classList.contains('hidden') && !panel.contains(e.target) && !bell.contains(e.target)) closePanel(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.classList.contains('hidden')) { closePanel(); bell.focus(); } });
+  addEventListener('resize', () => { if (!panel.classList.contains('hidden')) place(); });
+
+  /* ---------- Paramètres : quelles notifications veut-on ? ---------- */
+  function syncPrefs() {
+    const u = uidNow(); if (!u) return;
+    const p = getPrefs(u);
+    document.querySelectorAll('#pane-notifs [data-pref]').forEach(c => { c.checked = !!p[c.dataset.pref]; });
+  }
+  $('pane-notifs').addEventListener('change', e => {
+    const c = e.target.closest('[data-pref]'); if (!c || !uidNow()) return;
+    const p = getPrefs(uid); p[c.dataset.pref] = c.checked; store.set(PK(uid), p);
+    toast(c.checked ? 'Notification activée' : 'Notification désactivée');
+    paint();
+  });
+
+  /* ---------- Mise à jour ---------- */
+  async function refresh() { paint(); if (uid) { await fetchMine(); paint(); } }
+  let modsLen = -1;
+  setInterval(() => {   // changement de compte ou nouveau catalogue chargé
+    const u = uidNow();
+    if (u !== uid || allMods.length !== modsLen) { modsLen = allMods.length; u !== uid ? refresh() : paint(); }
+  }, 2000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+  window.amhNotifTab = syncPrefs;
+  refresh();
+})();
+
+/* ---------- Playlists des membres (profil) ---------- */
+(function () {
+  const sb = window.amhSb;
+  const MAXPL = 20, MAXIT = 100;
+  const pane = $('pane-playlists'), listEl = $('mp-list');
+  let mpl = [], online = false, loadedFor = null, busy = false;
+  const LKEY = u => 'amh-mpl-' + u;
+  const norm = r => ({ id: r.id, name: r.name, items: Array.isArray(r.items) ? r.items : [], is_public: !!r.is_public });
+  const uid = () => { const u = me(); return u ? u.id : null; };
+
+  async function load() {
+    const u = uid(); if (!u) { mpl = []; loadedFor = null; return; }
+    online = false;
+    if (sb) {
+      const r = await sb.from('member_playlists').select('id,name,items,is_public').eq('user_id', u).order('created_at');
+      if (!r.error) { online = true; mpl = (r.data || []).map(norm); loadedFor = u; return; }
+      console.warn('Playlists des membres indisponibles (lance le fichier SQL) :', r.error.message);
+    }
+    mpl = store.get(LKEY(u), []); loadedFor = u;
+  }
+  const saveLocal = () => { if (!online && uid()) store.set(LKEY(uid()), mpl); };
+
+  async function create(name, pub) {
+    if (mpl.length >= MAXPL) return toast('Maximum ' + MAXPL + ' playlists');
+    if (online) {
+      const r = await sb.from('member_playlists').insert({ name, is_public: pub, items: [] }).select('id,name,items,is_public').single();
+      if (r.error) return toast('Création impossible : ' + r.error.message);
+      mpl.push(norm(r.data));
+    } else {
+      mpl.push({ id: 'l' + rid(), name, items: [], is_public: pub }); saveLocal();
+    }
+    toast('Playlist « ' + name + ' » créée');
+  }
+  async function patch(id, fields) {
+    const pl = mpl.find(x => x.id === id); if (!pl) return false;
+    if (online) {
+      const r = await sb.from('member_playlists').update(Object.assign({ updated_at: new Date().toISOString() }, fields)).eq('id', id).select('id');
+      if (r.error || !r.data.length) { toast('Action impossible : ' + (r.error ? r.error.message : 'droits insuffisants')); return false; }
+    }
+    Object.assign(pl, fields); saveLocal(); return true;
+  }
+  async function remove(id) {
+    if (online) {
+      const r = await sb.from('member_playlists').delete().eq('id', id).select('id');
+      if (r.error || !r.data.length) return toast('Suppression impossible : ' + (r.error ? r.error.message : 'droits insuffisants'));
+    }
+    mpl = mpl.filter(x => x.id !== id); saveLocal();
+    toast('Playlist supprimée');
+  }
+
+  const visTag = pl => pl.is_public
+    ? '<span class="mp-tag pub"><i class="fa-solid fa-globe"></i> Publique</span>'
+    : '<span class="mp-tag priv"><i class="fa-solid fa-lock"></i> Privée</span>';
+
+  function itemRow(pl, k) {
+    const m = modByKey(k);
+    return m
+      ? `<div class="fitem"><img referrerpolicy="no-referrer" src="${miniMod(m)}" data-o="${esc(m.image || '')}" data-u="${esc(m.sourceUrl || '')}" onerror="imgErr(this)" alt="" data-mp="open" data-k="${esc(k)}"><div><b data-mp="open" data-k="${esc(k)}">${esc(m.title)}</b><small>${esc(m.version || 'FS25')} · ${esc(m.category || '')}</small></div><button type="button" data-mp="rm" data-pid="${esc(pl.id)}" data-k="${esc(k)}" aria-label="Retirer de la playlist"><i class="fa-solid fa-xmark"></i></button></div>`
+      : `<div class="fitem"><div><b style="cursor:default">Mod introuvable</b><small>Il n’est plus dans la liste actuelle</small></div><button type="button" data-mp="rm" data-pid="${esc(pl.id)}" data-k="${esc(k)}" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button></div>`;
+  }
+
+  function render() {
+    $('mp-offline').classList.toggle('hidden', online);
+    const act = document.activeElement;
+    const keep = act && act.classList && act.classList.contains('mp-q') ? { pid: act.dataset.pid, v: act.value } : null;
+    listEl.innerHTML = mpl.length ? mpl.map(pl => `<div class="panel-card" data-pl="${esc(pl.id)}">
+        <div class="mp-head"><h4>${esc(pl.name)} <small style="font:500 12.5px 'Figtree';color:var(--mute)">· ${pl.items.length} mod${pl.items.length > 1 ? 's' : ''}</small></h4>${visTag(pl)}</div>
+        <div class="row2" style="margin-top:12px">
+          <button type="button" class="btn soft s" data-mp="vis" data-pid="${esc(pl.id)}"><i class="fa-solid ${pl.is_public ? 'fa-lock' : 'fa-globe'}"></i> Rendre ${pl.is_public ? 'privée' : 'publique'}</button>
+          <button type="button" class="btn soft s" data-mp="rename" data-pid="${esc(pl.id)}"><i class="fa-solid fa-pen"></i> Renommer</button>
+          <button type="button" class="btn danger s" data-mp="del" data-pid="${esc(pl.id)}"><i class="fa-regular fa-trash-can"></i> Supprimer</button>
+        </div>
+        <div class="favlist">${pl.items.length ? pl.items.map(k => itemRow(pl, k)).join('') : '<div class="empty">Playlist vide. Cherche un mod ci-dessous pour l’ajouter.</div>'}</div>
+        <input class="mp-q" data-pid="${esc(pl.id)}" type="search" maxlength="60" placeholder="Chercher un mod à ajouter..." aria-label="Chercher un mod à ajouter" autocomplete="off">
+        <div class="mp-res" data-res="${esc(pl.id)}"></div>
+      </div>`).join('')
+      : '<div class="empty">Tu n’as encore aucune playlist.</div>';
+    if (keep) {
+      const q = listEl.querySelector(`.mp-q[data-pid="${CSS.escape(keep.pid)}"]`);
+      if (q) { q.value = keep.v; q.focus(); showResults(q); }
+    }
+  }
+
+  function showResults(q) {
+    const pl = mpl.find(x => x.id === q.dataset.pid), box = listEl.querySelector(`[data-res="${CSS.escape(q.dataset.pid)}"]`);
+    if (!pl || !box) return;
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    if (q.value.trim().length < 2) { box.innerHTML = ''; return; }
+    const have = new Set(pl.items);
+    const res = allMods.filter(m => !have.has(modKey(m)) && words.every(w => `${m.title} ${m.author || ''} ${m.category || ''}`.toLowerCase().includes(w))).slice(0, 6);
+    box.innerHTML = res.length
+      ? res.map(m => `<button type="button" data-mp="add" data-pid="${esc(pl.id)}" data-k="${esc(modKey(m))}"><i class="fa-solid fa-plus"></i><span>${esc(m.title)}</span></button>`).join('')
+      : '<p class="mp-empty">Aucun mod trouvé.</p>';
+  }
+
+  pane.addEventListener('input', e => { if (e.target.classList.contains('mp-q')) showResults(e.target); });
+  pane.addEventListener('keydown', e => { if (e.target.classList.contains('mp-q')) e.stopPropagation(); });
+  pane.addEventListener('click', async e => {
+    const b = e.target.closest('[data-mp]'); if (!b || busy) return;
+    const act = b.dataset.mp, pid = b.dataset.pid, k = b.dataset.k, pl = mpl.find(x => x.id === pid);
+    if (act === 'open') { const m = modByKey(k); if (m) openModal(0, m); return; }
+    busy = true;
+    try {
+      if (act === 'create') {
+        const name = $('mp-name').value.trim().slice(0, 40);
+        if (!name) return toast('Donne un nom à ta playlist');
+        await create(name, $('mp-vis').value === 'public');
+        $('mp-name').value = '';
+      } else if (act === 'vis' && pl) {
+        if (await patch(pid, { is_public: !pl.is_public })) toast(pl.is_public ? 'Playlist publique : visible sur ton profil' : 'Playlist privée');
+      } else if (act === 'rename' && pl) {
+        const n = (prompt('Nouveau nom de la playlist :', pl.name) || '').trim().slice(0, 40);
+        if (n && n !== pl.name) await patch(pid, { name: n });
+      } else if (act === 'del' && pl) {
+        if (confirm('Supprimer la playlist « ' + pl.name + ' » ?')) await remove(pid);
+      } else if (act === 'add' && pl) {
+        if (pl.items.length >= MAXIT) toast('Maximum ' + MAXIT + ' mods par playlist');
+        else if (!pl.items.includes(k)) await patch(pid, { items: pl.items.concat(k) });
+      } else if (act === 'rm' && pl) {
+        await patch(pid, { items: pl.items.filter(x => x !== k) });
+      }
+    } finally { busy = false; render(); }
+  });
+
+  async function show() {
+    if (loadedFor !== uid()) { mpl = []; render(); }
+    await load(); render();
+  }
+
+  // Branchement sur le changement d'onglet du compte
+  const origTab = window.accTab;
+  window.accTab = function (t) {
+    origTab(t);
+    if (t === 'playlists') show();
+    if (t === 'notifs' && window.amhNotifTab) window.amhNotifTab();
+  };
+
+  /* ---------- Playlists publiques sur le profil d'un autre membre ---------- */
+  let ask = 0;
+  document.addEventListener('amh-profile', async e => {
+    const card = $('prof-pls-card'), box = $('prof-pls'), who = e.detail, ticket = ++ask;
+    card.classList.add('hidden'); box.innerHTML = '';
+    if (!who || !sb) return;
+    const r = await sb.from('member_playlists').select('id,name,items').eq('user_id', who).eq('is_public', true).order('created_at');
+    if (ticket !== ask || r.error || !r.data) return;
+    const blocks = r.data.map(norm).map(pl => ({ pl, mods: pl.items.map(modByKey).filter(Boolean) })).filter(x => x.mods.length);
+    if (!blocks.length) return;
+    box.innerHTML = blocks.map((x, bi) => `<div class="pp-block"><h5>${esc(x.pl.name)} <small>${x.mods.length} mod${x.mods.length > 1 ? 's' : ''}</small></h5>
+      <div class="pl-tiles">${x.mods.map((m, mi) => `<button type="button" class="pl-tile" data-b="${bi}" data-m="${mi}">${plImg(m)}<b>${esc(m.title)}</b></button>`).join('')}</div></div>`).join('');
+    box._blocks = blocks;
+    card.classList.remove('hidden');
+  });
+  $('prof-pls').addEventListener('click', e => {
+    const t = e.target.closest('.pl-tile'); if (!t) return;
+    const m = $('prof-pls')._blocks[+t.dataset.b].mods[+t.dataset.m];
+    $('prof-close').click(); openModal(-1, m);
+  });
+})();
+</script>
+
 </body>
 </html>
