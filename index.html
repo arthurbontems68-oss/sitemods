@@ -1539,6 +1539,8 @@ async function loadMods(manual = false) {
     const [data] = await Promise.all([fetchModsJson(), loadOnlinePlaylists()]);
     const prev = allMods.length;
     allMods = Array.isArray(data) ? data : [];
+    /* La source se déduit du lien du mod : un mod fs25.net ne peut plus être étiqueté KingMods */
+    allMods.forEach(m => { const u = String(m.sourceUrl || ''); if (/^https?:\/\/(www\.)?fs25\.net\//i.test(u)) m.source = 'FS25.net'; else if (/kingmods\.net\//i.test(u)) m.source = 'KingMods'; else if (/farming-simulator\.com\//i.test(u)) m.source = 'ModHub'; });
     allMods.forEach(m => { if (m.source === 'KingMods' && /^communauté kingmods$/i.test(m.author || '')) m.author = 'NetMods'; });
     allMods.forEach((m, i) => m._i = i);
 
