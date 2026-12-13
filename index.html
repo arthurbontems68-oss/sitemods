@@ -616,6 +616,12 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
         <span class="admin-badge"><i class="fa-solid fa-user-shield"></i> Mode Admin actif</span>
         <button type="button" class="btn g s" onclick="exitAdminMode()">Quitter le mode Admin</button>
       </div>
+      <div class="admin-row" id="bg-admin" style="align-items:center">
+        <span class="admin-lbl">Image de fond du site (pour tout le monde)</span>
+        <label class="btn c s" style="cursor:pointer"><i class="fa-solid fa-image"></i> Importer une image<input type="file" id="bg-file" accept="image/*" hidden></label>
+        <span id="bg-presets" class="bg-presets" role="group" aria-label="Fonds proposés"></span>
+        <button type="button" class="btn danger s" id="bg-clear"><i class="fa-regular fa-trash-can"></i> Retirer le fond</button>
+      </div>
       <div class="admin-row">
         <input id="new-playlist-name" type="text" maxlength="40" placeholder="Nouvelle playlist (ex: Top Tracteurs FS25)...">
         <input id="new-playlist-group" type="text" maxlength="30" list="pl-groups-list" placeholder="Catégorie (ex: Tracteurs, Maps...)">
@@ -3778,6 +3784,87 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     if (f && window.amhOpenProfile) window.amhOpenProfile(f.mod);
   });
   document.addEventListener('click', e => { if (!wrap.contains(e.target)) hide(); });
+})();
+</script>
+<!-- ===================== IMAGE DE FOND DU SITE (choisie par l'admin, pour tout le monde) ===================== -->
+<style>
+#site-bg{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none;display:none}
+#site-bg.on{display:block}
+#site-bg::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.5}
+.bg-presets{display:flex;gap:8px;align-items:center}
+.bg-presets button{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--line);transition:transform .25s}
+.bg-presets button:hover{transform:scale(1.12)}
+.bg-presets button.on{box-shadow:0 0 0 3px var(--ink)}
+</style>
+<script>
+(function () {
+  const sb = window.amhSb, KEY = 'background', CK = 'amh-site-bg', BUCKET = 'mod-images';
+  const PRESETS = {
+    champs: ['Champs', 'linear-gradient(180deg,#ffd9a8 0%,#ffa161 45%,#8ec5a3 100%)'],
+    ciel: ['Ciel', 'linear-gradient(180deg,#bfe9ff,#e0feff 60%,#ffffff)'],
+    prairie: ['Prairie', 'linear-gradient(160deg,#a8e063,#56ab2f)'],
+    nuit: ['Nuit', 'linear-gradient(180deg,#0f2027,#203a43 55%,#2c5364)']
+  };
+  const layer = document.createElement('div'); layer.id = 'site-bg'; document.body.prepend(layer);
+  let current = '';
+
+  function apply(v) {
+    current = v || '';
+    let bg = '';
+    if (current.startsWith('preset:') && PRESETS[current.slice(7)]) bg = PRESETS[current.slice(7)][1];
+    else if (/^https:\/\/[^\s"'()\\]+$/.test(current)) bg = `url("${current}")`;
+    layer.style.backgroundImage = bg;
+    layer.classList.toggle('on', !!bg);
+    document.querySelectorAll('#bg-presets button').forEach(b => b.classList.toggle('on', current === 'preset:' + b.dataset.p));
+  }
+  document.getElementById('bg-presets').innerHTML = Object.keys(PRESETS).map(k =>
+    `<button type="button" data-p="${k}" style="background:${PRESETS[k][1]}" title="${PRESETS[k][0]}" aria-label="Fond ${PRESETS[k][0]}"></button>`).join('');
+
+  // affichage immédiat avec la dernière valeur connue, puis mise à jour depuis la base
+  apply(store.get(CK, ''));
+  async function load() {
+    if (!sb) return;
+    try {
+      const r = await sb.from('site_settings').select('value').eq('key', KEY).maybeSingle();
+      if (r.error) return console.warn('Fond du site indisponible :', r.error.message);
+      const v = (r.data && r.data.value) || '';
+      store.set(CK, v); if (v !== current) apply(v);
+    } catch (e) {}
+  }
+
+  async function save(v, oldV) {
+    if (!isAdmin) return toast('Active le mode Admin');
+    if (!sb) return toast('Connexion en ligne indisponible');
+    const r = await sb.from('site_settings').upsert({ key: KEY, value: v, updated_at: new Date().toISOString() });
+    if (r.error) return toast('Impossible d’enregistrer : ' + r.error.message);
+    store.set(CK, v); apply(v);
+    toast(v ? 'Image de fond mise à jour pour tout le monde' : 'Image de fond retirée');
+    const old = (oldV || '').split('/' + BUCKET + '/')[1];   // on range l'ancienne image importée (si possible)
+    if (old && oldV !== v) sb.storage.from(BUCKET).remove([old]).catch(() => {});
+  }
+
+  document.getElementById('bg-presets').addEventListener('click', e => {
+    const b = e.target.closest('button[data-p]'); if (b) save('preset:' + b.dataset.p, current);
+  });
+  document.getElementById('bg-clear').addEventListener('click', () => save('', current));
+  document.getElementById('bg-file').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (!isAdmin || !sb || !me()) return toast(isAdmin ? 'Connexion en ligne indisponible' : 'Active le mode Admin');
+    if (!f.type.startsWith('image/')) return toast('Choisis un fichier image');
+    if (f.size > 15e6) return toast('Image trop lourde (15 Mo maximum)');
+    try {
+      toast('Envoi de l’image…');
+      const blob = await (await fetch(await fileToData(f, 1920, 1080, .82))).blob();
+      const path = `${me().id}/site-bg-${rid()}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+      if (up.error) throw up.error;
+      await save(sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, current);
+    } catch (err) { console.warn(err); toast('Envoi impossible : ' + ((err && err.message) || 'image illisible')); }
+  });
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  load();
 })();
 </script>
 </body>
