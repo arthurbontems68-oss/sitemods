@@ -1054,17 +1054,38 @@ window.addEventListener('load', () => {
 });
 
 /* Utilitaires */
+const FR_MONTHS = { janv: 0, janvier: 0, fevr: 1, fev: 1, fevrier: 1, mars: 2, avr: 3, avril: 3, mai: 4, juin: 5, juil: 6, juillet: 6, aout: 7, sept: 8, septembre: 8, oct: 9, octobre: 9, nov: 10, novembre: 10, dec: 11, decembre: 11 };
 function parseDate(s) {
-  if (!s) return 0;
-  const m = String(s).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
+  if (s === null || s === undefined || s === '') return 0;
+  if (typeof s === 'number') return s > 1e12 ? s : s > 1e9 ? s * 1000 : 0;
+  s = String(s).trim();
+  if (/^\d{13}$/.test(s)) return +s;
+  if (/^\d{10}$/.test(s)) return +s * 1000;
+  const low = s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (/^aujourd/.test(low) || /^today/.test(low)) return today.getTime();
+  if (/^hier/.test(low) || /^yesterday/.test(low)) return today.getTime() - 864e5;
+  let r = low.match(/(?:il y a|^)\s*(\d+)\s*(min|minute|minutes|h|heure|heures|jour|jours|j|semaine|semaines|mois|an|ans)\b/);
+  if (r && /^il y a/.test(low)) {
+    const n = +r[1], u = r[2], ms = /^min/.test(u) ? 6e4 : /^h/.test(u) ? 36e5 : /^(jour|j)/.test(u) ? 864e5 : /^semaine/.test(u) ? 6048e5 : u === 'mois' ? 2592e6 : 31536e6;
+    return Date.now() - n * ms;
+  }
+  const hm = low.match(/(\d{1,2})[h:](\d{2})/), t = hm ? (+hm[1] * 36e5 + +hm[2] * 6e4) : 0;
+  let m = low.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
   if (m) {
     const yr = +m[3] < 100 ? 2000 + +m[3] : +m[3];
     const d = new Date(yr, +m[2] - 1, +m[1]);
-    return isNaN(d) ? 0 : d.getTime();
+    return isNaN(d) ? 0 : d.getTime() + t;
   }
+  m = low.match(/(\d{1,2})(?:er)?\s+([a-z]+)\.?,?\s+(\d{4})/);   // « 12 decembre 2026 », « 12 dec. 2026 »
+  if (m && FR_MONTHS[m[2]] !== undefined) return new Date(+m[3], FR_MONTHS[m[2]], +m[1]).getTime() + t;
   const d = new Date(s);
   return isNaN(d) ? 0 : d.getTime();
 }
+/* Numéro du mod dans son lien (ModHub : mod_id=123) : plus grand = plus récent, sert à départager deux mods du même jour */
+const modSeq = m => { const r = String(m.sourceUrl || '').match(/mod_id=(\d+)/); return r ? +r[1] : 0; };
+/* Tri « plus récent d'abord » : heure exacte si connue, sinon le jour, puis numéro du mod */
+const newerFirst = (a, b) => modTime(b) - modTime(a) || ((modSeq(a) && modSeq(b)) ? modSeq(b) - modSeq(a) : 0) || a._i - b._i;
 function formatPubDate(s) {
   if (!s) return 'Date non précisée';
   const m = String(s).match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);
@@ -1613,7 +1634,7 @@ async function loadMods(manual = false) {
 }
 
 function heroShow() {
-  const m = [...allMods].sort((a, b) => parseDate(b.date) - parseDate(a.date) || a._i - b._i)[0];
+  const m = [...allMods].sort(newerFirst)[0];
   if (!m) return;
   const i = $('hero-img');
   setImg(i, m.image, m);
@@ -1703,13 +1724,13 @@ function filterMods() {
 
   if (currentCategory === '@latest') {
     // Catégorie spéciale : les 10 mods les plus récents (après filtres source / version / recherche)
-    filtered.sort((a, b) => modTime(b) - modTime(a) || a._i - b._i);
+    filtered.sort(newerFirst);
     filtered = filtered.slice(0, 10);
   } else if (currentSection === 'ranking' && plOrder) {
     filtered.sort((a, b) => plOrder.indexOf(modKey(a)) - plOrder.indexOf(modKey(b)));
   } else {
     const cmp = {
-      recent: (a, b) => modTime(b) - modTime(a) || a._i - b._i,
+      recent: newerFirst,
       az: (a, b) => (a.title || '').localeCompare(b.title || ''),
       author: (a, b) => (a.author || '').localeCompare(b.author || '')
     }[sort];
@@ -2772,6 +2793,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 .card .cfoot>span,#modal-author{cursor:pointer;transition:color .2s}
 .card .cfoot>span:hover,#modal-author:hover{color:var(--deep);text-decoration:underline}
 .profbox{max-width:820px;padding:12px}
+#a-stats{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 .profbox .astats{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 .prof-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
 .prof-mod{text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:22px;padding:8px;display:grid;gap:6px;align-content:start;transition:border-color .2s,transform .25s}
@@ -3576,7 +3598,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   /* ---------- Mise à jour ---------- */
   async function refresh() {
     paint();
-    if (uid) { await fetchMine(); await fetchFollows(); await fetchFollowers(); paint(); paintFollowBtn(); renderFl(); }
+    if (uid) { await fetchMine(); await fetchFollows(); await fetchFollowers(); loadMyFol(true); paint(); paintFollowBtn(); renderFl(); }
     else { follows = new Set(); fpls = []; nfols = []; paintFollowBtn(); }
   }
   let modsLen = -1;
@@ -3586,6 +3608,26 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   }, 2000);
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+  /* Mon nombre d'abonnés, dans les statistiques de mon profil */
+  let myFol = null, myFolAt = 0;
+  function paintMyFol() {
+    const box = $('a-stats'); if (!box) return;
+    const old = $('a-fol'); if (old) old.remove();
+    if (myFol === null || !uidNow()) return;
+    box.insertAdjacentHTML('beforeend', `<div id="a-fol"><b>${myFol}</b><span>abonné${myFol > 1 ? 's' : ''}</span></div>`);
+  }
+  async function loadMyFol(force) {
+    const u = uidNow();
+    if (!sb || !u || (!force && Date.now() - myFolAt < 20000)) return;
+    myFolAt = Date.now();
+    const r = await sb.rpc('amh_follower_count', { uid: u });
+    if (r.error) return console.warn('Compteur d’abonnés indisponible :', r.error.message);
+    myFol = +r.data || 0; paintMyFol();
+  }
+  const oRenderAcc = window.renderAcc;
+  window.renderAcc = function () { oRenderAcc.apply(this, arguments); paintMyFol(); loadMyFol(); };
+  document.addEventListener('amh-follow-changed', () => loadMyFol(true));
 
   window.amhNotifTab = syncPrefs;
   refresh();
