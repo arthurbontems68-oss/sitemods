@@ -2819,6 +2819,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
       <div><b>${esc(since.value)}</b><span>${esc(since.label)}</span></div>`;
   }
 
+  window.amhOpenProfile = openProfile;
   async function openProfile(mod) {
     if (!mod) return;
     const ticket = ++ask, member = mod.source === 'Membre' && !!mod.userId;
@@ -3615,5 +3616,70 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
 })();
 </script>
 
+<!-- ===================== RECHERCHE DE PROFILS DANS LA BARRE DE RECHERCHE ===================== -->
+<style>
+.sprof{position:absolute;left:0;right:0;top:52px;z-index:80;background:var(--surface);border:1.5px solid var(--line);border-radius:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35);padding:6px;animation:menuIn .3s cubic-bezier(.2,1.4,.4,1);transform-origin:top left}
+.sprof h6{font:700 12px 'Figtree';color:var(--mute);text-transform:uppercase;letter-spacing:.06em;padding:6px 12px 4px}
+.sprof button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:8px 12px;border-radius:16px;font-weight:600;font-size:14px;transition:background .2s}
+.sprof button:hover,.sprof button:focus-visible{background:var(--cyan);color:#163036;outline:0}
+[data-theme=dark] .sprof button:hover,[data-theme=dark] .sprof button:focus-visible{background:#1d3b42;color:var(--cyan)}
+.sprof .sp-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;font:800 13px 'Figtree';color:#fff;overflow:hidden}
+.sprof .sp-t{min-width:0;flex:1}
+.sprof .sp-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sprof .sp-t small{color:var(--mute);font-weight:500;font-size:12px}
+</style>
+<script>
+(function () {
+  const inp = $('search-input'), wrap = inp.parentElement, sb = window.amhSb;
+  const box = document.createElement('div'); box.className = 'sprof hidden'; box.setAttribute('role', 'listbox'); wrap.appendChild(box);
+  const GENERIC = /^(Communauté KingMods|NetMods|FS25\.net|GIANTS \/ ModHub|Moddeur|Membre)$/i;
+  let ticket = 0, timer = null, found = [];
+
+  function fromMods(words) {
+    const map = new Map();
+    allMods.forEach(m => {
+      const name = m.author || ''; if (!name || GENERIC.test(name)) return;
+      const member = m.source === 'Membre' && m.userId, key = member ? 'u:' + m.userId : 's:' + m.source + '|' + name;
+      const e = map.get(key) || { name, mod: m, n: 0, member: !!member };
+      e.n++; map.set(key, e);
+    });
+    return [...map.values()].filter(e => words.every(w => e.name.toLowerCase().includes(w)));
+  }
+  async function search(q) {
+    const t = ++ticket, words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    let res = fromMods(words);
+    if (sb) {   // membres sans mod publié (si la base l'autorise)
+      try {
+        const r = await sb.from('profiles').select('id,name').ilike('name', '%' + q.replace(/[%_,()]/g, ' ').trim() + '%').limit(6);
+        if (!r.error && r.data) r.data.forEach(p => {
+          if (p.name && !res.some(e => e.member && e.mod.userId === p.id)) res.push({ name: p.name, n: 0, member: true, mod: { source: 'Membre', userId: p.id, author: p.name } });
+        });
+      } catch (e) {}
+    }
+    if (t !== ticket) return;
+    found = res.sort((a, b) => b.n - a.n).slice(0, 5);
+    if (!found.length) return hide();
+    box.innerHTML = '<h6>Profils</h6>' + found.map((e, i) => `<button type="button" role="option" data-i="${i}">
+      <span class="sp-av" style="background:${AVC[(e.name.length) % AVC.length]}">${esc(initial(e.name))}</span>
+      <span class="sp-t"><b>${esc(e.name)}</b><small>${e.member ? 'Membre' : 'Auteur'}${e.n ? ' · ' + e.n + ' mod' + (e.n > 1 ? 's' : '') : ''}</small></span></button>`).join('');
+    box.classList.remove('hidden');
+  }
+  function hide() { box.classList.add('hidden'); }
+
+  inp.addEventListener('input', () => {
+    clearTimeout(timer); const q = inp.value.trim();
+    if (q.length < 2) { ticket++; return hide(); }
+    timer = setTimeout(() => search(q), 250);
+  });
+  inp.addEventListener('focus', () => { if (found.length && inp.value.trim().length >= 2) box.classList.remove('hidden'); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    const f = found[+b.dataset.i]; hide();
+    if (f && window.amhOpenProfile) window.amhOpenProfile(f.mod);
+  });
+  document.addEventListener('click', e => { if (!wrap.contains(e.target)) hide(); });
+})();
+</script>
 </body>
 </html>
