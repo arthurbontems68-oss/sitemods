@@ -862,6 +862,12 @@ function showPub() {
         <p class="hint">Choisis ce qui s’affiche dans la cloche en haut de la page.</p>
         <div class="nrow"><div><b>Mod accepté ou refusé</b><small>Quand un mod que tu as envoyé a été vérifié.</small></div><label class="nsw"><input type="checkbox" data-pref="decision" aria-label="Mod accepté ou refusé"><span></span></label></div>
         <div class="nrow"><div><b>Nouveaux mods disponibles</b><small>Quand de nouveaux mods arrivent dans le catalogue.</small></div><label class="nsw"><input type="checkbox" data-pref="newmods" aria-label="Nouveaux mods disponibles"><span></span></label></div>
+        <div class="nrow"><div><b>Mes abonnements</b><small>Quand une personne que tu suis publie un mod ou une playlist.</small></div><label class="nsw"><input type="checkbox" data-pref="follow" aria-label="Notifications de mes abonnements"><span></span></label></div>
+      </div>
+      <div class="panel-card">
+        <h4>Personnes que je suis</h4>
+        <p class="hint">Pour t’abonner, ouvre un profil (clic sur un nom d’auteur ou recherche) puis clique sur « S’abonner ».</p>
+        <div class="favlist" id="fl-list"></div>
       </div>
     </div>
 
@@ -2775,6 +2781,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
       <div class="ahead-info">
         <div class="ahead-top"><h2 id="prof-name"></h2><span class="role-tag" id="prof-role"></span></div>
         <p id="prof-bio"></p>
+        <button type="button" class="btn y s pfollow hidden" id="prof-follow"></button>
       </div>
     </div>
     <div class="astats" id="prof-stats"></div>
@@ -3302,6 +3309,8 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
 .pl-tile:hover{border-color:var(--coral);transform:translateY(-3px)}
 .pl-tile img{width:100%;aspect-ratio:16/11;object-fit:cover;border-radius:14px}
 .pl-tile b{font-size:13px;line-height:1.25;padding:0 4px 3px;overflow-wrap:anywhere}
+.pfollow{margin-top:10px}
+.fitem b[data-fl-open]{cursor:pointer}
 .pp-block+.pp-block{margin-top:18px}
 .pp-block h5{font:700 15px 'Bricolage Grotesque';display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .pp-block h5 small{font:500 12.5px 'Figtree';color:var(--mute)}
@@ -3316,11 +3325,77 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   const bell = $('notif-btn'), panel = $('notif-panel');
   const uidNow = () => { const u = me(); return u ? u.id : null; };
   const PK = u => 'amh-notif-prefs-' + u, RK = u => 'amh-notif-read-' + u, SK = u => 'amh-notif-seen-mods-' + u;
-  const getPrefs = u => Object.assign({ decision: true, newmods: true }, store.get(PK(u), {}));
+  const getPrefs = u => Object.assign({ decision: true, newmods: true, follow: true }, store.get(PK(u), {}));
   const hash = str => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x * 33) ^ str.charCodeAt(i)) >>> 0; return x.toString(36); };
   const day = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   let uid = null, mine = [], lastCount = -1;
+
+  /* ---------- Abonnements aux profils ---------- */
+  let follows = new Set(), fOnline = false, fpls = [], fnames = {}, profUid = null;
+  const FK = u => 'amh-follows-' + u, NK = u => 'amh-follow-names-' + u, PSK = u => 'amh-notif-seen-pls-' + u;
+  const authorName = id => (allMods.find(m => m.userId === id) || {}).author || fnames[id] || 'Un membre';
+
+  async function fetchFollows() {
+    follows = new Set(); fpls = []; fOnline = false;
+    if (!uid) return;
+    fnames = store.get(NK(uid), {});
+    if (sb) {
+      const r = await sb.from('follows').select('followed_id').eq('follower_id', uid);
+      if (!r.error) { fOnline = true; follows = new Set((r.data || []).map(x => x.followed_id)); }
+    }
+    if (!fOnline) follows = new Set(store.get(FK(uid), []));
+    if (fOnline && follows.size) {
+      const r = await sb.from('member_playlists').select('id,name,user_id').in('user_id', [...follows]).eq('is_public', true);
+      if (!r.error) {
+        fpls = r.data || [];
+        if (!Array.isArray(store.get(PSK(uid), null))) store.set(PSK(uid), fpls.map(x => x.id));   // premier passage : pas d'avalanche
+      }
+    }
+  }
+  async function toggleFollow(id, name) {
+    const was = follows.has(id);
+    if (fOnline) {
+      const r = was ? await sb.from('follows').delete().eq('follower_id', uid).eq('followed_id', id)
+                    : await sb.from('follows').insert({ followed_id: id });
+      if (r.error) { toast('Action impossible : ' + r.error.message); return; }
+    }
+    if (was) { follows.delete(id); fpls = fpls.filter(x => x.user_id !== id); }
+    else {
+      follows.add(id);
+      if (name) { fnames[id] = name; store.set(NK(uid), fnames); }
+      if (fOnline) {   // ses playlists actuelles ne comptent pas comme nouvelles
+        const r = await sb.from('member_playlists').select('id,name,user_id').eq('user_id', id).eq('is_public', true);
+        if (!r.error) { const set = new Set(store.get(PSK(uid), [])); (r.data || []).forEach(x => set.add(x.id)); store.set(PSK(uid), [...set]); fpls = fpls.concat(r.data || []); }
+      }
+    }
+    if (!fOnline) store.set(FK(uid), [...follows]);
+    toast(was ? 'Abonnement retiré' : 'Abonné ! Tu seras notifié de ses nouveautés');
+    paint(); paintFollowBtn(); renderFl();
+  }
+  function paintFollowBtn() {
+    const fb = $('prof-follow'); if (!fb) return;
+    const show = !!profUid && profUid !== uidNow(), on = show && follows.has(profUid);
+    fb.className = 'btn s pfollow ' + (on ? 'soft' : 'y') + (show ? '' : ' hidden');
+    fb.innerHTML = on ? '<i class="fa-solid fa-user-check"></i> Abonné' : '<i class="fa-solid fa-user-plus"></i> S’abonner';
+  }
+  function renderFl() {
+    const el = $('fl-list'); if (!el) return;
+    el.innerHTML = follows.size
+      ? [...follows].map(id => `<div class="fitem"><div><b data-fl-open="${esc(id)}">${esc(authorName(id))}</b><small>Abonné</small></div><button type="button" data-fl-un="${esc(id)}" aria-label="Se désabonner" title="Se désabonner"><i class="fa-solid fa-user-minus"></i></button></div>`).join('')
+      : '<div class="empty">Tu ne suis personne pour l’instant.</div>';
+  }
+  document.addEventListener('amh-profile', e => { profUid = e.detail || null; paintFollowBtn(); });
+  $('prof-follow').addEventListener('click', async () => {
+    if (!uidNow()) { $('prof-close').click(); toast('Connecte-toi pour t’abonner'); return openAuth('login'); }
+    const b = $('prof-follow'); b.disabled = true;
+    try { await toggleFollow(profUid, $('prof-name').textContent); } finally { b.disabled = false; }
+  });
+  $('fl-list').addEventListener('click', e => {
+    const un = e.target.closest('[data-fl-un]'), op = e.target.closest('[data-fl-open]');
+    if (un) toggleFollow(un.dataset.flUn);
+    else if (op && window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: op.dataset.flOpen, author: authorName(op.dataset.flOpen) });
+  });
 
   async function fetchMine() {
     if (!sb || !uid) { mine = []; return; }
@@ -3354,12 +3429,18 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
         .slice(0, 6)
         .forEach(m => out.push({ t: 'decision', id: m.id, st: m.status, title: m.title, note: m.admin_note, when: m.reviewed_at || m.created_at, un: read[m.id] !== m.status, n: 1 }));
     }
-    if (p.newmods) {
-      const seen = seenSet();
-      if (seen) {
-        const fresh = allMods.filter(m => m.userId !== uid && !seen.has(hash(modKey(m))));
-        if (fresh.length) out.unshift({ t: 'new', n: fresh.length, titles: fresh.slice(0, 3).map(m => m.title), un: true });
-      }
+    const seen = (p.newmods || p.follow) ? seenSet() : null;
+    if (seen) {
+      const fresh = allMods.filter(m => m.userId !== uid && !seen.has(hash(modKey(m))));
+      const fm = p.follow ? fresh.filter(m => m.userId && follows.has(m.userId)) : [];
+      const gen = p.newmods ? fresh.filter(m => !fm.includes(m)) : [];
+      if (gen.length) out.unshift({ t: 'new', n: gen.length, titles: gen.slice(0, 3).map(m => m.title), un: true });
+      const by = {}; fm.forEach(m => (by[m.userId] = by[m.userId] || []).push(m));
+      Object.keys(by).forEach(id => out.unshift({ t: 'fmod', uid: id, name: by[id][0].author || authorName(id), n: by[id].length, titles: by[id].slice(0, 3).map(m => m.title), un: true }));
+    }
+    if (p.follow) {
+      const ps = new Set(store.get(PSK(uid), []));
+      fpls.filter(x => !ps.has(x.id)).forEach(x => out.unshift({ t: 'fpl', uid: x.user_id, name: authorName(x.user_id), title: x.name, n: 1, un: true }));
     }
     return out;
   }
@@ -3379,6 +3460,11 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     if (i.t === 'new') {
       return `<button type="button" class="nitem ${i.un ? 'un' : ''}" data-go="new"><span class="nic new"><i class="fa-solid fa-wheat-awn"></i></span>
         <span class="nbody"><b>${i.n} nouveau${i.n > 1 ? 'x' : ''} mod${i.n > 1 ? 's' : ''} disponible${i.n > 1 ? 's' : ''}</b><small>${esc(i.titles.join(', '))}${i.n > i.titles.length ? '…' : ''}</small></span></button>`;
+    }
+    if (i.t === 'fmod' || i.t === 'fpl') {
+      const pl = i.t === 'fpl';
+      return `<button type="button" class="nitem ${i.un ? 'un' : ''}" data-go="profile" data-u="${esc(i.uid)}" data-n="${esc(i.name)}"><span class="nic new"><i class="fa-solid ${pl ? 'fa-layer-group' : 'fa-user-check'}"></i></span>
+        <span class="nbody"><b>${esc(i.name)} ${pl ? 'a publié une playlist' : i.n > 1 ? 'a publié ' + i.n + ' nouveaux mods' : 'a publié un nouveau mod'}</b><small>${pl ? '« ' + esc(i.title) + ' »' : esc(i.titles.join(', ')) + (i.n > i.titles.length ? '…' : '')}</small></span></button>`;
     }
     const ok = i.st === 'approved';
     return `<button type="button" class="nitem ${i.un ? 'un' : ''}" data-go="mine"><span class="nic ${ok ? 'ok' : 'no'}"><i class="fa-solid ${ok ? 'fa-check' : 'fa-xmark'}"></i></span>
@@ -3407,7 +3493,8 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     const read = readMap();
     mine.forEach(m => { if (m.status !== 'pending') read[m.id] = m.status; });
     store.set(RK(uid), read);
-    if (items.some(i => i.t === 'new')) store.set(SK(uid), allMods.map(m => hash(modKey(m))));
+    if (items.some(i => i.t === 'new' || i.t === 'fmod')) store.set(SK(uid), allMods.map(m => hash(modKey(m))));
+    if (items.some(i => i.t === 'fpl')) store.set(PSK(uid), [...new Set(store.get(PSK(uid), []).concat(fpls.map(x => x.id)))]);
     paint();
   }
   function openPanel() {
@@ -3423,6 +3510,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     closePanel();
     if (b.dataset.go === 'settings') openAcc('notifs');
     else if (b.dataset.go === 'mine') { const m = $('sub-menu-mine'); if (m) m.click(); }
+    else if (b.dataset.go === 'profile') { if (window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: b.dataset.u, author: b.dataset.n }); }
     else if (b.dataset.go === 'new') { setSectionTab('all'); $('catalogue').scrollIntoView({ behavior: 'smooth' }); }
   });
   document.addEventListener('click', e => { if (!panel.classList.contains('hidden') && !panel.contains(e.target) && !bell.contains(e.target)) closePanel(); });
@@ -3434,6 +3522,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     const u = uidNow(); if (!u) return;
     const p = getPrefs(u);
     document.querySelectorAll('#pane-notifs [data-pref]').forEach(c => { c.checked = !!p[c.dataset.pref]; });
+    renderFl();
   }
   $('pane-notifs').addEventListener('change', e => {
     const c = e.target.closest('[data-pref]'); if (!c || !uidNow()) return;
@@ -3443,7 +3532,11 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   });
 
   /* ---------- Mise à jour ---------- */
-  async function refresh() { paint(); if (uid) { await fetchMine(); paint(); } }
+  async function refresh() {
+    paint();
+    if (uid) { await fetchMine(); await fetchFollows(); paint(); paintFollowBtn(); renderFl(); }
+    else { follows = new Set(); fpls = []; paintFollowBtn(); }
+  }
   let modsLen = -1;
   setInterval(() => {   // changement de compte ou nouveau catalogue chargé
     const u = uidNow();
