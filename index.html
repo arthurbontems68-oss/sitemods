@@ -950,7 +950,7 @@ const setTopItems = (p, keys, cat = topCat(p)) => { p.items = (cat ? ['@cat:' + 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = id => document.getElementById(id);
 /* Nom affiché de la source (la valeur interne « KingMods » ne change pas, pour garder les filtres) */
-const srcLabel = s => s === 'KingMods' ? 'NetMods' : s;
+const srcLabel = s => s === 'KingMods' ? 'KingMods' : s;
 /* Heure réelle d'un mod : les mods postés à la main ont une heure exacte (ts), les autres seulement un jour */
 const modTime = m => m.ts || parseDate(m.date);
 const modKey = m => m.sourceUrl || m.title;
