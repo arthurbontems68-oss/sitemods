@@ -952,12 +952,8 @@ function showPub() {
     <div class="apane hidden" id="pane-playlists">
       <div class="panel-card">
         <h4>Créer une playlist</h4>
-        <p class="hint">Rassemble tes mods préférés. Une playlist publique est visible sur ton profil, une playlist privée reste visible par toi seul.</p>
-        <div class="fld"><label for="mp-name">Nom de la playlist</label><input id="mp-name" maxlength="40" placeholder="Ex : Mes tracteurs préférés"></div>
-        <div class="fld"><label for="mp-vis">Visibilité</label>
-          <select id="mp-vis"><option value="private">Privée (visible par moi seul)</option><option value="public">Publique (visible sur mon profil)</option></select>
-        </div>
-        <div class="row2"><button type="button" class="btn y s" data-mp="create"><i class="fa-solid fa-plus"></i> Créer la playlist</button></div>
+        <p class="hint">Choisis tes mods, ajoute une photo et décide si ta playlist est publique (un admin la vérifie avant qu’elle apparaisse dans la page Playlists et sur ton profil) ou privée (aucune vérification, visible par toi seul sur ton profil).</p>
+        <div class="row2"><button type="button" class="btn y s" id="mp-new"><i class="fa-solid fa-plus"></i> Créer une playlist</button></div>
         <p class="hint hidden" id="mp-offline" style="margin-top:12px"><i class="fa-solid fa-circle-info"></i> Partage en ligne indisponible pour l’instant : tes playlists sont gardées sur cet appareil et ne sont pas visibles publiquement.</p>
       </div>
       <div id="mp-list"></div>
@@ -3754,7 +3750,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   const pane = $('pane-playlists'), listEl = $('mp-list');
   let mpl = [], online = false, loadedFor = null, busy = false;
   const LKEY = u => 'amh-mpl-' + u;
-  const norm = r => ({ id: r.id, name: r.name, items: Array.isArray(r.items) ? r.items : [], is_public: !!r.is_public });
+  const norm = r => ({ id: r.id, name: r.name, items: Array.isArray(r.items) ? r.items : [], is_public: !!r.is_public, cover: r.cover || '', status: r.status || '' });
   const uid = () => { const u = me(); return u ? u.id : null; };
 
   async function load() {
@@ -3886,17 +3882,30 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     if (t === 'notifs' && window.amhNotifTab) window.amhNotifTab();
   };
 
-  /* ---------- Playlists publiques sur le profil d'un autre membre ---------- */
+  /* ---------- Playlists sur le profil : les publiques validées pour tout le monde, + les siennes (privées et en attente) sur son propre profil ---------- */
   let ask = 0;
+  const cov = p => /^https:\/\/[^\s"'<>\\]+$/i.test(p.cover || '') ? p.cover : '';
+  async function profilePls(who, mine) {
+    const q = cols => { const b = sb.from('member_playlists').select(cols).eq('user_id', who).order('created_at'); return mine ? b : b.eq('is_public', true).eq('status', 'approved'); };
+    let r = await q('id,name,items,is_public,status,cover');
+    if (r.error) r = await q('id,name,items,is_public,status');
+    if (r.error) { const b = sb.from('member_playlists').select('id,name,items,is_public').eq('user_id', who).order('created_at'); r = await (mine ? b : b.eq('is_public', true)); }
+    return r;
+  }
   document.addEventListener('amh-profile', async e => {
     const card = $('prof-pls-card'), box = $('prof-pls'), who = e.detail, ticket = ++ask;
     card.classList.add('hidden'); box.innerHTML = '';
     if (!who || !sb) return;
-    const r = await sb.from('member_playlists').select('id,name,items').eq('user_id', who).eq('is_public', true).order('created_at');
+    const mine = uid() === who;
+    const r = await profilePls(who, mine);
     if (ticket !== ask || r.error || !r.data) return;
     const blocks = r.data.map(norm).map(pl => ({ pl, mods: pl.items.map(modByKey).filter(Boolean) })).filter(x => x.mods.length);
     if (!blocks.length) return;
-    box.innerHTML = blocks.map((x, bi) => `<div class="pp-block"><h5>${esc(x.pl.name)} <small>${x.mods.length} mod${x.mods.length > 1 ? 's' : ''}</small></h5>
+    const title = card.querySelector('h4'); if (title) title.textContent = mine ? 'Tes playlists (les privées ne sont visibles que par toi)' : 'Ses playlists';
+    const tag = pl => !mine ? '' : !pl.is_public ? ' · <i class="fa-solid fa-lock"></i> Privée, visible par toi seul'
+      : pl.status === 'pending' ? ' · <i class="fa-solid fa-clock"></i> En attente de validation'
+      : pl.status === 'rejected' ? ' · <i class="fa-solid fa-xmark"></i> Refusée' : '';
+    box.innerHTML = blocks.map((x, bi) => `<div class="pp-block"${mine && (!x.pl.is_public || x.pl.status !== 'approved') ? ` data-pl="priv:${esc(String(x.pl.id))}"` : ''}>${cov(x.pl) ? `<img class="pp-cover" referrerpolicy="no-referrer" loading="lazy" src="${esc(cov(x.pl))}" alt="">` : ''}<h5>${esc(x.pl.name)} <small>${x.mods.length} mod${x.mods.length > 1 ? 's' : ''}${tag(x.pl)}</small></h5>
       <div class="pl-tiles">${x.mods.map((m, mi) => `<button type="button" class="pl-tile" data-b="${bi}" data-m="${mi}">${plImg(m)}<b>${esc(m.title)}</b></button>`).join('')}</div></div>`).join('');
     box._blocks = blocks;
     card.classList.remove('hidden');
@@ -4766,6 +4775,15 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
 #adm-pls.hidden,#mpub.hidden,html.adm-locked #adm-pls{display:none!important}
 #mpub{margin-top:30px}
 #mpub>h4{margin-bottom:14px}
+.pl-frame .pl-by{position:absolute;left:10px;top:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;max-width:calc(100% - 20px);background:rgba(255,255,255,.94);color:#2c211d;font-weight:700;font-size:12px;padding:4px 11px 4px 5px;border-radius:99px;transition:transform .25s}
+.pl-frame .pl-by:hover{transform:scale(1.05)}
+.pl-by i{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;display:grid;place-items:center;font-size:10px;flex:none}
+.pl-by span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-sub-line{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.pl-link{font-weight:700;color:var(--deep)}
+.pl-link:hover{text-decoration:underline}
+.pp-cover{width:100%;max-height:200px;object-fit:cover;border-radius:18px;margin:8px 0 6px;border:1.5px solid var(--line)}
+.pl-create-btn{margin-left:auto}
 </style>
 <script>
 (function () {
@@ -4774,6 +4792,8 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   const isBoss = () => !!me() && window.amhRole === 'admin';
   const modsOf = pl => (Array.isArray(pl.items) ? pl.items : []).map(modByKey).filter(Boolean);
   const tiles = mods => `<div class="pl-tiles">${mods.map((m, i) => `<button type="button" class="pl-tile" data-mod="${i}">${plImg(m)}<b>${esc(m.title)}</b></button>`).join('')}</div>`;
+  const cover = pl => /^https:\/\/[^\s"'<>\\]+$/i.test(pl.cover || '') ? pl.cover : '';
+  const nmod = n => `${n} mod${n > 1 ? 's' : ''}`;
   let approved = [], waiting = [], names = {}, opened = null, ready = false;
 
   /* Liste publique dans la section « Playlists » */
@@ -4785,17 +4805,21 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     if (!cur) opened = null;
     box.classList.toggle('hidden', !list.length || !!openPlaylistId);
     const by = pl => esc(names[pl.user_id] || 'Un membre');
+    const who = pl => `<button type="button" class="pl-by" data-by="${esc(pl.user_id)}" title="Voir le profil de ${by(pl)}"><i class="fa-solid fa-user"></i><span>${by(pl)}</span></button>`;
     box.innerHTML = cur
       ? `<button type="button" class="pl-back" data-back><i class="fa-solid fa-arrow-left"></i> Playlists des membres</button>
-         <h4>${esc(cur.name)} · par ${by(cur)}</h4>${tiles(modsOf(cur))}`
+         <h4>${esc(cur.name)}</h4>
+         <p class="pl-sub-line">par <button type="button" class="pl-link" data-by="${esc(cur.user_id)}">${by(cur)}</button> · ${nmod(modsOf(cur).length)}</p>
+         ${cover(cur) ? `<img class="pp-cover" referrerpolicy="no-referrer" src="${esc(cover(cur))}" alt="">` : ''}${tiles(modsOf(cur))}`
       : `<h4 class="pl-group-title"><i class="fa-solid fa-users"></i> Playlists des membres <em>${list.length}</em></h4>
-         <div class="pl-gallery">${list.map(pl => { const mods = modsOf(pl), pics = mods.slice(0, 4); return `<div class="pl-frame" role="button" tabindex="0" data-pl="${esc(String(pl.id))}">
-           <div class="pl-mosaic n${pics.length}">${pics.map(m => plImg(m)).join('')}<span class="pl-count"><i class="fa-solid fa-tractor"></i> ${mods.length} mod${mods.length > 1 ? 's' : ''}</span></div>
-           <h3>${esc(pl.name)}</h3><small>par ${by(pl)}</small></div>`; }).join('')}</div>`;
+         <div class="pl-gallery">${list.map(pl => { const mods = modsOf(pl), c = cover(pl), pics = c ? [] : mods.slice(0, 4); return `<div class="pl-frame" role="button" tabindex="0" data-pl="${esc(String(pl.id))}">
+           <div class="pl-mosaic n${c ? 1 : pics.length}">${c ? `<img referrerpolicy="no-referrer" loading="lazy" src="${esc(c)}" alt="${esc(pl.name)}">` : pics.map(m => plImg(m)).join('')}${who(pl)}<span class="pl-count"><i class="fa-solid fa-tractor"></i> ${nmod(mods.length)}</span></div>
+           <h3>${esc(pl.name)}</h3></div>`; }).join('')}</div>`;
   }
   box.addEventListener('click', e => {
-    const f = e.target.closest('[data-pl]'), t = e.target.closest('[data-mod]');
-    if (e.target.closest('[data-back]')) { opened = null; renderPublic(); }
+    const f = e.target.closest('[data-pl]'), t = e.target.closest('[data-mod]'), p = e.target.closest('[data-by]');
+    if (p) { if (window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: p.dataset.by, author: names[p.dataset.by] || 'Membre' }); }
+    else if (e.target.closest('[data-back]')) { opened = null; renderPublic(); }
     else if (f) { opened = f.dataset.pl; renderPublic(); }
     else if (t) openModal(-1, modsOf(approved.find(pl => String(pl.id) === opened))[+t.dataset.mod]);
   });
@@ -4831,7 +4855,7 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     button.innerHTML = `<i class="fa-solid fa-layer-group"></i> Playlists à valider (${waiting.length})`;
     if (!isBoss()) panel.classList.add('hidden');
     panel.innerHTML = waiting.length ? waiting.map(pl => `<div class="panel-card" data-id="${esc(String(pl.id))}">
-        <h4>${esc(pl.name)} <small>par ${esc(names[pl.user_id] || 'Un membre')}</small></h4>${tiles(modsOf(pl))}
+        <h4>${esc(pl.name)} <small>par ${esc(names[pl.user_id] || 'Un membre')} · ${nmod(modsOf(pl).length)}</small></h4>${cover(pl) ? `<img class="pp-cover" referrerpolicy="no-referrer" src="${esc(cover(pl))}" alt="">` : ''}${tiles(modsOf(pl))}
         <div class="row2" style="margin-top:12px"><button type="button" class="btn y s" data-ok="1">Accepter</button><button type="button" class="btn danger s" data-ok="0">Refuser</button></div></div>`).join('')
       : '<div class="panel-card">Aucune playlist en attente.</div>';
   }
@@ -4841,11 +4865,15 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   };
 
   async function sync() {
-    const all = () => sb.from('member_playlists').select('id,name,items,user_id').eq('is_public', true);
-    const a = await all().eq('status', 'approved').order('name');
+    const pls = async st => {   // avec la photo si la colonne existe (playlists-cover.sql), sinon sans
+      const q = cols => sb.from('member_playlists').select(cols).eq('is_public', true).eq('status', st).order('name');
+      const r = await q('id,name,items,user_id,cover');
+      return r.error && /cover/i.test(r.error.message) ? q('id,name,items,user_id') : r;
+    };
+    const a = await pls('approved');
     if (a.error) return console.warn('Validation des playlists inactive (lance playlists-validation.sql) :', a.error.message);
     approved = a.data || [];
-    const w = isBoss() ? await all().eq('status', 'pending').order('name') : { data: [] };
+    const w = isBoss() ? await pls('pending') : { data: [] };
     waiting = (w.data || []).filter(pl => Array.isArray(pl.items) && pl.items.length);
     window.amhPlWaiting = waiting.length;
     const u = me();
@@ -4868,6 +4896,189 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     if (now !== last) { last = now; sync(); }
   }, 1500);
   setInterval(() => { if (!document.hidden) sync(); }, 60000);
+})();
+</script>
+<!-- ===================== CRÉER UNE PLAYLIST : mods, photo, publique (validée par un admin) ou privée ===================== -->
+<style>
+#pw-modal{z-index:172}
+.pw-lbl{display:block;font-size:13px;font-weight:700;margin:16px 0 6px 6px}
+.pw-lbl small{font-weight:600;color:var(--mute)}
+.pw-vis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.pw-vis{grid-template-columns:1fr}}
+.pw-opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:20px;background:var(--bg);cursor:pointer;transition:border-color .2s,background .2s}
+.pw-opt:hover{border-color:var(--coral)}
+.pw-opt.on{border-color:var(--coral);background:var(--peach)}
+.pw-opt input{accent-color:var(--deep);margin-top:4px}
+.pw-opt b{display:block;font-size:14px}
+.pw-opt small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+#pw-modal input[type=file]{width:100%;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:10px 16px;font-size:13px}
+.pw-cover{width:100%;aspect-ratio:16/11;object-fit:cover;border-radius:20px;margin-top:10px;border:1.5px solid var(--line)}
+#pw-q{width:100%;height:46px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 18px}
+#pw-q:focus{outline:0;border-color:var(--coral);background:var(--surface);box-shadow:0 0 0 5px rgba(255,161,97,.25)}
+.pw-mods{display:grid;gap:6px;margin-top:10px;max-height:260px;overflow:auto;padding:2px}
+.pw-mods label{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 8px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface);cursor:pointer;font-size:13.5px;font-weight:600}
+.pw-mods label:hover{border-color:var(--coral)}
+.pw-mods label.on{background:var(--cyan);color:#163036;border-color:#5ba8b2}
+[data-theme=dark] .pw-mods label.on{background:#1d3b42;color:var(--cyan)}
+.pw-mods input{accent-color:var(--deep);width:17px;height:17px;flex:none}
+.pw-mods img{width:46px;height:34px;object-fit:cover;border-radius:9px;flex:none}
+.pw-mods label>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<div id="pw-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+  <div class="mbox subbox">
+    <div class="subhead">
+      <h2 id="pw-title"><i class="fa-solid fa-layer-group"></i> Créer une playlist</h2>
+      <button type="button" class="ibtn" id="pw-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="pw-form" novalidate>
+      <p id="pw-err" class="err hidden" role="alert"></p>
+      <div class="fld"><label for="pw-name">Nom de la playlist</label><input id="pw-name" maxlength="40" placeholder="Ex : Mes tracteurs préférés" autocomplete="off"></div>
+
+      <span class="pw-lbl">Visibilité</span>
+      <div class="pw-vis">
+        <label class="pw-opt on"><input type="radio" name="pw-vis" value="public" checked><span><b><i class="fa-solid fa-globe"></i> Publique</b><small>Un admin la vérifie, puis elle apparaît dans la page Playlists et sur ton profil.</small></span></label>
+        <label class="pw-opt"><input type="radio" name="pw-vis" value="private"><span><b><i class="fa-solid fa-lock"></i> Privée</b><small>Aucune vérification : seul ton compte la voit, sur ton profil.</small></span></label>
+      </div>
+
+      <label class="pw-lbl" for="pw-img">Photo de la playlist <small id="pw-img-hint">(obligatoire pour une playlist publique)</small></label>
+      <input id="pw-img" type="file" accept="image/*">
+      <img id="pw-prev" class="pw-cover hidden" alt="Aperçu de la photo">
+
+      <label class="pw-lbl" for="pw-q">Choisir les mods <small id="pw-n"></small></label>
+      <input id="pw-q" type="search" placeholder="Chercher un mod (nom, auteur, catégorie)..." autocomplete="off">
+      <div class="pw-mods" id="pw-list"></div>
+      <div class="pl-items" id="pw-sel" style="margin-top:10px"></div>
+
+      <button class="btn y sub" type="submit" id="pw-send"><i class="fa-solid fa-paper-plane"></i> <span id="pw-send-t">Envoyer pour validation</span></button>
+    </form>
+  </div>
+</div>
+<script>
+(function () {
+  const sb = window.amhSb, MAX = 100, BUCKET = 'mod-images';
+  const $q = id => document.getElementById(id);
+  let sel = [], sending = false, prevUrl = '';
+
+  /* Bouton sur la page Playlists, et dans « Mon compte > Playlists » */
+  const top = document.querySelector('#playlist-panel .playlist-top');
+  const openers = [];
+  if (top) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'pl-create-open'; b.className = 'btn y s pl-create-btn';
+    b.innerHTML = '<i class="fa-solid fa-plus"></i> Créer une playlist';
+    top.appendChild(b); openers.push(b);
+  }
+  if ($q('mp-new')) openers.push($q('mp-new'));
+  if (!sb) { openers.forEach(b => b.addEventListener('click', () => toast('Création de playlists indisponible pour l’instant'))); return; }
+
+  const vis = () => (document.querySelector('input[name="pw-vis"]:checked') || {}).value || 'public';
+  const err = msg => { const e = $q('pw-err'); e.textContent = msg || ''; e.classList.toggle('hidden', !msg); if (msg) e.scrollIntoView({ block: 'nearest' }); };
+  const shut = () => { $q('pw-modal').classList.add('hidden'); document.body.style.overflow = ''; };
+
+  function paintVis() {
+    const pub = vis() === 'public';
+    document.querySelectorAll('.pw-opt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+    $q('pw-img-hint').textContent = pub ? '(obligatoire pour une playlist publique)' : '(facultative pour une playlist privée)';
+    $q('pw-send-t').textContent = pub ? 'Envoyer pour validation' : 'Créer ma playlist privée';
+  }
+  function paintList() {
+    const words = $q('pw-q').value.toLowerCase().split(/\s+/).filter(Boolean), chosen = new Set(sel);
+    const list = allMods.filter(m => words.every(w => `${m.title} ${m.author || ''} ${m.category || ''}`.toLowerCase().includes(w))).sort(newerFirst).slice(0, 60);
+    $q('pw-list').innerHTML = list.length
+      ? list.map(m => { const k = modKey(m), on = chosen.has(k); return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-k="${esc(k)}" ${on ? 'checked' : ''}>${plImg(m)}<span>${esc(m.title)}</span></label>`; }).join('')
+      : '<p class="hint">Aucun mod trouvé.</p>';
+  }
+  function paintSel() {
+    $q('pw-n').textContent = sel.length ? `(${sel.length} choisi${sel.length > 1 ? 's' : ''}, ${MAX} maximum)` : `(${MAX} maximum)`;
+    $q('pw-sel').innerHTML = sel.map(k => { const m = modByKey(k); return `<span class="pl-chip">${m ? plImg(m) : ''}<span title="${esc(m ? m.title : k)}">${esc(m ? m.title : 'Mod introuvable')}</span><button type="button" data-rm="${esc(k)}" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button></span>`; }).join('');
+  }
+  function open() {
+    if (!me()) { toast('Connecte-toi pour créer une playlist'); return openAuth('login'); }
+    $q('pw-form').reset(); err('');
+    sel = []; if (prevUrl) { URL.revokeObjectURL(prevUrl); prevUrl = ''; }
+    $q('pw-prev').classList.add('hidden');
+    paintVis(); paintList(); paintSel();
+    $q('acc-menu') && $q('acc-menu').classList.add('hidden');
+    $q('pw-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    $q('pw-name').focus();
+  }
+  openers.forEach(b => b.addEventListener('click', open));
+
+  $q('pw-list').addEventListener('change', e => {
+    const c = e.target.closest('input[data-k]'); if (!c) return;
+    const k = c.dataset.k;
+    if (c.checked) {
+      if (sel.length >= MAX) { c.checked = false; return toast('Maximum ' + MAX + ' mods par playlist'); }
+      if (!sel.includes(k)) sel.push(k);
+    } else sel = sel.filter(x => x !== k);
+    c.closest('label').classList.toggle('on', c.checked);
+    paintSel();
+  });
+  $q('pw-sel').addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    sel = sel.filter(x => x !== b.dataset.rm); paintSel(); paintList();
+  });
+  $q('pw-q').addEventListener('input', paintList);
+  document.querySelectorAll('input[name="pw-vis"]').forEach(r => r.addEventListener('change', paintVis));
+  $q('pw-img').addEventListener('change', e => {
+    const f = e.target.files[0], p = $q('pw-prev');
+    if (prevUrl) { URL.revokeObjectURL(prevUrl); prevUrl = ''; }
+    if (!f || !f.type.startsWith('image/')) return p.classList.add('hidden');
+    prevUrl = URL.createObjectURL(f); p.src = prevUrl; p.classList.remove('hidden');
+  });
+
+  $q('pw-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (sending) return;
+    err('');
+    const u = me(); if (!u) return err('Connecte-toi pour créer une playlist.');
+    const name = $q('pw-name').value.trim().slice(0, 40), pub = vis() === 'public', file = $q('pw-img').files[0];
+    if (name.length < 3) return err('Le nom doit faire au moins 3 caractères.');
+    if (!sel.length) return err('Choisis au moins un mod.');
+    if (pub && !file) return err('Ajoute une photo pour une playlist publique.');
+    if (file && (!file.type.startsWith('image/') || file.size > 10e6)) return err('Photo invalide ou trop lourde (10 Mo maximum).');
+    sending = true; $q('pw-send').disabled = true;
+    let path = '', warn = '';
+    try {
+      let cover = '';
+      if (file) {
+        const blob = await (await fetch(await fileToData(file, 960, 660, .82))).blob();
+        path = `${u.id}/pl-${rid()}.jpg`;
+        const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+        cover = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      }
+      // 1) création en privé  2) passage en public : c'est le même chemin que le bouton « Rendre publique », donc la validation admin se déclenche comme d'habitude
+      const row = { name, is_public: false, items: sel.slice() };
+      if (cover) row.cover = cover;
+      let r = await sb.from('member_playlists').insert(row).select('id').single();
+      if (r.error && cover && /cover/i.test(r.error.message)) {
+        delete row.cover; r = await sb.from('member_playlists').insert(row).select('id').single();
+        if (!r.error) { warn = ' La photo n’a pas pu être enregistrée : lance playlists-cover.sql dans Supabase.'; sb.storage.from(BUCKET).remove([path]).catch(() => {}); }
+      }
+      if (r.error) throw r.error;
+      if (pub) {
+        const up2 = await sb.from('member_playlists').update({ is_public: true, updated_at: new Date().toISOString() }).eq('id', r.data.id).select('id');
+        if (up2.error || !up2.data.length) {
+          shut(); if (window.amhPlSync) await window.amhPlSync();
+          return toast('Playlist créée en privé, mais l’envoi à l’admin a échoué : ' + (up2.error ? up2.error.message : 'droits insuffisants') + '. Essaie « Rendre publique » dans Mon compte.');
+        }
+      }
+      shut();
+      if (window.amhPlSync) await window.amhPlSync();
+      if (window.renderPlaylistsBar) renderPlaylistsBar();
+      toast((pub ? 'Playlist envoyée : un admin doit la valider avant qu’elle apparaisse.' : 'Playlist privée créée : tu la retrouves sur ton profil.') + warn);
+    } catch (ex) {
+      console.warn(ex);
+      if (path) sb.storage.from(BUCKET).remove([path]).catch(() => {});
+      err('Création impossible : ' + ((ex && ex.message) || 'photo illisible'));
+    } finally { sending = false; $q('pw-send').disabled = false; }
+  });
+
+  $q('pw-close').addEventListener('click', shut);
+  $q('pw-modal').addEventListener('click', e => { if (e.target.id === 'pw-modal') shut(); });
+  // les raccourcis du site (/, flèches) ne doivent pas gêner la saisie
+  $q('pw-modal').addEventListener('keydown', e => { if (e.key === 'Escape') shut(); e.stopPropagation(); });
 })();
 </script>
 </body>
