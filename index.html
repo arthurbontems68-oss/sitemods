@@ -1066,7 +1066,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 let favs = new Set(store.get('amh-favs', []));
-let isAdmin = !!store.get('amh-admin', false);
+window.amhAdminPage = /\/admin(\/(index\.html)?)?$/i.test(location.pathname);
+let isAdmin = false;   // activé uniquement sur la page /admin, avec un compte autorisé
 let playlists = store.get('amh-playlists-draft', [
   { id: 'top-mods', name: 'Classement Top Mods', items: [] },
   { id: 'pack-ferme', name: 'Playlist Pack Ferme', items: [] }
@@ -2402,7 +2403,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   /* ---------- Session ---------- */
   function showAdminBtn() {
     const b = $('admin-btn');
-    if (b) b.style.setProperty('display', adminAccount ? 'grid' : 'none', 'important');
+    const staff = adminAccount || window.amhRole === 'modo' || !!(window.amhPerms && window.amhPerms.review);
+    if (b) b.style.setProperty('display', me() && staff && !window.amhAdminPage ? 'grid' : 'none', 'important');
   }
   function clearLocalUser() {
     users = {}; session = null; isAdmin = false; adminAccount = false; hydratedUid = null;
@@ -2450,7 +2452,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
       users = { [uid]: u }; session = uid; hydratedUid = uid;
       u.role = p.is_admin ? 'admin' : (p.role || 'membre'); window.amhRole = u.role;
       const acc = await sb.rpc('amh_my_access'); window.amhPerms = (acc.data && acc.data.perms) || {};
-      adminAccount = !!p.is_admin || u.role === 'admin' || !!window.amhPerms.playlists; isAdmin = adminAccount;
+      adminAccount = !!p.is_admin || u.role === 'admin' || !!window.amhPerms.playlists; isAdmin = window.amhAdminPage && adminAccount;
       loadFavs(); renderAccBtn(); showAdminBtn(); syncAdminUI(); renderPlaylistsBar(); filterMods();
       if (merged.length) flushNow();
       if (welcome) {
@@ -2599,6 +2601,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   /* ---------- Mode admin : lié au compte, plus de code PIN ---------- */
   window.toggleAdminMode = function () {
     if (!me()) { toast('Connecte-toi avec ton compte admin'); return openAuth('login'); }
+    if (!window.amhAdminPage) { location.href = 'admin/'; return; }
     if (!adminAccount) return toast('Ce compte n\u2019a pas les droits admin');
     if (isAdmin) return exitAdminMode();
     isAdmin = true; setSectionTab(currentSection === 'top' ? 'top' : 'ranking'); syncAdminUI(); toast('Mode Admin activé');
@@ -2731,7 +2734,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
       const before = unread().length, waiting = queue.filter(q => q.status === 'pending').length;
       const pr = await sb.from('profiles').select('is_admin').eq('id', uid).maybeSingle();
       const ac = await sb.rpc('amh_my_access');
-      admin = !!(pr.data && pr.data.is_admin) || !!(ac.data && ac.data.perms && ac.data.perms.review);
+      admin = window.amhAdminPage && (!!(pr.data && pr.data.is_admin) || !!(ac.data && ac.data.perms && ac.data.perms.review));
       const r = await sb.from('mod_submissions').select('*').eq('user_id', uid).order('created_at', { ascending: false });
       if (!r.error) mine = r.data || [];
       if (admin) {
@@ -3101,7 +3104,7 @@ html.noel .role-tag.staff{background:linear-gradient(135deg,#c93441,#9c1826);col
   const oRB = window.renderAccBtn;
   window.renderAccBtn = function () {
     oRB.apply(this, arguments);
-    mb.classList.toggle('hidden', !(me() && window.amhRole === 'admin'));
+    mb.classList.toggle('hidden', !(window.amhAdminPage && me() && window.amhRole === 'admin'));
   };
   renderAccBtn();
 
@@ -3340,7 +3343,7 @@ html.noel .role-tag.staff{background:linear-gradient(135deg,#c93441,#9c1826);col
   });
 
   /* Admin / modo : liste des signalements */
-  const canReview = () => !!me() && (window.amhRole === 'admin' || window.amhRole === 'modo' || !!(window.amhPerms && window.amhPerms.review));
+  const canReview = () => window.amhAdminPage && !!me() && (window.amhRole === 'admin' || window.amhRole === 'modo' || !!(window.amhPerms && window.amhPerms.review));
   const mb = document.createElement('button');
   mb.type = 'button'; mb.id = 'reports-menu'; mb.className = 'hidden';
   mb.innerHTML = '<i class="fa-solid fa-flag"></i> Signalements';
@@ -4260,7 +4263,7 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
 
   /* Menu du compte */
   const mb = document.createElement('button');
-  mb.type = 'button'; mb.className = 'amh-ed';
+  mb.type = 'button'; mb.id = 'trash-menu'; mb.className = 'amh-ed';
   mb.innerHTML = '<i class="fa-solid fa-trash-arrow-up"></i> Mods modifiés / supprimés';
   $('sub-menu-admin').after(mb);
   mb.addEventListener('click', () => {
@@ -4289,8 +4292,8 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
 
 /* ---------- Partage d'un profil par URL ---------- */
 (function () {
-  const base = () => location.href.split(/[?#]/)[0];
-  const setUrl = q => { try { history.replaceState(null, '', base() + (q ? '?' + q : '') + location.hash); } catch (e) {} };
+  const base = () => location.href.split(/[?#]/)[0].replace(/\/admin(\/(index\.html)?)?$/i, '/');
+  const setUrl = q => { if (window.amhAdminPage) return; try { history.replaceState(null, '', base() + (q ? '?' + q : '') + location.hash); } catch (e) {} };
 
   async function share(q, name) {
     const url = base() + '?' + q;
@@ -4370,8 +4373,8 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
 <script>
 (function () {
   const sb = window.amhSb;
-  const base = () => location.href.split(/[?#]/)[0];
-  const setUrl = q => { try { history.replaceState(null, '', base() + (q ? '?' + q : '') + location.hash); } catch (e) {} };
+  const base = () => location.href.split(/[?#]/)[0].replace(/\/admin(\/(index\.html)?)?$/i, '/');
+  const setUrl = q => { if (window.amhAdminPage) return; try { history.replaceState(null, '', base() + (q ? '?' + q : '') + location.hash); } catch (e) {} };
   const hash = s => { let a = 2166136261, b = 5381; for (const c of String(s)) { a = Math.imul(a ^ c.charCodeAt(0), 16777619); b = Math.imul(b, 33) ^ c.charCodeAt(0); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
   const vid = () => { let v = ''; try { v = localStorage.getItem('amh-vid') || ''; if (!v) { v = rid() + rid(); localStorage.setItem('amh-vid', v); } } catch (e) {} return v || rid() + rid(); };
   async function share(query, title) {
@@ -4617,6 +4620,101 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
   renderPlaylistsBar(); if (allMods.length) filterMods();
   loadStats();
   setInterval(() => { if (!document.hidden) loadStats(); }, 300000);
+})();
+</script>
+<!-- ===================== PAGE /admin : accès réservé et barre d'outils ===================== -->
+<style>
+#adm-gate,#adm-bar{max-width:1240px;margin:24px auto;background:var(--surface);border:1.5px solid var(--line);border-radius:24px}
+#adm-gate{max-width:460px;margin-top:12vh;padding:32px 24px;text-align:center;display:grid;gap:14px;justify-items:center}
+#adm-gate>i{font-size:36px;color:var(--coral)}
+#adm-bar{width:calc(100% - 40px);padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#adm-bar h1{font-size:22px;margin-right:auto}
+#adm-gate.hidden,#adm-bar.hidden,#adm-bar .hidden,#adm-gate .hidden{display:none!important}
+html.adm-page #hero,html.adm-page footer{display:none!important}
+html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-locked #totop{display:none!important}
+</style>
+<script>
+(function () {
+  const sb = window.amhSb;
+  const isStaff = () => !!me() && (window.amhRole === 'admin' || window.amhRole === 'modo' ||
+    !!(window.amhPerms && (window.amhPerms.playlists || window.amhPerms.review)));
+
+  /* Site public : un lien « Espace admin » dans le menu du compte, pour l'équipe seulement */
+  if (!window.amhAdminPage) {
+    const link = document.createElement('button');
+    link.type = 'button'; link.className = 'hidden';
+    link.innerHTML = '<i class="fa-solid fa-user-shield"></i> Espace admin';
+    link.addEventListener('click', () => { location.href = 'admin/'; });
+    $('sub-menu-mine').before(link);
+    const previous = window.renderAccBtn;
+    window.renderAccBtn = function () { previous.apply(this, arguments); link.classList.toggle('hidden', !isStaff()); };
+    renderAccBtn();
+    return;
+  }
+
+  /* Page /admin */
+  document.title = 'Administration · NetMods';
+  document.documentElement.classList.add('adm-page', 'adm-locked');
+  const gate = document.createElement('div'); gate.id = 'adm-gate';
+  gate.innerHTML = '<i class="fa-solid fa-user-shield"></i><h1>Administration</h1><p id="adm-msg" role="status"></p>' +
+    '<button type="button" class="btn y" id="adm-login">Se connecter</button>' +
+    '<button type="button" class="btn g s hidden" id="adm-logout">Changer de compte</button>' +
+    '<a class="btn g s" href="./">Retour au site</a>';
+  const bar = document.createElement('div'); bar.id = 'adm-bar'; bar.className = 'hidden';
+  bar.innerHTML = '<h1>Administration</h1>' +
+    [['sub-menu-admin', 'fa-clipboard-check', 'Mods à vérifier'], ['reports-menu', 'fa-flag', 'Signalements'],
+     ['roles-menu', 'fa-users-gear', 'Rôles et permissions'], ['trash-menu', 'fa-trash-arrow-up', 'Mods modifiés / supprimés']]
+      .map(([id, icon, label]) => `<button type="button" class="btn c s hidden" data-open="${id}"><i class="fa-solid ${icon}"></i> ${label}</button>`).join('') +
+    '<a class="btn g s" href="./">Retour au site</a>';
+  document.body.prepend(gate);
+  document.querySelector('header.top').after(bar);
+
+  $('adm-login').addEventListener('click', () => openAuth('login'));
+  $('adm-logout').addEventListener('click', () => logout());
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('[data-open]'); if (!b) return;
+    e.stopPropagation();
+    const target = $(b.dataset.open); if (target) target.click();
+  });
+  window.exitAdminMode = () => { location.href = './'; };
+
+  let opened = false, slow = null;
+  function screen(msg, login, logoutBtn) {
+    $('adm-msg').textContent = msg;
+    $('adm-login').classList.toggle('hidden', !login);
+    $('adm-logout').classList.toggle('hidden', !logoutBtn);
+  }
+  async function update() {
+    const ok = isStaff();
+    document.documentElement.classList.toggle('adm-locked', !ok);
+    gate.classList.toggle('hidden', ok);
+    bar.classList.toggle('hidden', !ok);
+    if (ok) {
+      clearTimeout(slow);
+      const admin = window.amhRole === 'admin';
+      const allowed = {
+        'sub-menu-admin': admin || !!window.amhPerms.review,
+        'reports-menu': admin || window.amhRole === 'modo' || !!window.amhPerms.review,
+        'roles-menu': admin, 'trash-menu': admin
+      };
+      bar.querySelectorAll('[data-open]').forEach(b => b.classList.toggle('hidden', !allowed[b.dataset.open]));
+      if (!opened) { opened = true; if (admin || window.amhPerms.playlists) setTimeout(() => setSectionTab('ranking'), 0); }
+      return;
+    }
+    opened = false;
+    ['roles-modal', 'rep-admin', 'sub-modal'].forEach(id => { const m = $(id); if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); document.body.style.overflow = ''; } });
+    if (!sb) return screen('Connexion au serveur impossible. Vérifie ta connexion puis recharge la page.', false, false);
+    if (me()) { clearTimeout(slow); return screen('Ce compte n’a pas les droits d’administration.', false, true); }
+    const { data: { session: s } } = await sb.auth.getSession();
+    if (me()) return;
+    clearTimeout(slow);
+    if (!s) return screen('Connecte-toi avec ton compte admin pour continuer.', true, false);
+    screen('Vérification de ton compte…', false, false);
+    slow = setTimeout(() => screen('La vérification prend trop de temps. Recharge la page.', false, true), 10000);
+  }
+  const previous = window.renderAccBtn;
+  window.renderAccBtn = function () { previous.apply(this, arguments); update(); };
+  renderAccBtn();
 })();
 </script>
 </body>
