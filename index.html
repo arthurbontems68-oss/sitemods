@@ -1049,11 +1049,11 @@ let playlists = store.get('amh-playlists-draft', [
   { id: 'top-mods', name: 'Classement Top Mods', items: [] },
   { id: 'pack-ferme', name: 'Playlist Pack Ferme', items: [] }
 ]);
-if (!Array.isArray(playlists) || !playlists.length) {
+if (!Array.isArray(playlists)) {
   playlists = [{ id: 'top-mods', name: 'Classement Top Mods', items: [] }];
 }
-let activePlaylistId = store.get('amh-active-pl', playlists[0].id);
-if (!playlists.some(p => p.id === activePlaylistId)) activePlaylistId = playlists[0].id;
+let activePlaylistId = store.get('amh-active-pl', (playlists[0] || {}).id || '');
+if (!playlists.some(p => p.id === activePlaylistId)) activePlaylistId = (playlists[0] || {}).id || '';
 
 /* Un « Top » est stocké comme une playlist dont l'id commence par tp- (aucun changement côté Supabase).
    Sa catégorie est gardée dans le premier élément : "@cat:Camions". */
@@ -1194,7 +1194,7 @@ function showSkeleton() {
 
 /* Playlists publiques (playlists.json) & Admin */
 function getActivePlaylist() {
-  return playlists.find(p => p.id === activePlaylistId && !isTop(p)) || listPl()[0] || playlists[0];
+  return playlists.find(p => p.id === activePlaylistId && !isTop(p)) || listPl()[0] || playlists[0] || { id: '', name: 'Playlist', items: [] };
 }
 function savePlaylists() {
   if (JSON.stringify(playlists) !== JSON.stringify(store.get('amh-playlists-draft', playlists))) store.set('amh-playlists-dirty', true);
@@ -1336,6 +1336,7 @@ function renderPlaylistsBar() {
       const pics = resolved(p).slice(0, 4), n = pics.length, count = countOf(p);
       const emptyTxt = plKeys(p).length ? 'Images indisponibles' : 'Playlist vide';
       return `<div class="pl-frame ${isAdmin && cur && cur.id === p.id ? 'sel' : ''}" role="button" tabindex="0" data-act="pl-open" data-id="${esc(p.id)}" aria-label="Ouvrir ${esc(p.name)}">
+        ${isAdmin ? `<button type="button" class="pl-del" data-act="pl-del" data-id="${esc(p.id)}" title="Supprimer cette playlist" aria-label="Supprimer cette playlist"><i class="fa-regular fa-trash-can"></i></button>` : ''}
         <div class="pl-mosaic n${n}">
           ${n ? pics.map(m => plImg(m)).join('') : `<div class="pl-empty"><i class="fa-solid fa-seedling"></i>${emptyTxt}</div>`}
           <span class="pl-count"><i class="fa-solid fa-tractor"></i> ${plural(count)}</span>
@@ -1521,6 +1522,7 @@ document.addEventListener('click', e => {
   if (act === 'pl-open') openPlaylist(id);
   else if (act === 'pl-back') closePlaylist();
   else if (act === 'pl-rm') removeModFromCurrentPlaylist(null, k);
+  else if (act === 'pl-del') deletePlaylistById(id);
   else if (act === 'top-open') openTopMod(k);
   else if (act === 'top-up') moveInTop(t, k, -1);
   else if (act === 'top-down') moveInTop(t, k, 1);
@@ -1547,6 +1549,18 @@ function createPlaylist() {
   renderPlaylistsBar();
   filterMods();
   toast(`Playlist "${name}" créée`);
+}
+function deletePlaylistById(id) {
+  if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+  const p = listPl().find(x => x.id === id); if (!p) return;
+  if (!confirm(`Supprimer la playlist « ${p.name} » pour tout le monde ?`)) return;
+  playlists = playlists.filter(x => x.id !== id);
+  if (activePlaylistId === id) activePlaylistId = (listPl()[0] || {}).id || '';
+  if (openPlaylistId === id) openPlaylistId = null;
+  savePlaylists();
+  renderPlaylistsBar();
+  filterMods();
+  toast(`Playlist "${p.name}" supprimée`);
 }
 function deleteCurrentPlaylist() {
   if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
@@ -4748,6 +4762,8 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
 .pl-link:hover{text-decoration:underline}
 .pp-cover{width:100%;max-height:200px;object-fit:cover;border-radius:18px;margin:8px 0 6px;border:1.5px solid var(--line)}
 .pl-create-btn{margin-left:auto}
+.pl-frame .pl-del{position:absolute;right:16px;top:16px;z-index:3;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.95);color:#e5483b;display:grid;place-items:center;box-shadow:0 4px 10px rgba(0,0,0,.2);transition:transform .25s,background .2s,color .2s}
+.pl-frame .pl-del:hover{background:#e5483b;color:#fff;transform:scale(1.1)}
 </style>
 <script>
 (function () {
@@ -4778,15 +4794,26 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
       : `<h4 class="pl-group-title"><i class="fa-solid fa-users"></i> Playlists des membres <em>${list.length}</em></h4>
          <div class="pl-gallery">${list.map(pl => { const mods = modsOf(pl), c = cover(pl), pics = c ? [] : mods.slice(0, 4); return `<div class="pl-frame" role="button" tabindex="0" data-pl="${esc(String(pl.id))}">
            <div class="pl-mosaic n${c ? 1 : pics.length}">${c ? `<img referrerpolicy="no-referrer" loading="lazy" src="${esc(c)}" alt="${esc(pl.name)}">` : pics.map(m => plImg(m)).join('')}${who(pl)}<span class="pl-count"><i class="fa-solid fa-tractor"></i> ${nmod(mods.length)}</span></div>
+           ${isAdmin ? `<button type="button" class="pl-del" data-mdel="${esc(String(pl.id))}" title="Supprimer cette playlist" aria-label="Supprimer cette playlist"><i class="fa-regular fa-trash-can"></i></button>` : ''}
            <h3>${esc(pl.name)}</h3></div>`; }).join('')}</div>`;
   }
   box.addEventListener('click', e => {
-    const f = e.target.closest('[data-pl]'), t = e.target.closest('[data-mod]'), p = e.target.closest('[data-by]');
+    const f = e.target.closest('[data-pl]'), t = e.target.closest('[data-mod]'), p = e.target.closest('[data-by]'), d = e.target.closest('[data-mdel]');
+    if (d) { removeMember(d.dataset.mdel); return; }
     if (p) { if (window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: p.dataset.by, author: names[p.dataset.by] || 'Membre' }); }
     else if (e.target.closest('[data-back]')) { opened = null; renderPublic(); }
     else if (f) { opened = f.dataset.pl; renderPublic(); }
     else if (t) openModal(-1, modsOf(approved.find(pl => String(pl.id) === opened))[+t.dataset.mod]);
   });
+  async function removeMember(id) {
+    if (!isAdmin) return toast('Active le mode Admin d\u2019abord');
+    const pl = approved.find(x => String(x.id) === id); if (!pl) return;
+    if (!confirm(`Supprimer la playlist « ${pl.name} » de ${names[pl.user_id] || 'ce membre'} ?`)) return;
+    const r = await sb.from('member_playlists').delete().eq('id', pl.id).select('id');
+    if (r.error || !r.data.length) return toast('Suppression impossible : ' + (r.error ? r.error.message : 'droits insuffisants (lance playlists-admin-delete.sql)'));
+    approved = approved.filter(x => String(x.id) !== id); opened = null;
+    renderPublic(); toast('Playlist supprimée');
+  }
   box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-pl]')) e.target.click(); });
   const previous = window.renderPlaylistsBar;
   window.renderPlaylistsBar = function () { previous.apply(this, arguments); renderPublic(); };
