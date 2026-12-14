@@ -4717,5 +4717,40 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   renderAccBtn();
 })();
 </script>
+<!-- ===================== PUBS PARTOUT : utilise la liste PUBS ===================== -->
+<style>
+.pubbox.pub-slot{margin:18px auto}
+#mods-grid>.pub-slot{grid-column:1/-1;width:100%;margin:0}
+.pubbox.pub-foot{max-width:1240px;width:calc(100% - 40px);margin-top:40px}
+</style>
+<script>
+(function () {
+  const EVERY = 8;   // une pub tous les 8 mods
+  if (window.amhAdminPage) return;
+  const ok = PUBS.filter(p => /^https:\/\//i.test(p.lien || ''));
+  if (!ok.length) return;
+  function slot(n, extra) {
+    const p = ok[n % ok.length], yt = p.type === 'youtube', a = document.createElement('a');
+    a.className = 'pubbox pub-slot ' + (extra || '');
+    a.href = p.lien; a.target = '_blank'; a.rel = 'noopener noreferrer sponsored';
+    a.style.setProperty('--pub', yt ? '#e62117' : '#5865f2');
+    a.innerHTML = `<span class="pub-ic"><i class="fa-brands fa-${yt ? 'youtube' : 'discord'}" aria-hidden="true"></i></span>` +
+      `<span class="pub-txt"><small>Publicité</small><b>${esc(p.nom)}</b><span>${esc(p.texte || '')}</span></span>` +
+      `<span class="pub-go">${yt ? 'Voir la chaîne' : 'Rejoindre'}</span>`;
+    return a;
+  }
+  $('catalogue').prepend(slot(0));                                  // en haut du catalogue
+  document.querySelector('footer').before(slot(1, 'pub-foot'));     // avant le pied de page
+  function between() {                                              // entre les mods
+    $('mods-grid').querySelectorAll(':scope > .card').forEach((c, i) => {
+      const next = c.nextElementSibling;
+      if ((i + 1) % EVERY === 0 && !(next && next.classList.contains('pub-slot'))) c.after(slot((i + 1) / EVERY + 1));
+    });
+  }
+  const previous = window.renderCards;
+  window.renderCards = function () { previous.apply(this, arguments); between(); };
+  between();
+})();
+</script>
 </body>
 </html>
