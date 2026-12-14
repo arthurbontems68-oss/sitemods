@@ -1821,7 +1821,7 @@ function filterMods() {
       (mod.category && mod.category.toLowerCase().includes(query)) ||
       (mod.description && mod.description.toLowerCase().includes(query)) ||
       (mod.date && mod.date.toLowerCase().includes(query));
-    return matchSource && matchCat && matchVer && matchFav && matchText;
+    return matchSource && matchCat && matchVer && matchFav && matchText && (!window.amhExtra || window.amhExtra(mod));
   });
 
   if (currentCategory === '@latest') {
@@ -1836,7 +1836,7 @@ function filterMods() {
       az: (a, b) => (a.title || '').localeCompare(b.title || ''),
       author: (a, b) => (a.author || '').localeCompare(b.author || '')
     }[sort];
-    filtered.sort(cmp);
+    filtered.sort((window.amhSort || {})[sort] || cmp);
   }
 
   window.currentFilteredMods = filtered;
@@ -4349,6 +4349,274 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
     if (!name) return toast('Profil introuvable');
     window.amhOpenProfile({ source: 'Membre', userId: id, author: name });
   })();
+})();
+</script>
+<!-- ===================== NOTES, TENDANCES, BADGES, LIENS DE PARTAGE, NOUVEAUTÉS, MODS SIMILAIRES ===================== -->
+<style>
+.amh-stars{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:10px;font-size:14px;color:var(--mute)}
+.amh-stars button{font-size:21px;color:#e8a100;padding:2px;transition:transform .2s}
+.amh-stars button:hover{transform:scale(1.2)}
+.amh-rm{font-size:12.5px;font-weight:700;color:var(--mute)}
+.amh-rm i{color:#e8a100}
+.pnew{position:absolute;right:10px;top:52px;z-index:2;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;font-weight:800;font-size:11.5px;padding:3px 10px;border-radius:99px}
+.amh-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+#amh-trend{margin-top:16px}
+#amh-trend h3,#amh-sim h4{font-size:18px}
+#amh-sim{margin-top:18px}
+.amh-badges{display:flex;flex-wrap:wrap;gap:8px;margin:12px 24px 0}
+.amh-badge{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:99px;font-size:12.5px;font-weight:800;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612}
+.amh-badge.off{background:var(--bg);border:1.5px dashed var(--line);color:var(--mute)}
+</style>
+<script>
+(function () {
+  const sb = window.amhSb;
+  const base = () => location.href.split(/[?#]/)[0];
+  const setUrl = q => { try { history.replaceState(null, '', base() + (q ? '?' + q : '') + location.hash); } catch (e) {} };
+  const hash = s => { let a = 2166136261, b = 5381; for (const c of String(s)) { a = Math.imul(a ^ c.charCodeAt(0), 16777619); b = Math.imul(b, 33) ^ c.charCodeAt(0); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  const vid = () => { let v = ''; try { v = localStorage.getItem('amh-vid') || ''; if (!v) { v = rid() + rid(); localStorage.setItem('amh-vid', v); } } catch (e) {} return v || rid() + rid(); };
+  async function share(query, title) {
+    const url = base() + '?' + query;
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+      try { return await navigator.share({ title, url }); } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch (e) { prompt('Copie ce lien :', url); }
+  }
+  const el = (tag, attrs, html) => { const n = Object.assign(document.createElement(tag), attrs); if (html) n.innerHTML = html; return n; };
+  const tiles = mods => mods.map(m => `<button type="button" class="pl-tile" data-k="${esc(modKey(m))}">${plImg(m)}<b>${esc(m.title)}</b></button>`).join('');
+  const openTile = e => {
+    const t = e.target.closest('.pl-tile'); if (!t) return;
+    const m = allMods.find(x => modKey(x) === t.dataset.k);
+    if (m) { openModal(-1, m); $('mod-modal').firstElementChild.scrollTop = 0; }
+  };
+
+  /* ---------- Nouveautés depuis la dernière visite ---------- */
+  const SEEN = 'amh-seen-v1', before = store.get(SEEN, null);
+  const known = new Set((before && before.known) || []);
+  // Rechargement dans les 30 minutes = même visite : on garde les badges
+  const fresh = new Set(before && Date.now() - before.t < 18e5 ? before.fresh : []);
+  let newOnly = false, seenSize = -1;
+  function track() {
+    if (!allMods.length) return;
+    allMods.forEach(m => { const h = hash(modKey(m)); if (before && !known.has(h)) fresh.add(h); });
+    if (allMods.length === seenSize) return;
+    seenSize = allMods.length;
+    const all = new Set([...known, ...allMods.map(m => hash(modKey(m)))]);
+    store.set(SEEN, { t: Date.now(), known: [...all].slice(-20000), fresh: [...fresh] });
+  }
+  const isFresh = m => fresh.has(hash(modKey(m)));
+  const newBtn = el('button', { type: 'button', className: 'tbtn', id: 'amh-new' });
+  $('fav-toggle').after(newBtn);
+  newBtn.addEventListener('click', () => { newOnly = !newOnly; newBtn.classList.toggle('on', newOnly); filterMods(); });
+  window.amhExtra = m => !newOnly || isFresh(m);
+  const oReset = window.resetFilters;
+  window.resetFilters = function () { newOnly = false; newBtn.classList.remove('on'); return oReset.apply(this, arguments); };
+
+  /* ---------- Notes et tendances ---------- */
+  let stats = new Map(), trend = new Map(), rateOk = false;
+  const note = m => { const s = stats.get(modKey(m)); return s ? (s.avg * s.n + 9) / (s.n + 3) : 0; };   // une seule note 5/5 ne suffit pas à passer premier
+  window.amhSort = {
+    top: (a, b) => note(b) - note(a) || newerFirst(a, b),
+    trend: (a, b) => (trend.get(modKey(b)) || 0) - (trend.get(modKey(a)) || 0) || newerFirst(a, b)
+  };
+  $('sort-select').append(new Option('Mieux notés', 'top'), new Option('Tendances de la semaine', 'trend'));
+  const fmt = v => v.toFixed(1).replace('.', ',');
+
+  const strip = el('section', { id: 'amh-trend', className: 'playlist-bar hidden' }, '<h3><i class="fa-solid fa-fire"></i> Tendances de la semaine</h3><div class="amh-strip"></div>');
+  $('category-bar').before(strip);
+  strip.addEventListener('click', openTile);
+  function paintTrend() {
+    const byKey = modMap();
+    const best = [...trend].sort((a, b) => b[1] - a[1]).map(x => byKey.get(x[0])).filter(Boolean).slice(0, 6);
+    const show = best.length && currentSection === 'all' && !$('search-input').value.trim() && !favOnly && !newOnly;
+    strip.classList.toggle('hidden', !show);
+    if (show) strip.lastElementChild.innerHTML = tiles(best);
+  }
+  const oFilter = window.filterMods;
+  window.filterMods = function () {
+    track();
+    const n = allMods.filter(isFresh).length;
+    newBtn.innerHTML = `<i class="fa-solid fa-bolt"></i> Depuis ta visite <span class="n">${n}</span>`;
+    oFilter.apply(this, arguments);
+    paintTrend();
+  };
+
+  async function loadStats() {
+    if (!sb) return;
+    const r = await sb.rpc('amh_rating_stats').range(0, 4999);
+    if (r.error) console.warn('Notes indisponibles (lance social.sql) :', r.error.message);
+    else { rateOk = true; stats = new Map((r.data || []).map(x => [x.mod_key, { avg: +x.avg, n: +x.n }])); }
+    const t = await sb.rpc('amh_trending');
+    if (!t.error) trend = new Map((t.data || []).map(x => [x.mod_key, +x.n]));
+    if (allMods.length) { filterMods(); if (!$('mod-modal').classList.contains('hidden')) paintRating(); }
+  }
+  function countClick(m) {
+    if (sb && m) sb.rpc('amh_track_download', { k: modKey(m), v: vid() }).then(r => { if (r.error) console.warn(r.error.message); });
+  }
+  const onDownload = e => {
+    if (e.type === 'auxclick' && e.button !== 1) return;
+    const a = e.target.closest('a.dl, #modal-link'); if (!a) return;
+    const card = a.closest('.card');
+    countClick(card ? (window.currentFilteredMods || [])[+card.dataset.i] : modalMod);
+  };
+  // phase de capture : la fiche bloque la propagation des clics
+  document.addEventListener('click', onDownload, true);
+  document.addEventListener('auxclick', onDownload, true);
+
+  const rating = el('div', { className: 'amh-stars' });
+  $('modal-desc').before(rating);
+  let myStars = 0, asked = '';
+  function paintRating() {
+    rating.classList.toggle('hidden', !rateOk);
+    if (!rateOk || !modalMod) return;
+    const s = stats.get(modKey(modalMod));
+    rating.innerHTML = [1, 2, 3, 4, 5].map(i => `<button type="button" data-s="${i}" aria-label="Noter ${i} sur 5" aria-pressed="${i === myStars}"><i class="fa-${i <= myStars ? 'solid' : 'regular'} fa-star"></i></button>`).join('') +
+      `<span>${s ? `<b>${fmt(s.avg)}/5</b> (${s.n} avis)` : 'Pas encore noté'}${myStars ? ' · ta note : ' + myStars : ''}</span>`;
+  }
+  async function loadMine() {
+    const m = modalMod, u = me(); myStars = 0; asked = m ? modKey(m) : ''; paintRating();
+    if (!sb || !u || !m || !rateOk) return;
+    const k = asked, r = await sb.from('mod_ratings').select('stars').eq('user_id', u.id).eq('mod_key', k).maybeSingle();
+    if (k === asked && r.data) { myStars = r.data.stars; paintRating(); }
+  }
+  rating.addEventListener('click', async e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const u = me(), m = modalMod;
+    if (!u) { closeModal(); toast('Connecte-toi pour noter un mod'); return openAuth('login'); }
+    const v = +b.dataset.s, k = modKey(m);
+    const r = v === myStars
+      ? await sb.from('mod_ratings').delete().eq('user_id', u.id).eq('mod_key', k)
+      : await sb.from('mod_ratings').upsert({ user_id: u.id, mod_key: k, stars: v }, { onConflict: 'user_id,mod_key' });
+    if (r.error) return toast('Note non enregistrée : ' + r.error.message);
+    myStars = v === myStars ? 0 : v;
+    toast(myStars ? 'Note enregistrée' : 'Note retirée');
+    await loadStats(); paintRating();
+  });
+
+  const oCard = window.cardHTML;
+  window.cardHTML = function (mod) {
+    const s = stats.get(modKey(mod));
+    let html = oCard.apply(this, arguments);
+    if (s) html = html.replace('<h3 ', () => `<span class="amh-rm"><i class="fa-solid fa-star"></i> ${fmt(s.avg)} (${s.n})</span><h3 `);
+    if (isFresh(mod)) html = html.replace('<span class="ver">', '<span class="pnew">Pour toi</span><span class="ver">');
+    return html;
+  };
+
+  /* ---------- Lien direct vers un mod + mods similaires ---------- */
+  const copySource = window.copyLink;
+  window.copyLink = function () { if (modalMod) share('mod=' + hash(modKey(modalMod)), modalMod.title); };
+  const act = document.querySelector('#mod-modal .mact');
+  const srcBtn = el('button', { type: 'button', className: 'btn o' }, '<i class="fa-solid fa-arrow-up-right-from-square"></i> Copier le lien source');
+  srcBtn.addEventListener('click', () => copySource());
+  act.insertBefore(srcBtn, $('modal-report'));
+  const sim = el('div', { id: 'amh-sim' }, '<h4>Mods similaires</h4><div class="amh-strip"></div>');
+  act.after(sim);
+  sim.addEventListener('click', openTile);
+  function paintSimilar(mod) {
+    const generic = /^(Communauté KingMods|NetMods|FS25\.net|GIANTS \/ ModHub|Moddeur|Membre)$/i;
+    const vague = /^(Nouveauté KingMods|ModHub Officiel|Autre|Matériel)$/i;
+    const words = t => String(t || '').toLowerCase().split(/[^a-z0-9à-ÿ]+/).filter(w => w.length > 2);
+    const mine = new Set(words(mod.title));
+    const list = allMods.filter(m => modKey(m) !== modKey(mod)).map(m => ({ m, s:
+      (mod.author && !generic.test(mod.author) && m.author === mod.author ? 3 : 0) +
+      (mod.category && !vague.test(mod.category) && m.category === mod.category ? 2 : 0) +
+      Math.min(words(m.title).filter(w => mine.has(w)).length, 3) }))
+      .filter(x => x.s > 0).sort((a, b) => b.s - a.s || newerFirst(a.m, b.m)).slice(0, 4).map(x => x.m);
+    sim.classList.toggle('hidden', !list.length);
+    sim.lastElementChild.innerHTML = tiles(list);
+  }
+  const oOpen = window.openModal;
+  window.openModal = function (i, override) {
+    oOpen.apply(this, arguments);
+    const m = override || window.currentFilteredMods[i]; if (!m) return;
+    paintSimilar(m); loadMine(); setUrl('mod=' + hash(modKey(m)));
+  };
+  new MutationObserver(() => {
+    if ($('mod-modal').classList.contains('hidden') && /[?&]mod=/.test(location.search)) setUrl('');
+  }).observe($('mod-modal'), { attributes: true, attributeFilter: ['class'] });
+
+  /* ---------- Partage des playlists et des Top ---------- */
+  const shareBtn = (query, title) => `<button type="button" class="pl-mini" data-share="${esc(query)}" data-title="${esc(title)}" title="Partager" aria-label="Partager"><i class="fa-solid fa-share-nodes"></i></button>`;
+  const oBar = window.renderPlaylistsBar;
+  window.renderPlaylistsBar = function () {
+    oBar.apply(this, arguments);
+    const p = openPlaylistId && listPl().find(x => x.id === openPlaylistId);
+    if (p) $('playlist-pills').insertAdjacentHTML('beforeend', shareBtn('playlist=' + encodeURIComponent(p.id), p.name));
+  };
+  const oTop = window.topCardHTML;
+  window.topCardHTML = function (p) {
+    return oTop.apply(this, arguments)
+      .replace('<article class="top-card', () => `<article data-top="${esc(p.id)}" class="top-card`)
+      .replace('</header>', () => shareBtn('top=' + encodeURIComponent(p.id), p.name) + '</header>');
+  };
+  // Playlists publiques des membres : bouton sur leur profil
+  new MutationObserver(() => {
+    const box = $('prof-pls');
+    box.querySelectorAll('.pp-block').forEach((b, i) => {
+      const x = box._blocks && box._blocks[i], who = $('prof-modal').dataset.share;
+      if (!x || b.dataset.pl) return;
+      b.dataset.pl = x.pl.id;
+      b.querySelector('h5').insertAdjacentHTML('beforeend', ' ' + shareBtn(who + '&pl=' + encodeURIComponent(x.pl.id), x.pl.name));
+    });
+  }).observe($('prof-pls'), { childList: true });
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button[data-share]');
+    if (b) share(b.dataset.share, b.dataset.title);
+  });
+
+  /* ---------- Badges de profil ---------- */
+  const badgeBox = after => { const d = el('div', { className: 'amh-badges hidden' }); after.after(d); return d; };
+  const mineBox = badgeBox($('a-stats')), profBox = badgeBox($('prof-stats'));
+  function paintBadges(box, userId, since, locked) {
+    const n = allMods.filter(m => m.userId === userId).length;
+    const list = [
+      [n >= 1, 'fa-medal', 'Premier mod accepté'],
+      [n >= 10, 'fa-trophy', '10 mods publiés'],
+      [since && Date.now() - since >= 365 * 864e5, 'fa-cake-candles', 'Membre depuis 1 an']
+    ].filter(b => locked || b[0]);
+    box.innerHTML = list.map(b => `<span class="amh-badge ${b[0] ? '' : 'off'}" title="${b[0] ? 'Obtenu' : 'Pas encore obtenu'}"><i class="fa-solid ${b[0] ? b[1] : 'fa-lock'}"></i> ${b[2]}</span>`).join('');
+    box.classList.toggle('hidden', !list.length);
+  }
+  const oAcc = window.renderAcc;
+  window.renderAcc = function () {
+    oAcc.apply(this, arguments);
+    const u = me(); if (u) paintBadges(mineBox, u.id, u.created, true);
+  };
+  let badgeAsk = 0;
+  document.addEventListener('amh-profile', async e => {
+    const who = e.detail, t = ++badgeAsk;
+    profBox.classList.add('hidden');
+    if (!who) return;
+    paintBadges(profBox, who, 0);
+    if (!sb) return;
+    const r = await sb.rpc('amh_public_profile', { uid: who });
+    if (t === badgeAsk && r.data) paintBadges(profBox, who, Date.parse(r.data.created_at) || 0);
+  });
+
+  /* ---------- Ouverture depuis un lien partagé ---------- */
+  const q = new URLSearchParams(location.search);
+  const wantMod = q.get('mod'), wantPl = q.get('playlist'), wantTop = q.get('top'), wantMpl = q.get('pl');
+  let tries = 0;
+  if (wantMod || wantPl || wantTop || wantMpl) (function open() {
+    const m = wantMod && allMods.find(x => hash(modKey(x)) === wantMod);
+    const ready = allMods.length && (wantMod ? m
+      : wantPl ? listPl().some(p => p.id === wantPl)
+      : wantTop ? listTop().some(p => p.id === wantTop)
+      : [...$('prof-pls').querySelectorAll('.pp-block')].some(b => b.dataset.pl === wantMpl));
+    if (!ready) return tries++ < 60 ? setTimeout(open, 250) : toast('Ce lien ne mène plus à rien : contenu introuvable');
+    if (m) return openModal(-1, m);
+    if (wantPl) { setUrl(''); setSectionTab('ranking'); openPlaylist(wantPl); return $('playlist-panel').scrollIntoView(); }
+    if (wantTop) {
+      setUrl(''); setSectionTab('top'); topFilter = 'ALL'; renderTops();
+      const card = [...document.querySelectorAll('[data-top]')].find(c => c.dataset.top === wantTop);
+      if (card) card.scrollIntoView({ block: 'center' });
+      return;
+    }
+    [...$('prof-pls').querySelectorAll('.pp-block')].find(b => b.dataset.pl === wantMpl).scrollIntoView({ block: 'center' });
+  })();
+
+  renderPlaylistsBar(); if (allMods.length) filterMods();
+  loadStats();
+  setInterval(() => { if (!document.hidden) loadStats(); }, 300000);
 })();
 </script>
 </body>
