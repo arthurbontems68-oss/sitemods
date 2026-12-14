@@ -44,7 +44,7 @@
       CE.prototype = w.Event.prototype; w.CustomEvent = CE;
     }
     if (!w.CSS) w.CSS = {};
-    if (!w.CSS.escape) w.CSS.escape = function (s) { return String(s).replace(/[^a-zA-Z0-9_ -￿-]/g, function (c) { return '\\' + c; }); };
+    if (!w.CSS.escape) w.CSS.escape = function (s) { return String(s).replace(/[^a-zA-Z0-9_ - -]/g, function (c) { return '\\' + c; }); };
     if (!w.requestAnimationFrame) w.requestAnimationFrame = function (f) { return setTimeout(function () { f(new Date().getTime()); }, 16); };
     // Anciens Safari / Chrome sans IntersectionObserver : les cartes s'affichent directement
     if (!w.IntersectionObserver) {
@@ -1094,7 +1094,7 @@ const $ = id => document.getElementById(id);
 const srcLabel = s => s === 'KingMods' ? 'KingMods' : s;
 /* Heure réelle d'un mod : les mods postés à la main ont une heure exacte (ts), les autres seulement un jour */
 const modTime = m => m.ts || parseDate(m.date);
-const modKey = m => m.sourceUrl || m.title;
+const modKey = m => m._key || m.sourceUrl || m.title;
 const favKey = modKey;
 
 function sanitizeImgUrl(url) {
@@ -2979,6 +2979,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     list = allMods.filter(m => member ? m.userId === mod.userId : m.source === mod.source && (m.author || 'Moddeur') === name)
       .sort((a, b) => parseDate(b.date) - parseDate(a.date));
     shown = 24;
+    box().dataset.share = member ? 'profil=' + encodeURIComponent(mod.userId) : 'auteur=' + encodeURIComponent(name) + '&source=' + encodeURIComponent(mod.source);
     const generic = /^(Communauté KingMods|NetMods|FS25\.net|GIANTS \/ ModHub|Moddeur)$/.test(name);
     $('prof-role').textContent = member ? 'Membre NetMods' : 'Auteur ' + srcLabel(mod.source);
     $('prof-bio').textContent = member ? 'Pas encore de bio.'
@@ -4048,6 +4049,306 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   setInterval(() => { if (!document.hidden) load(); }, 60000);   // les visiteurs déjà sur le site reçoivent aussi le nouveau fond
   load();
+})();
+</script>
+<!-- ===================== ADMIN : modifier / supprimer les mods publiés + partage de profil ===================== -->
+<style>
+.amh-ed{display:none!important}
+body.amh-edit .amh-ed{display:inline-flex!important}
+body.amh-edit .pl-mini.amh-ed{display:grid!important}
+body.amh-edit #acc-menu .amh-ed{display:flex!important}
+#edit-modal,#trash-modal{z-index:170}
+#edit-form .fld select,#edit-form .fld input[type=file]{width:100%;height:46px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 16px}
+#edit-form .fld input[type=file]{padding:10px 16px;font-size:13px}
+#edit-form .fld textarea{height:130px;resize:vertical}
+</style>
+
+<div id="edit-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+  <div class="mbox subbox">
+    <div class="subhead">
+      <h2 id="edit-title">Modifier le mod</h2>
+      <button type="button" class="ibtn" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="edit-form" novalidate>
+      <p id="edit-err" class="err hidden" role="alert"></p>
+      <div class="fld"><label for="ed-title">Nom du mod</label><input id="ed-title" maxlength="120"></div>
+      <div class="fld"><label for="ed-author">Auteur</label><input id="ed-author" maxlength="60"></div>
+      <div class="sub-row">
+        <div class="fld"><label for="ed-version">Version du jeu</label><input id="ed-version" maxlength="12"></div>
+        <div class="fld"><label for="ed-category">Catégorie</label><input id="ed-category" maxlength="60" list="ed-cats"><datalist id="ed-cats"></datalist></div>
+      </div>
+      <div class="fld"><label for="ed-description">Description</label><textarea id="ed-description" maxlength="2000"></textarea></div>
+      <div class="fld"><label for="ed-sourceUrl">Lien de téléchargement (https)</label><input id="ed-sourceUrl" type="url" maxlength="500"></div>
+      <div class="fld"><label for="ed-image">Adresse de l’image (https)</label><input id="ed-image" type="url" maxlength="600"></div>
+      <div class="fld"><label for="ed-file">Ou importer une nouvelle image</label><input id="ed-file" type="file" accept="image/*"></div>
+      <button class="btn y sub" type="submit" id="ed-save"><i class="fa-solid fa-check"></i> Enregistrer pour tout le monde</button>
+    </form>
+  </div>
+</div>
+
+<div id="trash-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="trash-title">
+  <div class="mbox subbox">
+    <div class="subhead">
+      <h2 id="trash-title">Mods modifiés ou supprimés</h2>
+      <button type="button" class="ibtn" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="trash-list"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- Modifier / supprimer les mods (table Supabase mod_overrides) ---------- */
+(function () {
+  const sb = window.amhSb;
+  if (!sb) return;
+  const FIELDS = ['title', 'author', 'version', 'category', 'description', 'sourceUrl', 'image'];
+  const CACHE = 'amh-mod-overrides';
+  let over = new Map((store.get(CACHE, []) || []).map(r => [r.mod_key, r]));
+  let editing = null, ready = true, busy = false;
+  const canEdit = () => isAdmin && !!me() && window.amhRole === 'admin';
+
+  /* Applique les changements sur la liste (la clé d'origine est gardée : favoris, playlists et Top restent liés) */
+  function apply() {
+    allMods.forEach(m => {
+      if (!m._key) m._key = m.sourceUrl || m.title;
+      const o = over.get(m._key);
+      if (o && !o.hidden) FIELDS.forEach(f => { if (typeof (o.data || {})[f] === 'string') m[f] = o.data[f]; });
+    });
+    allMods = allMods.filter(m => !(over.get(m._key) || {}).hidden);
+    allMods.forEach((m, i) => m._i = i);
+  }
+  const oBC = window.buildCategories;
+  window.buildCategories = function () {
+    apply();
+    if (allMods.length) {
+      $('mod-counter').innerHTML = `<i class="fa-solid fa-database"></i> <strong>${allMods.length}</strong> mods en ligne`;
+      countUp($('stat-total'), allMods.length);
+      countUp($('stat-hub'), allMods.filter(m => m.source === 'ModHub').length);
+      countUp($('stat-king'), allMods.filter(m => m.source === 'KingMods').length);
+      countUp($('stat-cats'), new Set(allMods.map(m => m.category).filter(Boolean)).size);
+      $('foot-count').textContent = `${allMods.length} mods · mis à jour automatiquement`;
+      const last = [...allMods].sort(newerFirst)[0];
+      setImg($('hero-img'), last.image, last);
+      $('hero-cap').textContent = 'Dernier ajout : ' + last.title; $('hero-cap').href = last.sourceUrl || '#';
+    }
+    return oBC.apply(this, arguments);
+  };
+
+  function redraw() {
+    buildCategories(); filterMods(); renderPlaylistsBar();
+    if (currentSection === 'top') renderTops();
+  }
+  async function load() {
+    const rows = [];
+    for (let from = 0; ; from += 1000) {
+      const r = await sb.from('mod_overrides').select('mod_key,data,hidden').order('mod_key').range(from, from + 999);
+      if (r.error) { ready = false; console.warn('Modifications des mods indisponibles (lance mods-admin.sql) :', r.error.message); return; }
+      rows.push(...r.data);
+      if (r.data.length < 1000) break;
+    }
+    ready = true;
+    over = new Map(rows.map(r => [r.mod_key, r]));
+    store.set(CACHE, rows);
+    if (allMods.length) await loadMods();   // repart des données d'origine, puis applique les changements
+  }
+
+  async function write(row) {
+    if (!canEdit()) { toast('Réservé à l’admin'); return false; }
+    const r = await sb.from('mod_overrides').upsert(row, { onConflict: 'mod_key' }).select();
+    if (r.error || !r.data.length) {
+      console.warn(r.error);
+      toast(ready ? 'Action impossible : ' + (r.error ? r.error.message : 'droits insuffisants') : 'Lance d’abord le fichier mods-admin.sql dans Supabase');
+      return false;
+    }
+    over.set(row.mod_key, row); store.set(CACHE, [...over.values()]);
+    return true;
+  }
+
+  async function removeMod(m) {
+    if (!m || !confirm(`Supprimer « ${m.title} » du site pour tout le monde ?\nTu pourras le restaurer depuis le menu du compte.`)) return;
+    const key = m._key || modKey(m), o = over.get(key);
+    if (await write({ mod_key: key, data: Object.assign({}, o && o.data, { _title: m.title }), hidden: true })) {
+      closeModal(); redraw(); toast('Mod supprimé');
+    }
+  }
+
+  function openEdit(m) {
+    if (!m || !canEdit()) return;
+    editing = m;
+    $('edit-form').reset(); $('edit-err').classList.add('hidden');
+    FIELDS.forEach(f => { $('ed-' + f).value = m[f] || ''; });
+    $('ed-cats').innerHTML = [...new Set(allMods.map(x => x.category).filter(Boolean))].sort().map(c => `<option value="${esc(c)}"></option>`).join('');
+    $('edit-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    $('ed-title').focus();
+  }
+  const shut = id => { $(id).classList.add('hidden'); document.body.style.overflow = ''; };
+  const fail = msg => { const e = $('edit-err'); e.textContent = msg; e.classList.remove('hidden'); e.scrollIntoView({ block: 'nearest' }); };
+
+  $('edit-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const m = editing; if (!m || busy) return;
+    $('edit-err').classList.add('hidden');
+    const changed = {};
+    FIELDS.forEach(f => { const v = $('ed-' + f).value.trim(); if (v !== String(m[f] || '').trim()) changed[f] = v; });
+    const file = $('ed-file').files[0];
+    if ('title' in changed && changed.title.length < 2) return fail('Le nom du mod est trop court.');
+    for (const f of ['sourceUrl', 'image']) if (changed[f] && !/^https:\/\/[^\s'"<>\\]+$/.test(changed[f])) return fail('Les adresses doivent commencer par https://');
+    if (file && (!file.type.startsWith('image/') || file.size > 10e6)) return fail('Image invalide ou trop lourde (10 Mo maximum).');
+    busy = true; $('ed-save').disabled = true;
+    try {
+      if (file) {
+        const blob = await (await fetch(await fileToData(file, 1200, 675, .82))).blob();
+        const path = `${me().id}/edit-${rid()}.jpg`;
+        const up = await sb.storage.from('mod-images').upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+        changed.image = sb.storage.from('mod-images').getPublicUrl(path).data.publicUrl;
+      }
+      if (!Object.keys(changed).length) { shut('edit-modal'); return; }
+      const key = m._key || modKey(m), o = over.get(key);
+      const data = Object.assign({}, o && o.data, changed);
+      data._title = changed.title || m.title;
+      if (await write({ mod_key: key, data, hidden: false })) {
+        Object.assign(m, changed);
+        shut('edit-modal'); closeModal(); redraw(); toast('Mod modifié');
+      }
+    } catch (err) {
+      console.warn(err); fail('Enregistrement impossible : ' + ((err && err.message) || 'image illisible'));
+    } finally { busy = false; $('ed-save').disabled = false; }
+  });
+
+  /* Liste des mods modifiés / supprimés */
+  function renderTrash() {
+    const rows = [...over.values()];
+    $('trash-list').innerHTML = rows.map(r => `<article class="sub-item">
+      <span class="st ${r.hidden ? 'rejected' : 'pending'}">${r.hidden ? 'Supprimé' : 'Modifié'}</span>
+      <h3>${esc((r.data || {})._title || r.mod_key)}</h3><small>${esc(r.mod_key)}</small>
+      <div class="row2" style="margin-top:0"><button type="button" class="btn soft s" data-restore="${esc(r.mod_key)}"><i class="fa-solid fa-rotate-left"></i> ${r.hidden ? 'Restaurer' : 'Annuler les modifications'}</button></div>
+    </article>`).join('') || '<div class="empty">Aucun mod modifié ou supprimé.</div>';
+  }
+  async function restore(key) {
+    if (!canEdit()) return;
+    const o = over.get(key); if (!o) return;
+    if (o.hidden && Object.keys(o.data || {}).some(f => FIELDS.includes(f))) {   // restaurer en gardant les modifications
+      if (!(await write({ mod_key: key, data: o.data, hidden: false }))) return;
+    } else {
+      const r = await sb.from('mod_overrides').delete().eq('mod_key', key).select();
+      if (r.error || !r.data.length) return toast('Action impossible : ' + (r.error ? r.error.message : 'droits insuffisants'));
+      over.delete(key); store.set(CACHE, [...over.values()]);
+    }
+    await loadMods(); redraw(); renderTrash(); toast('Restauré');
+  }
+
+  /* Boutons sur les cartes et dans la fiche */
+  const oCard = window.cardHTML;
+  window.cardHTML = function (mod, idx) {
+    return oCard.apply(this, arguments).replace('<div class="cfoot-act">', `<div class="cfoot-act">
+      <button type="button" class="pl-mini amh-ed" data-ed="edit" title="Modifier ce mod" aria-label="Modifier ce mod"><i class="fa-solid fa-pen"></i></button>
+      <button type="button" class="pl-mini amh-ed" data-ed="del" title="Supprimer ce mod" aria-label="Supprimer ce mod"><i class="fa-regular fa-trash-can"></i></button>`);
+  };
+  $('mods-grid').addEventListener('click', e => {
+    const b = e.target.closest('[data-ed]'); if (!b) return;
+    const m = (window.currentFilteredMods || [])[+b.closest('.card').dataset.i];
+    b.dataset.ed === 'edit' ? openEdit(m) : removeMod(m);
+  });
+  const act = document.querySelector('#mod-modal .mact');
+  [['pen', 'Modifier', () => openEdit(modalMod)], ['trash-can', 'Supprimer', () => removeMod(modalMod)]].forEach(([icon, label, fn]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn o amh-ed'; b.innerHTML = `<i class="fa-solid fa-${icon}"></i> ${label}`;
+    b.addEventListener('click', fn);
+    act.insertBefore(b, act.querySelector('.sp'));
+  });
+
+  /* Menu du compte */
+  const mb = document.createElement('button');
+  mb.type = 'button'; mb.className = 'amh-ed';
+  mb.innerHTML = '<i class="fa-solid fa-trash-arrow-up"></i> Mods modifiés / supprimés';
+  $('sub-menu-admin').after(mb);
+  mb.addEventListener('click', () => {
+    $('acc-menu').classList.add('hidden'); renderTrash();
+    $('trash-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  });
+
+  const oSync = window.syncAdminUI;
+  window.syncAdminUI = function () {
+    oSync.apply(this, arguments);
+    document.body.classList.toggle('amh-edit', canEdit());
+    if (!canEdit()) ['edit-modal', 'trash-modal'].forEach(id => { if (!$(id).classList.contains('hidden')) shut(id); });
+  };
+
+  ['edit-modal', 'trash-modal'].forEach(id => {
+    $(id).addEventListener('click', e => {
+      if (e.target.id === id || e.target.closest('[data-close]')) return shut(id);
+      const r = e.target.closest('[data-restore]'); if (r) restore(r.dataset.restore);
+    });
+    $(id).addEventListener('keydown', e => { if (e.key === 'Escape') shut(id); e.stopPropagation(); });
+  });
+
+  syncAdminUI();
+  load();
+})();
+
+/* ---------- Partage d'un profil par URL ---------- */
+(function () {
+  const base = () => location.href.split(/[?#]/)[0];
+  const setUrl = q => { try { history.replaceState(null, '', base() + (q ? '?' + q : '') + location.hash); } catch (e) {} };
+
+  async function share(q, name) {
+    const url = base() + '?' + q;
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+      try { return await navigator.share({ title: 'Profil de ' + name + ' sur NetMods', url }); }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('Lien du profil copié'); }
+    catch (e) { prompt('Copie ce lien :', url); }
+  }
+  function button(cls) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn soft s ' + cls;
+    b.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Partager le profil';
+    return b;
+  }
+
+  // Fenêtre de profil public
+  const box = $('prof-modal'), pb = button('pshare');
+  $('prof-follow').after(pb);
+  pb.addEventListener('click', () => share(box.dataset.share, $('prof-name').textContent));
+  // L'adresse de la page suit le profil ouvert
+  let wasOpen = false;
+  new MutationObserver(() => {
+    const open = !box.classList.contains('hidden');
+    if (open) setUrl(box.dataset.share); else if (wasOpen) setUrl('');
+    wasOpen = open;
+  }).observe(box, { attributes: true, attributeFilter: ['class', 'data-share'] });
+
+  // Mon compte : partager mon propre profil
+  const mine = button('');
+  $('a-meta').after(mine);
+  mine.addEventListener('click', () => { const u = me(); if (u) share('profil=' + encodeURIComponent(u.id), u.name); });
+  const oRA = window.renderAcc;
+  window.renderAcc = function () { oRA.apply(this, arguments); mine.classList.toggle('hidden', !window.amhSb); };
+
+  // Ouverture depuis un lien partagé
+  const p = new URLSearchParams(location.search);
+  const id = p.get('profil'), author = p.get('auteur'), source = p.get('source');
+  if (!id && !(author && source)) return;
+  let tries = 0;
+  (async function open() {
+    if (!allMods.length && tries++ < 60) return setTimeout(open, 250);
+    if (!id) {
+      if (allMods.some(m => m.source === source && (m.author || 'Moddeur') === author)) return window.amhOpenProfile({ source, author });
+      return toast('Profil introuvable');
+    }
+    let name = (allMods.find(m => m.userId === id) || {}).author;
+    if (window.amhSb) {
+      const r = await window.amhSb.rpc('amh_public_profile', { uid: id });
+      if (r.data && r.data.name) name = r.data.name;
+    }
+    // les mods des membres arrivent après mods.json
+    for (let i = 0; i < 12 && !allMods.some(m => m.userId === id); i++) await new Promise(ok => setTimeout(ok, 250));
+    if (!name) name = (allMods.find(m => m.userId === id) || {}).author;
+    if (!name) return toast('Profil introuvable');
+    window.amhOpenProfile({ source: 'Membre', userId: id, author: name });
+  })();
 })();
 </script>
 </body>
