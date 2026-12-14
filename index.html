@@ -670,6 +670,23 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
     </div>
   </div>
 </div></header>
+<!-- ===================== PAGE /admin : fond du site (affiché via le bouton « Fond du site ») ===================== -->
+<style>
+#adm-bg{width:calc(100% - 40px);max-width:1240px;margin:0 auto 24px}
+#adm-bg.hidden,html.adm-locked #adm-bg{display:none!important}
+</style>
+<section id="adm-bg" class="hidden" aria-label="Fond du site">
+  <div class="panel-card">
+    <h4>Fond du site</h4>
+    <p class="hint">Cette image s’affiche en fond du site pour tous les visiteurs.</p>
+    <div class="admin-row" id="bg-admin" style="align-items:center;margin-top:12px">
+      <span class="admin-lbl">Image de fond du site (pour tout le monde)</span>
+      <label class="btn c s" style="cursor:pointer"><i class="fa-solid fa-image"></i> Importer une image<input type="file" id="bg-file" accept="image/*" hidden></label>
+      <span id="bg-presets" class="bg-presets" role="group" aria-label="Fonds proposés"></span>
+      <button type="button" class="btn danger s" id="bg-clear"><i class="fa-regular fa-trash-can"></i> Retirer le fond</button>
+    </div>
+  </div>
+</section>
 
 <section class="hero" id="hero">
   <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
@@ -712,42 +729,6 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
 
     <div class="pl-gallery" id="pl-gallery"></div>
 
-    <div id="admin-panel" class="admin-box hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <span class="admin-badge"><i class="fa-solid fa-user-shield"></i> Mode Admin actif</span>
-        <button type="button" class="btn g s" onclick="exitAdminMode()">Quitter le mode Admin</button>
-      </div>
-      <div class="admin-row" id="bg-admin" style="align-items:center">
-        <span class="admin-lbl">Image de fond du site (pour tout le monde)</span>
-        <label class="btn c s" style="cursor:pointer"><i class="fa-solid fa-image"></i> Importer une image<input type="file" id="bg-file" accept="image/*" hidden></label>
-        <span id="bg-presets" class="bg-presets" role="group" aria-label="Fonds proposés"></span>
-        <button type="button" class="btn danger s" id="bg-clear"><i class="fa-regular fa-trash-can"></i> Retirer le fond</button>
-      </div>
-      <div class="admin-row">
-        <input id="new-playlist-name" type="text" maxlength="40" placeholder="Nouvelle playlist (ex: Top Tracteurs FS25)...">
-        <input id="new-playlist-group" type="text" maxlength="30" list="pl-groups-list" placeholder="Catégorie (ex: Tracteurs, Maps...)">
-        <datalist id="pl-groups-list"></datalist>
-        <button type="button" class="btn y s" onclick="createPlaylist()"><i class="fa-solid fa-plus"></i> Créer playlist</button>
-        <button type="button" class="btn danger s" onclick="deleteCurrentPlaylist()"><i class="fa-regular fa-trash-can"></i> Supprimer la playlist choisie</button>
-      </div>
-      <div class="admin-row">
-        <span class="admin-lbl">Playlist à gérer</span>
-        <select id="admin-pl-select" onchange="adminPickPlaylist(this.value)" aria-label="Playlist à gérer"></select>
-      </div>
-      <div class="admin-row">
-        <span class="admin-lbl">Catégorie de cette playlist</span>
-        <input id="pl-group-input" type="text" maxlength="30" list="pl-groups-list" placeholder="Vide = sans catégorie">
-        <button type="button" class="btn c s" onclick="setCurrentPlaylistGroup()"><i class="fa-solid fa-folder-tree"></i> Appliquer la catégorie</button>
-      </div>
-      <div class="admin-row">
-        <input id="admin-mod-search" type="search" oninput="renderAdminPickers()" placeholder="Chercher un mod à ajouter...">
-        <select id="admin-mod-select" aria-label="Choisir un mod à ajouter"></select>
-        <button type="button" class="btn c s" onclick="addSelectedModToPlaylist()"><i class="fa-solid fa-plus"></i> Ajouter à la playlist</button>
-      </div>
-      <div class="admin-lbl" id="admin-pl-items-title"></div>
-      <div class="pl-items" id="admin-pl-items"></div>
-      <p style="font-size:12.5px;color:var(--mute)">Tes changements sont enregistrés automatiquement pour tous les visiteurs.</p>
-    </div>
   </section>
 
   <section id="top-panel" class="playlist-bar hidden" aria-label="Top des meilleurs mods">
@@ -1246,7 +1227,6 @@ async function loadOnlinePlaylists() {
 }
 function syncAdminUI() {
   $('admin-btn').classList.toggle('active-admin', isAdmin);
-  $('admin-panel').classList.toggle('hidden', !isAdmin);
   $('top-admin').classList.toggle('hidden', !isAdmin);
   renderPlaylistsBar();
   renderTops();
@@ -1393,24 +1373,8 @@ function keepSel(sel, html) {
   if (v && [...sel.options].some(o => o.value === v)) sel.value = v;
 }
 function renderAdminPickers() {
-  if (!isAdmin || !$('admin-pl-select')) return;
+  if (!isAdmin || !$('top-select')) return;
   const byKey = modMap();
-  // Playlists
-  const pls = listPl(), cur = getActivePlaylist();
-  $('admin-pl-select').innerHTML = pls.map(p => `<option value="${esc(p.id)}" ${cur && p.id === cur.id ? 'selected' : ''}>${esc(p.name)}${plGroup(p) ? ' [' + esc(plGroup(p)) + ']' : ''} (${plKeys(p).length})</option>`).join('');
-  const have = new Set(cur ? cur.items || [] : []);
-  keepSel($('admin-mod-select'), modOptions(allMods.filter(m => !have.has(modKey(m))), $('admin-mod-search').value));
-  const items = cur ? plKeys(cur) : [];
-  // catégories de playlists : suggestions + valeur de la playlist choisie
-  const gl = $('pl-groups-list');
-  if (gl) gl.innerHTML = [...new Set(listPl().map(plGroup).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('');
-  const gi = $('pl-group-input');
-  if (gi && document.activeElement !== gi) gi.value = cur ? plGroup(cur) : '';
-  $('admin-pl-items-title').textContent = cur ? `Mods dans « ${cur.name} » (${items.length})` : '';
-  $('admin-pl-items').innerHTML = items.length ? items.map(k => {
-    const m = byKey.get(k);
-    return `<span class="pl-chip">${m ? plImg(m) : ''}<span title="${esc(m ? m.title : k)}">${esc(m ? m.title : 'Mod introuvable')}</span><button type="button" title="Retirer de la playlist" aria-label="Retirer de la playlist" data-act="pl-rm" data-k="${esc(k)}"><i class="fa-solid fa-xmark"></i></button></span>`;
-  }).join('') : '<span style="font-size:12.5px;color:var(--mute)">Cette playlist est vide.</span>';
   // Tops
   const tops = listTop();
   if (!tops.some(p => p.id === adminTopId)) adminTopId = tops[0] ? tops[0].id : null;
@@ -5079,6 +5043,25 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   $q('pw-modal').addEventListener('click', e => { if (e.target.id === 'pw-modal') shut(); });
   // les raccourcis du site (/, flèches) ne doivent pas gêner la saisie
   $q('pw-modal').addEventListener('keydown', e => { if (e.key === 'Escape') shut(); e.stopPropagation(); });
+})();
+</script>
+<script>
+/* Page /admin : bouton « Fond du site » dans la barre d'outils */
+(function () {
+  if (!window.amhAdminPage || !$('adm-bar') || !$('adm-bg')) return;
+  const panel = $('adm-bg'), btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'btn c s hidden';
+  btn.innerHTML = '<i class="fa-solid fa-image"></i> Fond du site';
+  $('adm-bar').querySelector('a').before(btn);
+  btn.addEventListener('click', () => panel.classList.toggle('hidden'));
+  const previous = window.renderAccBtn;
+  window.renderAccBtn = function () {
+    previous.apply(this, arguments);
+    const ok = !!me() && (window.amhRole === 'admin' || !!(window.amhPerms && window.amhPerms.playlists));
+    btn.classList.toggle('hidden', !ok);
+    if (!ok) panel.classList.add('hidden');
+  };
+  renderAccBtn();
 })();
 </script>
 </body>
