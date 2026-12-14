@@ -3609,6 +3609,8 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
       const ps = new Set(store.get(PSK(uid), []));
       fpls.filter(x => !ps.has(x.id)).forEach(x => out.unshift({ t: 'fpl', uid: x.user_id, name: authorName(x.user_id), title: x.name, n: 1, un: true }));
     }
+    const wait = window.amhPlWaiting || 0;
+    if (wait) out.unshift({ t: 'plrev', n: wait, un: true });
     return out;
   }
 
@@ -3624,6 +3626,8 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   }
 
   function itemHTML(i) {
+    if (i.t === 'plrev') return `<button type="button" class="nitem un" data-go="plrev"><span class="nic new"><i class="fa-solid fa-layer-group"></i></span>
+      <span class="nbody"><b>${i.n} playlist${i.n > 1 ? 's' : ''} à valider</b><small>Clique pour accepter ou refuser</small></span></button>`;
     if (i.t === 'new') {
       return `<button type="button" class="nitem ${i.un ? 'un' : ''}" data-go="new"><span class="nic new"><i class="fa-solid fa-wheat-awn"></i></span>
         <span class="nbody"><b>${i.n} nouveau${i.n > 1 ? 'x' : ''} mod${i.n > 1 ? 's' : ''} disponible${i.n > 1 ? 's' : ''}</b><small>${esc(i.titles.join(', '))}${i.n > i.titles.length ? '…' : ''}</small></span></button>`;
@@ -3680,7 +3684,8 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     e.stopPropagation();
     const b = e.target.closest('[data-go]'); if (!b) return;
     closePanel();
-    if (b.dataset.go === 'settings') openAcc('notifs');
+    if (b.dataset.go === 'plrev') { if (window.amhOpenPlReview) window.amhOpenPlReview(); }
+    else if (b.dataset.go === 'settings') openAcc('notifs');
     else if (b.dataset.go === 'mine') { const m = $('sub-menu-mine'); if (m) m.click(); }
     else if (b.dataset.go === 'profile') { if (window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: b.dataset.u, author: b.dataset.n }); }
     else if (b.dataset.go === 'new') { setSectionTab('all'); $('catalogue').scrollIntoView({ behavior: 'smooth' }); }
@@ -3738,6 +3743,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   document.addEventListener('amh-follow-changed', () => loadMyFol(true));
 
   window.amhNotifTab = syncPrefs;
+  window.amhNotifPaint = paint;
   refresh();
 })();
 
@@ -3791,7 +3797,9 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     toast('Playlist supprimée');
   }
 
-  const visTag = pl => pl.is_public
+  const visTag = pl => pl.is_public && window.amhPlStatus && window.amhPlStatus[pl.id] && window.amhPlStatus[pl.id] !== 'approved'
+    ? `<span class="mp-tag priv"><i class="fa-solid fa-${window.amhPlStatus[pl.id] === 'rejected' ? 'xmark' : 'clock'}"></i> ${window.amhPlStatus[pl.id] === 'rejected' ? 'Refusée' : 'En attente de validation'}</span>`
+    : pl.is_public
     ? '<span class="mp-tag pub"><i class="fa-solid fa-globe"></i> Publique</span>'
     : '<span class="mp-tag priv"><i class="fa-solid fa-lock"></i> Privée</span>';
 
@@ -3862,12 +3870,12 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
       } else if (act === 'rm' && pl) {
         await patch(pid, { items: pl.items.filter(x => x !== k) });
       }
-    } finally { busy = false; render(); }
+    } finally { busy = false; if (window.amhPlSync) await window.amhPlSync(); render(); }
   });
 
   async function show() {
     if (loadedFor !== uid()) { mpl = []; render(); }
-    await load(); render();
+    await load(); if (window.amhPlSync) await window.amhPlSync(); render();
   }
 
   // Branchement sur le changement d'onglet du compte
@@ -4750,6 +4758,116 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   const previous = window.renderCards;
   window.renderCards = function () { previous.apply(this, arguments); between(); };
   between();
+})();
+</script>
+<!-- ===================== VALIDATION DES PLAYLISTS DES MEMBRES (lancer playlists-validation.sql) ===================== -->
+<style>
+#adm-pls{width:calc(100% - 40px);max-width:1240px;margin:0 auto 24px}
+#adm-pls.hidden,#mpub.hidden,html.adm-locked #adm-pls{display:none!important}
+#mpub{margin-top:30px}
+#mpub>h4{margin-bottom:14px}
+</style>
+<script>
+(function () {
+  const sb = window.amhSb;
+  if (!sb) return;
+  const isBoss = () => !!me() && window.amhRole === 'admin';
+  const modsOf = pl => (Array.isArray(pl.items) ? pl.items : []).map(modByKey).filter(Boolean);
+  const tiles = mods => `<div class="pl-tiles">${mods.map((m, i) => `<button type="button" class="pl-tile" data-mod="${i}">${plImg(m)}<b>${esc(m.title)}</b></button>`).join('')}</div>`;
+  let approved = [], waiting = [], names = {}, opened = null, ready = false;
+
+  /* Liste publique dans la section « Playlists » */
+  const box = document.createElement('div'); box.id = 'mpub'; box.className = 'hidden';
+  $('pl-gallery').after(box);
+  function renderPublic() {
+    const list = approved.filter(pl => modsOf(pl).length);
+    const cur = list.find(pl => String(pl.id) === opened);
+    if (!cur) opened = null;
+    box.classList.toggle('hidden', !list.length || !!openPlaylistId);
+    const by = pl => esc(names[pl.user_id] || 'Un membre');
+    box.innerHTML = cur
+      ? `<button type="button" class="pl-back" data-back><i class="fa-solid fa-arrow-left"></i> Playlists des membres</button>
+         <h4>${esc(cur.name)} · par ${by(cur)}</h4>${tiles(modsOf(cur))}`
+      : `<h4 class="pl-group-title"><i class="fa-solid fa-users"></i> Playlists des membres <em>${list.length}</em></h4>
+         <div class="pl-gallery">${list.map(pl => { const mods = modsOf(pl), pics = mods.slice(0, 4); return `<div class="pl-frame" role="button" tabindex="0" data-pl="${esc(String(pl.id))}">
+           <div class="pl-mosaic n${pics.length}">${pics.map(m => plImg(m)).join('')}<span class="pl-count"><i class="fa-solid fa-tractor"></i> ${mods.length} mod${mods.length > 1 ? 's' : ''}</span></div>
+           <h3>${esc(pl.name)}</h3><small>par ${by(pl)}</small></div>`; }).join('')}</div>`;
+  }
+  box.addEventListener('click', e => {
+    const f = e.target.closest('[data-pl]'), t = e.target.closest('[data-mod]');
+    if (e.target.closest('[data-back]')) { opened = null; renderPublic(); }
+    else if (f) { opened = f.dataset.pl; renderPublic(); }
+    else if (t) openModal(-1, modsOf(approved.find(pl => String(pl.id) === opened))[+t.dataset.mod]);
+  });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-pl]')) e.target.click(); });
+  const previous = window.renderPlaylistsBar;
+  window.renderPlaylistsBar = function () { previous.apply(this, arguments); renderPublic(); };
+
+  /* Page /admin : accepter ou refuser */
+  let panel = null, button = null;
+  if (window.amhAdminPage && $('adm-bar')) {
+    button = document.createElement('button'); button.type = 'button'; button.className = 'btn c s hidden';
+    $('adm-bar').querySelector('a').before(button);
+    panel = document.createElement('div'); panel.id = 'adm-pls'; panel.className = 'hidden';
+    $('adm-bar').after(panel);
+    button.addEventListener('click', () => panel.classList.toggle('hidden'));
+    panel.addEventListener('click', async e => {
+      const b = e.target.closest('[data-ok]'), t = e.target.closest('[data-mod]'), card = e.target.closest('[data-id]');
+      if (!card) return;
+      const pl = waiting.find(x => String(x.id) === card.dataset.id); if (!pl) return;
+      if (t) return openModal(-1, modsOf(pl)[+t.dataset.mod]);
+      if (!b) return;
+      b.disabled = true;
+      const ok = b.dataset.ok === '1';
+      const r = await sb.rpc('amh_pl_review', { p_id: String(pl.id), p_ok: ok, p_name: pl.name, p_items: pl.items });
+      if (r.error) toast('Action impossible : ' + r.error.message);
+      else toast(r.data ? (ok ? 'Playlist acceptée' : 'Playlist refusée') : 'La playlist a changé entre-temps, vérifie-la à nouveau');
+      sync();
+    });
+  }
+  function renderAdmin() {
+    if (!panel) return;
+    button.classList.toggle('hidden', !isBoss());
+    button.innerHTML = `<i class="fa-solid fa-layer-group"></i> Playlists à valider (${waiting.length})`;
+    if (!isBoss()) panel.classList.add('hidden');
+    panel.innerHTML = waiting.length ? waiting.map(pl => `<div class="panel-card" data-id="${esc(String(pl.id))}">
+        <h4>${esc(pl.name)} <small>par ${esc(names[pl.user_id] || 'Un membre')}</small></h4>${tiles(modsOf(pl))}
+        <div class="row2" style="margin-top:12px"><button type="button" class="btn y s" data-ok="1">Accepter</button><button type="button" class="btn danger s" data-ok="0">Refuser</button></div></div>`).join('')
+      : '<div class="panel-card">Aucune playlist en attente.</div>';
+  }
+  window.amhOpenPlReview = () => {
+    if (!window.amhAdminPage) { location.href = 'admin/#playlists'; return; }
+    if (panel) { panel.classList.remove('hidden'); panel.scrollIntoView({ behavior: 'smooth' }); }
+  };
+
+  async function sync() {
+    const all = () => sb.from('member_playlists').select('id,name,items,user_id').eq('is_public', true);
+    const a = await all().eq('status', 'approved').order('name');
+    if (a.error) return console.warn('Validation des playlists inactive (lance playlists-validation.sql) :', a.error.message);
+    approved = a.data || [];
+    const w = isBoss() ? await all().eq('status', 'pending').order('name') : { data: [] };
+    waiting = (w.data || []).filter(pl => Array.isArray(pl.items) && pl.items.length);
+    window.amhPlWaiting = waiting.length;
+    const u = me();
+    if (u) {
+      const mine = await sb.from('member_playlists').select('id,status').eq('user_id', u.id);
+      window.amhPlStatus = Object.fromEntries((mine.data || []).map(x => [x.id, x.status]));
+    } else window.amhPlStatus = {};
+    const ids = [...new Set(approved.concat(waiting).map(pl => pl.user_id))];
+    if (ids.length) {
+      const n = await sb.from('profiles').select('id,name').in('id', ids);
+      (n.data || []).forEach(x => { names[x.id] = x.name; });
+    }
+    renderPublic(); renderAdmin(); if (window.amhNotifPaint) window.amhNotifPaint();
+    if (!ready && panel && isBoss() && location.hash === '#playlists') { ready = true; window.amhOpenPlReview(); }
+  }
+  window.amhPlSync = sync;
+  let last = '';
+  setInterval(() => {   // changement de compte ou catalogue chargé
+    const now = (me() ? me().id : '') + window.amhRole + '/' + allMods.length;
+    if (now !== last) { last = now; sync(); }
+  }, 1500);
+  setInterval(() => { if (!document.hidden) sync(); }, 60000);
 })();
 </script>
 </body>
