@@ -4470,7 +4470,7 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
     if (!rateOk || !modalMod) return;
     const s = stats.get(modKey(modalMod));
     rating.innerHTML = [1, 2, 3, 4, 5].map(i => `<button type="button" data-s="${i}" aria-label="Noter ${i} sur 5" aria-pressed="${i === myStars}"><i class="fa-${i <= myStars ? 'solid' : 'regular'} fa-star"></i></button>`).join('') +
-      `<span>${s ? `<b>${fmt(s.avg)}/5</b> (${s.n} avis)` : 'Pas encore noté'}${myStars ? ' · ta note : ' + myStars : ''}</span>`;
+      `<span>${s ? `<b>${fmt(s.avg)}/5</b>` : 'Pas encore noté'}${myStars ? ' · ta note : ' + myStars : ''}</span>`;
   }
   async function loadMine() {
     const m = modalMod, u = me(); myStars = 0; asked = m ? modKey(m) : ''; paintRating();
@@ -4496,7 +4496,7 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
   window.cardHTML = function (mod) {
     const s = stats.get(modKey(mod));
     let html = oCard.apply(this, arguments);
-    if (s) html = html.replace('<h3 ', () => `<span class="amh-rm"><i class="fa-solid fa-star"></i> ${fmt(s.avg)} (${s.n})</span><h3 `);
+    if (s) html = html.replace('<h3 ', () => `<span class="amh-rm"><i class="fa-solid fa-star"></i> ${fmt(s.avg)}</span><h3 `);
     if (isFresh(mod)) html = html.replace('<span class="ver">', '<span class="pnew">Pour toi</span><span class="ver">');
     return html;
   };
