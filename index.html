@@ -92,6 +92,35 @@ footer::after{background:radial-gradient(circle,rgba(255,161,97,.22),transparent
 .npanel{width:360px;max-width:calc(100vw - 24px);max-height:80vh}
 </style>
 <title>NetMods — Mods Farming Simulator</title>
+<!-- Maintenance : si elle est active (dernier état connu), on cache le site dès le départ pour éviter un flash -->
+<script>
+(function () {
+  try {
+    if (/\/admin(\/(index\.html)?)?$/i.test(location.pathname)) return;
+    var m = JSON.parse(localStorage.getItem('amh-maint') || 'null');
+    var t = m && m.until ? Date.parse(m.until) : 0;
+    if (m && m.on === true && (!m.until || isNaN(t) || t > Date.now())) document.documentElement.classList.add('amh-maint');
+  } catch (e) {}
+})();
+</script>
+<style>
+#amh-maint{display:none;position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;place-items:center;padding:20px;overflow:auto;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--coral,#FFA161) 30%,var(--bg,#f4fcfc)),var(--bg,#f4fcfc) 55%,color-mix(in srgb,var(--cyan,#E0FEFF) 60%,var(--bg,#f4fcfc)))}
+html.amh-maint #amh-maint{display:grid}
+html.amh-maint body>*:not(#amh-maint){display:none!important}
+html.amh-maint body{overflow:hidden}
+#amh-maint .mt-card{width:100%;max-width:560px;text-align:center;background:var(--surface,#fff);color:var(--ink,#2c211d);border:1.5px solid var(--line,#cde9ec);border-radius:36px;padding:42px 28px 30px;box-shadow:0 40px 90px -30px rgba(0,0,0,.35)}
+#amh-maint .mt-ic{width:92px;height:92px;margin:0 auto 20px;display:grid;place-items:center;font-size:38px;color:#1f1612;background:linear-gradient(135deg,var(--coral,#FFA161),#ffba88);border-radius:62% 38% 54% 46%/52% 60% 40% 48%;animation:morph 8s ease-in-out infinite;box-shadow:0 18px 34px -14px rgba(230,115,36,.7)}
+#amh-maint h1{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:clamp(28px,6vw,38px);line-height:1.1;letter-spacing:-.025em}
+#amh-maint .mt-lead{margin-top:12px;color:var(--mute,#6f5e57);font-size:16.5px}
+#amh-maint .mt-msg{margin-top:14px;padding:14px 18px;background:var(--bg,#f4fcfc);border-left:4px solid var(--coral,#FFA161);border-radius:6px 18px 18px 6px;text-align:left;white-space:pre-line;overflow-wrap:anywhere;font-size:15px}
+#amh-maint .mt-msg:empty{display:none}
+#amh-maint .mt-end{margin-top:20px;font-weight:700;font-size:15px}
+#amh-maint .mt-count{margin-top:8px;font:800 clamp(24px,6vw,34px) 'Bricolage Grotesque',system-ui,sans-serif;color:var(--deep,#e67324);font-variant-numeric:tabular-nums}
+#amh-maint .mt-count:empty,#amh-maint .mt-end:empty{display:none}
+#amh-maint .mt-admin{display:inline-block;margin-top:26px;font-size:12.5px;color:var(--mute,#6f5e57);text-decoration:none;opacity:.7}
+#amh-maint .mt-admin:hover{opacity:1;text-decoration:underline}
+</style>
 <!-- ===== Aperçu du lien (Discord, Facebook, WhatsApp, X...) : remplace TON-SITE.github.io/TON-DEPOT par l'adresse de ton site (4 fois) ===== -->
 <meta name="description" content="Les nouveaux mods Farming Simulator 25 et 22 du ModHub officiel et de KingMods, avec photos, classements et playlists. Propose aussi les tiens !">
 <link rel="canonical" href="https://netmods.kdns.fr">
@@ -624,6 +653,17 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
 </style>
 </head>
 <body>
+<div id="amh-maint" role="alert" aria-live="polite">
+  <div class="mt-card">
+    <div class="mt-ic"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+    <h1>Site en maintenance</h1>
+    <p class="mt-lead">NetMods est temporairement inaccessible pour cause de maintenance. Merci de ta patience !</p>
+    <p class="mt-msg" id="mt-msg"></p>
+    <div class="mt-end" id="mt-end"></div>
+    <div class="mt-count" id="mt-count"></div>
+    <a class="mt-admin" href="admin/">Espace admin</a>
+  </div>
+</div>
 <div id="progress"></div>
 <div id="glow"></div>
 
@@ -2900,6 +2940,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   });
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  window.amhSubRefresh = refresh;
   refresh();
 })();
 </script>
@@ -3488,7 +3529,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   const hash = str => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x * 33) ^ str.charCodeAt(i)) >>> 0; return x.toString(36); };
   const day = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-  let uid = null, mine = [], lastCount = -1;
+  let uid = null, mine = [], lastCount = -1, lastUid, panelItems = [];
 
   /* ---------- Abonnements aux profils ---------- */
   let follows = new Set(), fOnline = false, fpls = [], fnames = {}, profUid = null, nfols = [];
@@ -3496,21 +3537,24 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   const authorName = id => (allMods.find(m => m.userId === id) || {}).author || fnames[id] || 'Un membre';
 
   async function fetchFollows() {
-    follows = new Set(); fpls = []; fOnline = false;
-    if (!uid) return;
-    fnames = store.get(NK(uid), {});
+    const u = uid;
+    if (!u) { follows = new Set(); fpls = []; fOnline = false; return; }
+    const names = store.get(NK(u), {});
+    let nf = new Set(), np = [], on = false;
     if (sb) {
-      const r = await sb.from('follows').select('followed_id').eq('follower_id', uid);
-      if (!r.error) { fOnline = true; follows = new Set((r.data || []).map(x => x.followed_id)); }
+      const r = await sb.from('follows').select('followed_id').eq('follower_id', u);
+      if (!r.error) { on = true; nf = new Set((r.data || []).map(x => x.followed_id)); }
     }
-    if (!fOnline) follows = new Set(store.get(FK(uid), []));
-    if (fOnline && follows.size) {
-      const r = await sb.from('member_playlists').select('id,name,user_id').in('user_id', [...follows]).eq('is_public', true);
+    if (!on) nf = new Set(store.get(FK(u), []));
+    if (on && nf.size) {
+      const r = await sb.from('member_playlists').select('id,name,user_id').in('user_id', [...nf]).eq('is_public', true);
       if (!r.error) {
-        fpls = r.data || [];
-        if (!Array.isArray(store.get(PSK(uid), null))) store.set(PSK(uid), fpls.map(x => x.id));   // premier passage : pas d'avalanche
+        np = r.data || [];
+        if (!Array.isArray(store.get(PSK(u), null))) store.set(PSK(u), np.map(x => x.id));   // premier passage : pas d'avalanche
       }
     }
+    if (uidNow() !== u) return;   // le compte a changé pendant le chargement
+    fnames = names; follows = nf; fpls = np; fOnline = on;
   }
   // Mes abonnés (fonction SQL amh_my_followers) : on repère les nouveaux grâce aux identifiants déjà vus
   async function fetchFollowers() {
@@ -3518,6 +3562,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     if (!sb || !uid) return;
     const r = await sb.rpc('amh_my_followers');
     if (r.error) return console.warn('Abonnés indisponibles (lance le fichier SQL) :', r.error.message);
+    if (uidNow() !== uid) return;
     nfols = r.data || [];
     nfols.forEach(f => { if (f.name) { fnames[f.follower_id] = f.name; } });
     if (!Array.isArray(store.get(NFK(uid), null))) store.set(NFK(uid), nfols.map(f => f.follower_id));   // premier passage : pas d'avalanche
@@ -3623,15 +3668,26 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     return out;
   }
 
-  function paint() {
+  function paint(skipPanel) {
     uid = uidNow();
     bell.classList.toggle('hidden', !uid);
-    if (!uid) { lastCount = 0; return; }
+    if (!uid) { lastCount = 0; panelItems = []; if (!panel.classList.contains('hidden')) closePanel(); return; }
     const n = build().reduce((a, i) => a + (i.un ? i.n : 0), 0);
     bell.classList.toggle('has-n', n > 0);
     bell.innerHTML = `<i class="fa-solid fa-bell"></i>${n ? `<span class="sub-n">${n > 99 ? '99+' : n}</span>` : ''}`;
     bell.title = n ? `Notifications (${n})` : 'Notifications';
     lastCount = n;
+    if (!skipPanel && !panel.classList.contains('hidden')) livePanel();
+  }
+  /* Liste déjà ouverte : les nouvelles notifications s'ajoutent en haut, sans rien recharger */
+  const itemKey = i => [i.t, i.id || i.uid || '', i.st || '', i.title || '', (i.titles || []).join(','), i.when || '', i.n].join('|');
+  function livePanel() {
+    const known = new Set(panelItems.map(itemKey));
+    const add = build().filter(i => !known.has(itemKey(i)));
+    if (!add.length) return;
+    panelItems = add.concat(panelItems.filter(o => !(o.t === 'plrev' && add.some(a => a.t === 'plrev'))
+      && !(o.t === 'decision' && add.some(a => a.t === 'decision' && a.id === o.id))));
+    renderPanel(panelItems); markAllRead();
   }
 
   function itemHTML(i) {
@@ -3657,8 +3713,8 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
       <span class="nbody"><b>Ton mod « ${esc(i.title)} » a été ${ok ? 'accepté' : 'refusé'}</b>${i.note ? `<small>${esc(i.note)}</small>` : ''}<small>${esc(day(i.when))}</small></span></button>`;
   }
 
-  function renderPanel() {
-    const items = build(), p = getPrefs(uid);
+  function renderPanel(list) {
+    const items = list || build(), p = getPrefs(uid);
     const empty = !p.decision && !p.newmods
       ? 'Toutes les notifications sont désactivées.'
       : 'Aucune notification pour le moment.';
@@ -3673,7 +3729,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     panel.style.top = (r.bottom + 10) + 'px';
     panel.style.left = Math.max(12, Math.min(r.right - w, innerWidth - w - 12)) + 'px';
   }
-  function closePanel() { panel.classList.add('hidden'); bell.classList.remove('open'); }
+  function closePanel() { panel.classList.add('hidden'); bell.classList.remove('open'); panelItems = []; }
   function markAllRead() {
     const items = build();
     const read = readMap();
@@ -3683,10 +3739,10 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     if (items.some(i => i.t === 'new' || i.t === 'fmod')) store.set(SK(uid), allMods.map(m => hash(modKey(m))));
     if (items.some(i => i.t === 'nfol')) store.set(NFK(uid), [...new Set(store.get(NFK(uid), []).concat(nfols.map(f => f.follower_id)))]);
     if (items.some(i => i.t === 'fpl')) store.set(PSK(uid), [...new Set(store.get(PSK(uid), []).concat(fpls.map(x => x.id)))]);
-    paint();
+    paint(true);
   }
   function openPanel() {
-    renderPanel(); place();
+    panelItems = renderPanel(); place();
     panel.classList.remove('hidden'); bell.classList.add('open');
     markAllRead();   // la liste reste affichée avec ses éléments « non lus » en surbrillance
   }
@@ -3722,15 +3778,26 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   });
 
   /* ---------- Mise à jour ---------- */
+  let running = false, again = false;
   async function refresh() {
-    paint();
-    if (uid) { await fetchMine(); await fetchFollows(); await fetchFollowers(); loadMyFol(true); paint(); paintFollowBtn(); renderFl(); }
-    else { follows = new Set(); fpls = []; nfols = []; paintFollowBtn(); }
+    if (running) { again = true; return; }   // un chargement est déjà en cours : on en relance un seul juste après
+    running = true;
+    try {
+      lastUid = uidNow();
+      paint();
+      if (uid) {
+        const u = uid;
+        await fetchMine(); await fetchFollows(); await fetchFollowers();
+        if (uidNow() !== u) return;
+        loadMyFol(true); paint(); paintFollowBtn(); renderFl();
+      } else { follows = new Set(); fpls = []; nfols = []; mine = []; paintFollowBtn(); }
+    } catch (e) { console.warn('Notifications :', e); }
+    finally { running = false; if (again) { again = false; refresh(); } }
   }
   let modsLen = -1;
   setInterval(() => {   // changement de compte ou nouveau catalogue chargé
-    const u = uidNow();
-    if (u !== uid || allMods.length !== modsLen) { modsLen = allMods.length; u !== uid ? refresh() : paint(); }
+    if (uidNow() !== lastUid) refresh();
+    else if (allMods.length !== modsLen) { modsLen = allMods.length; paint(); }
   }, 2000);
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
@@ -3756,7 +3823,8 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
   document.addEventListener('amh-follow-changed', () => loadMyFol(true));
 
   window.amhNotifTab = syncPrefs;
-  window.amhNotifPaint = paint;
+  window.amhNotifPaint = () => paint();
+  window.amhNotifRefresh = refresh;
   refresh();
 })();
 
@@ -5081,6 +5149,7 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     store.set(KEY(), list.map(x => x.id));
     setTimeout(() => list.forEach(x => { x.un = false; }), 0);
   };
+  window.amhNoticesRefresh = receive;
   let last = null;
   setInterval(() => { if (uid() !== last) { last = uid(); window.amhNotices = []; receive(); } }, 1500);
   setInterval(() => { if (!document.hidden) receive(); }, 60000);
@@ -5398,6 +5467,228 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   };
   const gal = $('pl-gallery');
   if (gal) { gal.addEventListener('click', go, true); gal.addEventListener('keydown', go, true); }
+})();
+</script>
+<!-- ===================== EN DIRECT : notifications, nouveaux mods, maintenance (sans recharger la page) ===================== -->
+<script>
+(function () {
+  const sb = window.amhSb;
+  if (!sb) return;
+  const call = n => { try { const f = window[n]; return typeof f === 'function' ? f() : null; } catch (e) { console.warn(e); return null; } };
+  const run = {
+    amh_notices: () => call('amhNoticesRefresh'),
+    mod_submissions: () => Promise.all([call('amhSubRefresh'), call('amhNotifRefresh')]),
+    member_playlists: () => Promise.all([call('amhPlSync'), call('amhNotifRefresh')]),
+    follows: () => call('amhNotifRefresh'),
+    site_settings: () => call('amhMaintRefresh')
+  };
+  const tables = Object.keys(run), ok = {}, busy = {}, timers = {};
+  const go = t => {
+    if (busy[t]) return;
+    busy[t] = true;
+    Promise.resolve(run[t]()).catch(e => console.warn(e)).then(() => { busy[t] = false; });
+  };
+
+  /* Un canal par table : si l'une n'est pas activée côté Supabase, les autres marchent quand même */
+  let chans = [], who = '?', gen = 0;
+  function connect() {
+    const u = me() ? me().id : null;
+    if (u === who) return;
+    who = u; const g = ++gen;
+    chans.forEach(c => { try { sb.removeChannel(c); } catch (e) {} });
+    chans = [];
+    tables.forEach(t => {
+      ok[t] = false;
+      const ch = sb.channel('amh-live-' + t + '-' + (u || 'anon'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: t }, () => {
+          clearTimeout(timers[t]); timers[t] = setTimeout(() => go(t), 300);
+        })
+        .subscribe(st => { if (g === gen) ok[t] = st === 'SUBSCRIBED'; });
+      chans.push(ch);
+    });
+    if (u) setTimeout(() => { go('amh_notices'); call('amhNotifRefresh'); }, 600);   // nouveau compte : on charge tout de suite
+  }
+  setInterval(connect, 2000); connect();
+
+  /* Filet de sécurité : tables sans temps réel = vérification toutes les 10 s ; sinon toutes les 30 s */
+  let tick = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    tick++;
+    tables.forEach(t => { if (!ok[t]) go(t); });
+    if (tick % 3 === 0) { go('amh_notices'); call('amhNotifRefresh'); go('site_settings'); }
+  }, 10000);
+
+  /* Nouveaux mods du catalogue (mods.json) : on ne recharge la liste que si le fichier a changé */
+  const origFetch = window.fetchModsJson;
+  let sig = null;
+  const sigOf = d => d.length + '|' + String((d[0] || {}).sourceUrl || (d[0] || {}).title || '') + '|' + String((d[d.length - 1] || {}).sourceUrl || (d[d.length - 1] || {}).title || '');
+  if (typeof origFetch === 'function') {
+    window.fetchModsJson = async function () { const d = await origFetch.apply(this, arguments); sig = sigOf(d); return d; };
+    setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const d = await origFetch();
+        if (sig === null) { sig = sigOf(d); return; }
+        if (sigOf(d) !== sig) loadMods(false);
+      } catch (e) {}
+    }, 120000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tables.forEach(go); });
+  window.addEventListener('online', () => tables.forEach(go));
+})();
+</script>
+
+<!-- ===================== MAINTENANCE : bouton dans /admin + écran pour tout le monde ===================== -->
+<style>
+#mt-modal{z-index:175}
+#mt-modal .nrow{border-top:0;padding-top:6px}
+#mt-modal .fld input[type=datetime-local]{width:100%;height:46px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 18px}
+#mt-modal .fld textarea{height:96px}
+#mt-modal .mt-pre{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#mt-modal .mt-state{margin:6px 0 0;font-weight:700}
+#mt-modal .mt-state.on{color:#e5483b}
+</style>
+<script>
+(function () {
+  const sb = window.amhSb, KEY = 'maintenance', CK = 'amh-maint';
+  const root = document.documentElement;
+  const blank = { on: false, until: '', msg: '' };
+  const clean = v => {
+    try {
+      const o = typeof v === 'string' ? JSON.parse(v) : v;
+      if (!o || typeof o !== 'object') return Object.assign({}, blank);
+      return { on: o.on === true, until: typeof o.until === 'string' ? o.until : '', msg: typeof o.msg === 'string' ? o.msg.slice(0, 300) : '' };
+    } catch (e) { return Object.assign({}, blank); }
+  };
+  let state = clean(store.get(CK, null));
+  const endMs = s => { const t = Date.parse(s.until); return s.until && !isNaN(t) ? t : 0; };
+  const active = s => s.on && (!endMs(s) || endMs(s) > Date.now());
+  const when = ms => new Date(ms).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const two = n => String(n).padStart(2, '0');
+  let timer = null, shown = root.classList.contains('amh-maint');
+
+  /* ---------- Écran public ---------- */
+  function tick() {
+    const end = endMs(state), ms = end - Date.now();
+    if (!end) { $('mt-end').textContent = 'Le site revient dès que possible.'; $('mt-count').textContent = ''; return; }
+    if (ms <= 0) return paintOverlay();
+    const sec = Math.floor(ms / 1000), d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    $('mt-end').textContent = 'Retour prévu le ' + when(end);
+    $('mt-count').textContent = (d ? d + ' j ' : '') + two(h) + ' h ' + two(m) + ' min ' + two(s) + ' s';
+  }
+  function paintOverlay() {
+    if (window.amhAdminPage) return;   // la page /admin reste toujours accessible
+    const on = active(state);
+    if (on) {
+      $('mt-msg').textContent = state.msg || '';
+      tick();
+      if (!timer) timer = setInterval(tick, 1000);
+    } else { clearInterval(timer); timer = null; }
+    if (shown && !on) { shown = false; root.classList.remove('amh-maint'); location.reload(); return; }   // maintenance finie : on recharge un site tout frais
+    shown = on;
+    root.classList.toggle('amh-maint', on);
+  }
+
+  async function load() {
+    if (!sb) return;
+    try {
+      const r = await sb.from('site_settings').select('value').eq('key', KEY).maybeSingle();
+      if (r.error) return console.warn('Maintenance indisponible :', r.error.message);
+      state = clean(r.data && r.data.value);
+      store.set(CK, state);
+      paintOverlay(); paintAdmin();
+    } catch (e) {}
+  }
+  window.amhMaintRefresh = load;
+  paintOverlay();
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+  /* ---------- Page /admin : bouton + fenêtre ---------- */
+  let paintAdmin = () => {};
+  if (!window.amhAdminPage || !$('adm-bar')) return;
+  const isBoss = () => !!me() && window.amhRole === 'admin';
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'mt-btn'; btn.className = 'btn c s hidden';
+  $('adm-bar').querySelector('a').before(btn);
+
+  document.body.insertAdjacentHTML('beforeend', `<div id="mt-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="mtm-title">
+    <div class="mbox subbox">
+      <div class="subhead"><h2 id="mtm-title">Maintenance du site</h2>
+        <button type="button" class="ibtn" id="mtm-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button></div>
+      <p class="mt-state" id="mtm-state"></p>
+      <p id="mtm-err" class="err hidden" role="alert"></p>
+      <div class="nrow"><div><b>Maintenance activée</b><small>Le site public devient inaccessible pour tout le monde. Cette page admin reste accessible.</small></div>
+        <label class="nsw"><input type="checkbox" id="mtm-on" aria-label="Activer la maintenance"><span></span></label></div>
+      <div class="fld"><label for="mtm-until">Date et heure de fin (facultatif)</label><input id="mtm-until" type="datetime-local">
+        <div class="mt-pre">
+          <button type="button" class="btn soft s" data-h="1">+ 1 h</button>
+          <button type="button" class="btn soft s" data-h="3">+ 3 h</button>
+          <button type="button" class="btn soft s" data-h="24">+ 24 h</button>
+          <button type="button" class="btn soft s" data-h="0">Sans date de fin</button>
+        </div></div>
+      <div class="fld"><label for="mtm-msg">Message affiché (facultatif)</label><textarea id="mtm-msg" maxlength="300" placeholder="Ex : Mise à jour de la base de données en cours."></textarea></div>
+      <button type="button" class="btn y sub" id="mtm-save"><i class="fa-solid fa-check"></i> Enregistrer</button>
+    </div></div>`);
+  const modal = $('mt-modal');
+  const local = ms => { const d = new Date(ms); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':' + two(d.getMinutes()); };
+  const err = m => { const e = $('mtm-err'); e.textContent = m || ''; e.classList.toggle('hidden', !m); return false; };
+
+  paintAdmin = function () {
+    const on = active(state);
+    btn.className = 'btn s ' + (on ? 'danger' : 'c') + (isBoss() ? '' : ' hidden');
+    btn.innerHTML = on ? '<i class="fa-solid fa-screwdriver-wrench"></i> Maintenance : ACTIVE' : '<i class="fa-solid fa-screwdriver-wrench"></i> Maintenance';
+    const st = $('mtm-state');
+    st.classList.toggle('on', on);
+    st.textContent = on ? (endMs(state) ? 'Maintenance en cours, fin prévue le ' + when(endMs(state)) + '.' : 'Maintenance en cours, sans date de fin.') : 'Le site est ouvert à tout le monde.';
+  };
+  function open() {
+    if (!isBoss()) return;
+    err('');
+    $('mtm-on').checked = active(state);
+    $('mtm-until').value = active(state) && endMs(state) ? local(endMs(state)) : '';
+    $('mtm-msg').value = state.msg || '';
+    paintAdmin();
+    modal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  }
+  const close = () => { modal.classList.add('hidden'); document.body.style.overflow = ''; };
+  btn.addEventListener('click', open);
+  modal.addEventListener('click', e => {
+    if (e.target === modal || e.target.closest('#mtm-close')) return close();
+    const p = e.target.closest('[data-h]');
+    if (p) { const h = +p.dataset.h; $('mtm-until').value = h ? local(Date.now() + h * 36e5) : ''; }
+  });
+  modal.addEventListener('keydown', e => { if (e.key === 'Escape') close(); e.stopPropagation(); });
+
+  let saving = false;
+  $('mtm-save').addEventListener('click', async () => {
+    if (saving) return;
+    if (!isBoss()) return err('Réservé à l’administrateur.');
+    if (!sb) return err('Connexion en ligne indisponible.');
+    const on = $('mtm-on').checked, raw = $('mtm-until').value;
+    let until = '';
+    if (raw) {
+      const t = new Date(raw).getTime();
+      if (isNaN(t)) return err('Date de fin invalide.');
+      if (on && t <= Date.now()) return err('La date de fin doit être dans le futur.');
+      until = new Date(t).toISOString();
+    }
+    const next = { on, until, msg: $('mtm-msg').value.trim().slice(0, 300) };
+    saving = true; $('mtm-save').disabled = true; err('');
+    try {
+      const r = await sb.from('site_settings').upsert({ key: KEY, value: JSON.stringify(next), updated_at: new Date().toISOString() });
+      if (r.error) return err('Enregistrement impossible : ' + r.error.message);
+      state = next; store.set(CK, state); paintAdmin();
+      toast(on ? 'Maintenance activée : le site est fermé au public' : 'Maintenance désactivée : le site est de nouveau ouvert');
+      close();
+    } finally { saving = false; $('mtm-save').disabled = false; }
+  });
+
+  const prev = window.renderAccBtn;
+  window.renderAccBtn = function () { prev.apply(this, arguments); paintAdmin(); };
+  renderAccBtn();
 })();
 </script>
 </body>
