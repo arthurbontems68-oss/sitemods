@@ -5152,5 +5152,104 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   });
 })();
 </script>
+<!-- ===================== ADMIN : modification directe des playlists + image de fond en fenêtre ===================== -->
+<style>
+#admin-panel{display:none!important}
+#pl-edit{margin:0 0 18px}
+#pl-edit.hidden,#pl-new.hidden{display:none!important}
+#pl-new{justify-self:start}
+</style>
+<div id="bg-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="bg-title">
+  <div class="mbox subbox">
+    <div class="subhead"><h2 id="bg-title">Image de fond du site</h2>
+      <button type="button" class="ibtn" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="panel-card" id="bg-slot"></div>
+  </div>
+</div>
+<div id="plnew-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="plnew-title">
+  <div class="mbox subbox">
+    <div class="subhead"><h2 id="plnew-title">Nouvelle playlist du site</h2>
+      <button type="button" class="ibtn" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="panel-card" id="plnew-slot"></div>
+  </div>
+</div>
+<script>
+(function () {
+  const panel = $('admin-panel'); if (!panel) return;
+  const row = id => $(id).closest('.admin-row');
+  const rowCreate = row('new-playlist-name'), rowSel = row('admin-pl-select'), rowCat = row('pl-group-input'),
+        rowAdd = row('admin-mod-search'), del = rowCreate.querySelector('[onclick^="deleteCurrentPlaylist"]'),
+        title = $('admin-pl-items-title'), items = $('admin-pl-items'), note = panel.querySelector(':scope > p');
+
+  /* Bloc de modification, juste sous le titre de la playlist ouverte */
+  const edit = document.createElement('div'); edit.id = 'pl-edit'; edit.className = 'admin-box hidden';
+  edit.innerHTML = `<div class="admin-row"><span class="admin-lbl">Nom</span>
+      <input id="pl-rename" type="text" maxlength="40" aria-label="Nom de la playlist">
+      <button type="button" class="btn c s" id="pl-rename-btn"><i class="fa-solid fa-pen"></i> Renommer</button>
+      <span id="pl-del-slot"></span></div>`;
+  $('playlist-pills').parentElement.after(edit);
+  $('pl-del-slot').append(del);
+  [rowCat, rowAdd, title, items, note].forEach(n => edit.append(n));
+  $('plnew-slot').append(rowCreate);
+  $('bg-slot').append($('bg-admin'));
+  rowSel.remove = () => {};   // la liste « Playlist à gérer » reste cachée dans le panneau d'origine
+
+  const openModal = m => { m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; };
+  const closeModals = () => { ['bg-modal', 'plnew-modal'].forEach(id => $(id).classList.add('hidden')); document.body.style.overflow = ''; };
+  ['bg-modal', 'plnew-modal'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id || e.target.closest('[data-close]')) closeModals(); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+
+  /* Bouton « Nouvelle playlist du site » au-dessus de la galerie */
+  const newBtn = document.createElement('button');
+  newBtn.type = 'button'; newBtn.id = 'pl-new'; newBtn.className = 'btn c hidden';
+  newBtn.innerHTML = '<i class="fa-solid fa-folder-plus"></i> Nouvelle playlist du site';
+  $('pl-gallery').before(newBtn);
+  newBtn.addEventListener('click', () => { openModal($('plnew-modal')); $('new-playlist-name').focus(); });
+
+  /* Bouton « Image de fond » dans la barre admin */
+  let bgBtn = null;
+  if (window.amhAdminPage && $('adm-bar')) {
+    bgBtn = document.createElement('button'); bgBtn.type = 'button'; bgBtn.className = 'btn c s hidden';
+    bgBtn.innerHTML = '<i class="fa-solid fa-image"></i> Image de fond';
+    $('adm-bar').querySelector('a').before(bgBtn);
+    bgBtn.addEventListener('click', () => openModal($('bg-modal')));
+  }
+
+  /* Créer : on ferme la fenêtre et on ouvre la playlist pour la remplir tout de suite */
+  const create = window.createPlaylist;
+  window.createPlaylist = function () {
+    const before = listPl().length;
+    create.apply(this, arguments);
+    if (listPl().length > before) { closeModals(); openPlaylist(activePlaylistId); }
+  };
+  const remove = window.deleteCurrentPlaylist;
+  window.deleteCurrentPlaylist = function () {
+    const pl = listPl().find(p => p.id === openPlaylistId) || getActivePlaylist();
+    if (pl && !confirm('Supprimer la playlist « ' + pl.name + ' » ?')) return;
+    remove.apply(this, arguments);
+  };
+  function rename() {
+    const pl = listPl().find(p => p.id === openPlaylistId), name = $('pl-rename').value.trim().slice(0, 40);
+    if (!isAdmin || !pl) return;
+    if (!name) return toast('Donne un nom à la playlist');
+    pl.name = name; savePlaylists(); renderPlaylistsBar(); filterMods(); toast('Playlist renommée');
+  }
+  $('pl-rename-btn').addEventListener('click', rename);
+  $('pl-rename').addEventListener('keydown', e => { if (e.key === 'Enter') rename(); });
+
+  let shownFor = null;
+  function update() {
+    const pl = openPlaylistId && listPl().find(p => p.id === openPlaylistId), show = isAdmin && !!pl;
+    edit.classList.toggle('hidden', !show);
+    newBtn.classList.toggle('hidden', !isAdmin || !!openPlaylistId);
+    if (bgBtn) bgBtn.classList.toggle('hidden', !isAdmin);
+    if (show && shownFor !== pl.id) $('pl-rename').value = pl.name;
+    shownFor = show ? pl.id : null;
+  }
+  const previous = window.renderPlaylistsBar;
+  window.renderPlaylistsBar = function () { previous.apply(this, arguments); update(); };
+  renderPlaylistsBar();
+})();
+</script>
 </body>
 </html>
