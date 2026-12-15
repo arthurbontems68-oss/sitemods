@@ -1405,7 +1405,8 @@ function renderAdminPickers() {
   const byKey = modMap();
   // Playlists
   const pls = listPl(), cur = getActivePlaylist();
-  $('admin-pl-select').innerHTML = pls.map(p => `<option value="${esc(p.id)}" ${cur && p.id === cur.id ? 'selected' : ''}>${esc(p.name)}${plGroup(p) ? ' [' + esc(plGroup(p)) + ']' : ''} (${plKeys(p).length})</option>`).join('');
+  $('admin-pl-select').innerHTML = pls.map(p => `<option value="${esc(p.id)}" ${cur && p.id === cur.id ? 'selected' : ''}>${esc(p.name)}${plGroup(p) ? ' [' + esc(plGroup(p)) + ']' : ''} (${plKeys(p).length})</option>`).join('')
+  if (cur && !pls.some(p => p.id === cur.id)) $('admin-pl-select').insertAdjacentHTML('afterbegin', `<option value="${esc(cur.id)}" selected>${esc(cur.name)} (Top) (${plKeys(cur).length})</option>`);
   const have = new Set(cur ? cur.items || [] : []);
   keepSel($('admin-mod-select'), modOptions(allMods.filter(m => !have.has(modKey(m))), $('admin-mod-search').value));
   const items = cur ? plKeys(cur) : [];
@@ -4989,24 +4990,63 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
 </script>
 <!-- ===================== NOTIFICATIONS DE L'ADMIN (lancer notifications.sql) ===================== -->
 <style>
-#adm-notif{width:calc(100% - 40px);max-width:680px;margin:0 auto 24px;padding-bottom:20px}
-#adm-notif.hidden,#adm-notif .hidden,html.adm-locked #adm-notif{display:none!important}
-#adm-notif .fld input,#adm-notif .fld textarea,#adm-notif .fld select{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:22px;padding:12px 18px}
-#an-results,#an-history{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#nt-modal .fld input,#nt-modal .fld textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:22px;padding:12px 18px}
+#nt-modal .fld textarea{border-radius:22px;min-height:96px;resize:vertical}
+#nt-modal .nt-count{float:right;font-weight:600;color:var(--mute);font-size:13px}
+#nt-modal .nt-to{display:flex;gap:8px;flex-wrap:wrap}
+#nt-modal .nt-to .on{background:var(--deep);color:#fff}
+#nt-members{max-height:210px;overflow:auto;padding-right:4px}
+#nt-members .rl-mem{width:100%;cursor:pointer;text-align:left}
+#nt-members .rl-mem small{color:var(--mute);font-weight:700}
+#nt-chosen{margin-top:8px;font-weight:700}
+#nt-hist .rl-mem small{display:block}
+#nt-modal .hidden{display:none!important}
 </style>
+<div id="nt-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="nt-title">
+  <div class="mbox subbox">
+    <div class="subhead">
+      <h2 id="nt-title">Envoyer une notification</h2>
+      <button type="button" class="ibtn" id="nt-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="panel-card">
+      <h4 style="font:700 17px 'Bricolage Grotesque'">Destinataire</h4>
+      <div class="nt-to" style="margin-top:10px">
+        <button type="button" class="btn soft s on" data-to="all"><i class="fa-solid fa-users"></i> Tous les membres</button>
+        <button type="button" class="btn soft s" data-to="one"><i class="fa-solid fa-user"></i> Un membre</button>
+      </div>
+      <div id="nt-pick" class="hidden">
+        <div class="fld" style="margin:12px 0 0"><input id="nt-search" type="search" placeholder="Chercher un pseudo..." autocomplete="off" aria-label="Chercher un membre"></div>
+        <div id="nt-members"></div>
+      </div>
+      <div id="nt-chosen"></div>
+    </div>
+    <div class="panel-card">
+      <div class="fld" style="margin:0"><label for="nt-ttl">Titre <span class="nt-count" id="nt-c1">0/80</span></label><input id="nt-ttl" maxlength="80"></div>
+      <div class="fld"><label for="nt-msg">Message <span class="nt-count" id="nt-c2">0/500</span></label><textarea id="nt-msg" maxlength="500"></textarea></div>
+      <button type="button" class="btn y" id="nt-send"><i class="fa-solid fa-paper-plane"></i> Envoyer</button>
+    </div>
+    <div class="panel-card">
+      <h4 style="font:700 17px 'Bricolage Grotesque'">Derniers envois</h4>
+      <div id="nt-hist"></div>
+    </div>
+  </div>
+</div>
 <script>
 (function () {
   const sb = window.amhSb;
   if (!sb) return;
   const uid = () => me() ? me().id : null;
   const KEY = () => 'amh-notice-read-' + uid();
+  const SETUP = 'Lance d’abord notifications.sql dans Supabase (SQL Editor).';
+  const explain = e => /amh_notices|schema cache|does not exist/i.test(e.message || '') ? SETUP
+    : /row-level security|permission/i.test(e.message || '') ? 'Réservé à l’administrateur.' : (e.message || 'Erreur');
 
-  /* Réception : dans la cloche, pour les membres connectés */
-  async function load() {
+  /* ---------- Réception : dans la cloche, pour les membres connectés ---------- */
+  async function receive() {
     const u = uid();
     if (!u) { window.amhNotices = []; return; }
     const r = await sb.from('amh_notices').select('*').or(`user_id.is.null,user_id.eq.${u}`).order('created_at', { ascending: false }).limit(10);
-    if (r.error) return console.warn('Notifications admin inactives (lance notifications.sql) :', r.error.message);
+    if (r.error) return console.warn('Notifications admin inactives :', r.error.message);
     if (uid() !== u) return;
     const read = new Set(store.get(KEY(), []));
     window.amhNotices = (r.data || []).map(x => ({ ...x, un: !read.has(x.id) }));
@@ -5019,67 +5059,96 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     setTimeout(() => list.forEach(x => { x.un = false; }), 0);
   };
   let last = null;
-  setInterval(() => { if (uid() !== last) { last = uid(); window.amhNotices = []; load(); } }, 1500);
-  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  setInterval(() => { if (uid() !== last) { last = uid(); window.amhNotices = []; receive(); } }, 1500);
+  setInterval(() => { if (!document.hidden) receive(); }, 60000);
 
-  /* Envoi : page /admin, admin seulement */
+  /* ---------- Envoi : page /admin, admin seulement ---------- */
   if (!window.amhAdminPage || !$('adm-bar')) return;
-  const isBoss = () => !!me() && window.amhRole === 'admin';
+  const modal = $('nt-modal'), isBoss = () => !!me() && window.amhRole === 'admin';
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'btn c s hidden';
   button.innerHTML = '<i class="fa-solid fa-bullhorn"></i> Envoyer une notification';
   $('adm-bar').querySelector('a').before(button);
-  const panel = document.createElement('div'); panel.id = 'adm-notif'; panel.className = 'panel-card hidden';
-  panel.innerHTML = `<h4>Envoyer une notification</h4>
-    <div class="fld"><label for="an-to">Destinataire</label><select id="an-to"><option value="all">Tous les membres</option><option value="one">Une personne</option></select></div>
-    <div class="fld hidden" id="an-who"><label for="an-search">Chercher le membre par son pseudo</label><input id="an-search" type="search" autocomplete="off"><div id="an-results"></div></div>
-    <div class="fld"><label for="an-title">Titre</label><input id="an-title" maxlength="80"></div>
-    <div class="fld"><label for="an-body">Message</label><textarea id="an-body" maxlength="500" rows="4"></textarea></div>
-    <button type="button" class="btn y" id="an-send" style="margin-top:14px">Envoyer</button>
-    <h4 style="margin-top:20px">Derniers envois</h4><div id="an-history"></div>`;
-  $('adm-bar').after(panel);
-  setInterval(() => { button.classList.toggle('hidden', !isBoss()); if (!isBoss()) panel.classList.add('hidden'); }, 1000);
+  const prevRender = window.renderAccBtn;
+  window.renderAccBtn = function () { prevRender.apply(this, arguments); button.classList.toggle('hidden', !isBoss()); };
+  renderAccBtn();
 
-  let target = null, timer = null, busy = false;
-  async function history() {
-    const r = await sb.from('amh_notices').select('*').order('created_at', { ascending: false }).limit(10);
-    $('an-history').innerHTML = r.error ? 'Lance d’abord le fichier notifications.sql dans Supabase.'
-      : (r.data || []).map(x => `<button type="button" class="pl-pill" data-del="${x.id}" title="Supprimer"><i class="fa-solid fa-trash"></i> ${esc(x.title)} (${x.user_id ? 'une personne' : 'tous'})</button>`).join('') || 'Aucun envoi.';
+  let members = null, target = null, to = 'all', busy = false;
+  const nameOf = id => ((members || []).find(m => m.id === id) || {}).name;
+  const when = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('fr-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const ROLE = { admin: 'Admin', modo: 'Modo', posteur: 'Posteur', membre: 'Membre' };
+
+  async function loadMembers() {
+    if (members) return;
+    const r = await sb.rpc('amh_admin_overview');
+    members = !r.error && r.data && Array.isArray(r.data.members) ? r.data.members : [];
   }
-  button.addEventListener('click', () => { panel.classList.toggle('hidden'); history(); });
-  $('an-to').addEventListener('change', () => { $('an-who').classList.toggle('hidden', $('an-to').value !== 'one'); });
-  $('an-search').addEventListener('input', () => {
-    target = null; clearTimeout(timer);
-    const q = $('an-search').value.trim().replace(/[%_\\]/g, '');
-    if (q.length < 2) { $('an-results').innerHTML = ''; return; }
-    timer = setTimeout(async () => {
-      const r = await sb.from('profiles').select('id,name').ilike('name', `%${q}%`).limit(8);
-      $('an-results').innerHTML = (r.data || []).map(x => `<button type="button" class="pl-pill" data-user="${esc(x.id)}">${esc(x.name)}</button>`).join('') || 'Aucun membre trouvé.';
-    }, 300);
-  });
-  panel.addEventListener('click', async e => {
-    const who = e.target.closest('[data-user]'), del = e.target.closest('[data-del]');
-    if (who) { target = who.dataset.user; $('an-search').value = who.textContent; $('an-results').innerHTML = 'Destinataire choisi : ' + esc(who.textContent); }
-    if (del && confirm('Supprimer cette notification ?')) {
+  async function findMembers() {
+    const q = $('nt-search').value.trim().toLowerCase();
+    let rows = (members || []).filter(m => m.name && (!q || m.name.toLowerCase().includes(q)));
+    if (!members.length && q.length >= 2) {   // secours si la liste complète n'est pas disponible
+      const r = await sb.rpc('amh_search_profiles', { q });
+      rows = r.error || !r.data ? [] : r.data.filter(p => p.name).map(p => ({ id: p.id, name: p.name }));
+    }
+    $('nt-members').innerHTML = rows.slice(0, 40).map(m => `<button type="button" class="rl-mem" data-user="${esc(m.id)}" data-name="${esc(m.name)}">
+      <b>${esc(m.name)}</b><small>${esc(ROLE[m.role] || '')}</small></button>`).join('')
+      || `<div class="empty">${members.length || q.length >= 2 ? 'Aucun membre trouvé.' : 'Tape au moins 2 lettres pour chercher.'}</div>`;
+  }
+  function paintTarget() {
+    modal.querySelectorAll('[data-to]').forEach(b => b.classList.toggle('on', b.dataset.to === to));
+    $('nt-pick').classList.toggle('hidden', to !== 'one');
+    $('nt-chosen').innerHTML = to === 'all'
+      ? `<i class="fa-solid fa-users"></i> Tous les membres${members && members.length ? ' (' + members.length + ')' : ''}`
+      : target ? `<i class="fa-solid fa-user-check"></i> ${esc(target.name)} <button type="button" class="ibtn" id="nt-clear" aria-label="Changer de membre"><i class="fa-solid fa-xmark"></i></button>`
+      : 'Choisis un membre dans la liste.';
+  }
+  async function history() {
+    const r = await sb.from('amh_notices').select('*').order('created_at', { ascending: false }).limit(15);
+    $('nt-hist').innerHTML = r.error ? `<div class="empty">${esc(explain(r.error))}</div>`
+      : (r.data || []).map(x => `<div class="rl-mem"><span><b>${esc(x.title)}</b>
+        <small>${x.user_id ? 'À ' + esc(nameOf(x.user_id) || 'un membre') : 'À tous les membres'} · ${esc(when(x.created_at))}</small></span>
+        <button type="button" class="ibtn" data-del="${x.id}" aria-label="Supprimer cette notification"><i class="fa-solid fa-trash"></i></button></div>`).join('')
+        || '<div class="empty">Aucun envoi pour le moment.</div>';
+  }
+  const counts = () => { $('nt-c1').textContent = $('nt-ttl').value.length + '/80'; $('nt-c2').textContent = $('nt-msg').value.length + '/500'; };
+  async function open() {
+    if (!isBoss()) return;
+    modal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    paintTarget(); counts(); history();
+    await loadMembers(); paintTarget(); findMembers(); history();
+  }
+  const close = () => { modal.classList.add('hidden'); document.body.style.overflow = ''; };
+
+  button.addEventListener('click', open);
+  $('nt-search').addEventListener('input', findMembers);
+  $('nt-ttl').addEventListener('input', counts);
+  $('nt-msg').addEventListener('input', counts);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.classList.contains('hidden')) close(); });
+  modal.addEventListener('click', async e => {
+    if (e.target === modal || e.target.closest('#nt-close')) return close();
+    const t = e.target.closest('[data-to]'), u = e.target.closest('[data-user]'), del = e.target.closest('[data-del]');
+    if (t) { to = t.dataset.to; paintTarget(); if (to === 'one') { $('nt-search').focus(); findMembers(); } }
+    else if (u) { target = { id: u.dataset.user, name: u.dataset.name }; paintTarget(); }
+    else if (e.target.closest('#nt-clear')) { target = null; paintTarget(); $('nt-search').focus(); }
+    else if (del && confirm('Supprimer cette notification ?')) {
       const r = await sb.from('amh_notices').delete().eq('id', del.dataset.del);
-      if (r.error) toast('Suppression impossible : ' + r.error.message);
-      history(); load();
+      if (r.error) toast('Suppression impossible : ' + explain(r.error));
+      history(); receive();
     }
   });
-  $('an-send').addEventListener('click', async () => {
-    const all = $('an-to').value === 'all', title = $('an-title').value.trim(), body = $('an-body').value.trim();
+  $('nt-send').addEventListener('click', async () => {
+    const title = $('nt-ttl').value.trim(), body = $('nt-msg').value.trim();
     if (busy) return;
-    if (!all && !target) return toast('Choisis le membre dans la liste');
+    if (to === 'one' && !target) return toast('Choisis le membre dans la liste');
     if (!title || !body) return toast('Écris un titre et un message');
-    if (all && !confirm('Envoyer à tous les membres ?')) return;
-    busy = true; $('an-send').disabled = true;
+    if (to === 'all' && !confirm('Envoyer cette notification à tous les membres ?')) return;
+    busy = true; $('nt-send').disabled = true;
     try {
-      const r = await sb.from('amh_notices').insert({ user_id: all ? null : target, title, body });
-      if (r.error) return toast('Envoi impossible : ' + r.error.message);
-      toast('Notification envoyée');
-      $('an-title').value = ''; $('an-body').value = '';
-      history(); load();
-    } finally { busy = false; $('an-send').disabled = false; }
+      const r = await sb.from('amh_notices').insert({ user_id: to === 'all' ? null : target.id, title, body });
+      if (r.error) return toast('Envoi impossible : ' + explain(r.error));
+      toast(to === 'all' ? 'Notification envoyée à tous' : 'Notification envoyée à ' + target.name);
+      $('nt-ttl').value = ''; $('nt-msg').value = ''; counts(); history(); receive();
+    } finally { busy = false; $('nt-send').disabled = false; }
   });
 })();
 </script>
