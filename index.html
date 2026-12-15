@@ -5691,5 +5691,182 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   renderAccBtn();
 })();
 </script>
+<!-- ===================== FONDS ALÉATOIRES (changent tout seuls, réglables depuis /admin) ===================== -->
+<style>
+.amh-rbg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;opacity:0;transition:opacity 1.8s ease;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
+.amh-rbg.on{opacity:1}
+.amh-rbg::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:var(--bg);opacity:.55}
+html.amh-rnd #site-bg{display:none!important}
+#rb-panel{margin-top:14px}
+#rb-panel h4{font:700 17px 'Bricolage Grotesque'}
+#rb-panel .rb-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#rb-panel select,#rb-panel input[type=url]{height:42px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;font-size:13.5px}
+#rb-panel input[type=url]{flex:1;min-width:190px}
+#rb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px}
+.rb-th{position:relative;aspect-ratio:16/10;border-radius:14px;border:1.5px solid var(--line);background-size:cover;background-position:center}
+.rb-th button{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.95);color:#e5483b;display:grid;place-items:center;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.rb-th button:hover{background:#e5483b;color:#fff}
+#rb-presets{display:flex;gap:8px;flex-wrap:wrap}
+#rb-presets button{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--line);transition:transform .25s}
+#rb-presets button:hover{transform:scale(1.12)}
+</style>
+<script>
+(function () {
+  const sb = window.amhSb, KEY = 'background_random', CK = 'amh-bg-rnd', BUCKET = 'mod-images', MAX = 30;
+  const root = document.documentElement;
+  const GRAD = {
+    champs: 'linear-gradient(180deg,#ffd9a8 0%,#ffa161 45%,#8ec5a3 100%)',
+    ciel: 'linear-gradient(180deg,#bfe9ff,#e0feff 60%,#ffffff)',
+    prairie: 'linear-gradient(160deg,#a8e063,#56ab2f)',
+    nuit: 'linear-gradient(180deg,#0f2027,#203a43 55%,#2c5364)'
+  };
+  const okItem = v => typeof v === 'string' && ((v.startsWith('preset:') && GRAD[v.slice(7)]) || /^https:\/\/[^\s"'()\\]+$/.test(v));
+  const EVERY = [[0, 'Une image différente à chaque visite'], [10, 'Toutes les 10 secondes'], [30, 'Toutes les 30 secondes'], [60, 'Toutes les minutes'], [300, 'Toutes les 5 minutes']];
+  const clean = v => {
+    try {
+      const o = typeof v === 'string' ? JSON.parse(v) : v;
+      if (!o || typeof o !== 'object') return { on: false, items: [], mods: false, every: 30 };
+      const ev = +o.every;
+      return { on: o.on === true, items: (Array.isArray(o.items) ? o.items : []).filter(okItem).slice(0, MAX), mods: o.mods === true, every: EVERY.some(e => e[0] === ev) ? ev : 30 };
+    } catch (e) { return { on: false, items: [], mods: false, every: 30 }; }
+  };
+  let state = clean(store.get(CK, null));
+
+  /* ---------- Affichage : deux calques qui se fondent l'un dans l'autre ---------- */
+  const mk = () => { const d = document.createElement('div'); d.className = 'amh-rbg'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); return d; };
+  let front = mk(), back = mk(), timer = null, last = '', sig = '';
+  const modImgs = () => allMods.map(m => m.image).filter(u => typeof u === 'string' && /^https:\/\//i.test(u) && u !== fallbackImg);
+  const pool = () => state.items.concat(state.mods ? modImgs() : []);
+  const css = v => v.startsWith('preset:') ? GRAD[v.slice(7)] : `url("${v}")`;
+  function show(v) {
+    back.style.backgroundImage = css(v);
+    back.classList.add('on'); front.classList.remove('on');
+    const t = front; front = back; back = t;
+  }
+  function next() {
+    const p = pool(); if (!p.length) return;
+    let v, n = 0;
+    do { v = p[Math.floor(Math.random() * p.length)]; } while (p.length > 1 && v === last && ++n < 12);
+    last = v;
+    if (v.startsWith('preset:')) return show(v);
+    const im = new Image();
+    im.onload = () => { if (last === v) show(v); };
+    im.onerror = () => { if (last === v) last = ''; };   // image cassée : on passe, la suivante arrive au prochain tour
+    im.src = v;
+  }
+  function apply() {
+    const n = pool().length, on = state.on && n > 0;
+    const now = JSON.stringify([state, on]);
+    if (now === sig) return;
+    sig = now;
+    clearInterval(timer); timer = null;
+    root.classList.toggle('amh-rnd', on);
+    if (!on) { front.classList.remove('on'); back.classList.remove('on'); return; }
+    next();
+    if (state.every > 0) timer = setInterval(() => { if (!document.hidden) next(); }, state.every * 1000);
+  }
+  let seenMods = -1;
+  setInterval(() => { if (state.mods && allMods.length !== seenMods) { seenMods = allMods.length; sig = ''; apply(); } }, 3000);
+
+  async function load() {
+    if (!sb) return;
+    try {
+      const r = await sb.from('site_settings').select('value').eq('key', KEY).maybeSingle();
+      if (r.error) return console.warn('Fonds aléatoires indisponibles :', r.error.message);
+      const next = clean(r.data && r.data.value);
+      if (JSON.stringify(next) === JSON.stringify(state)) return;
+      state = next; store.set(CK, state); apply(); paintAdmin();
+    } catch (e) {}
+  }
+  // le temps réel déjà en place (table site_settings) rafraîchit aussi les fonds
+  const prevRefresh = window.amhMaintRefresh;
+  window.amhBgRefresh = load;
+  window.amhMaintRefresh = function () { return Promise.all([prevRefresh ? prevRefresh() : null, load()]); };
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  let paintAdmin = () => {};
+  apply(); load();
+
+  /* ---------- Page /admin : réglages dans la fenêtre « Image de fond » ---------- */
+  if (!window.amhAdminPage || !$('bg-modal') || !sb) return;
+  $('bg-modal').querySelector('.mbox').insertAdjacentHTML('beforeend', `<div class="panel-card" id="rb-panel">
+    <h4><i class="fa-solid fa-shuffle"></i> Fonds aléatoires</h4>
+    <p class="hint">Quand c’est activé, le site change tout seul d’image de fond et remplace l’image fixe choisie plus haut. Désactivé, l’image fixe revient.</p>
+    <div class="nrow"><div><b>Fonds aléatoires activés</b><small>Pour tous les visiteurs.</small></div><label class="nsw"><input type="checkbox" id="rb-on" aria-label="Activer les fonds aléatoires"><span></span></label></div>
+    <div class="nrow"><div><b>Utiliser aussi les photos des mods</b><small>Une photo de mod au hasard dans la rotation.</small></div><label class="nsw"><input type="checkbox" id="rb-mods" aria-label="Utiliser les photos des mods"><span></span></label></div>
+    <div class="rb-row"><select id="rb-every" aria-label="Fréquence de changement">${EVERY.map(e => `<option value="${e[0]}">${e[1]}</option>`).join('')}</select>
+      <button type="button" class="btn soft s" id="rb-next"><i class="fa-solid fa-forward"></i> Image suivante</button></div>
+    <h4 style="margin-top:18px">Mes images (<span id="rb-count">0</span>/${MAX})</h4>
+    <div id="rb-grid"></div>
+    <div class="rb-row"><label class="btn c s" style="cursor:pointer"><i class="fa-solid fa-image"></i> Importer des images<input type="file" id="rb-file" accept="image/*" multiple hidden></label>
+      <span id="rb-presets" role="group" aria-label="Ajouter un fond dégradé"></span></div>
+    <div class="rb-row"><input id="rb-url" type="url" maxlength="500" placeholder="Ou colle l’adresse d’une image (https://...)" aria-label="Adresse d’une image"><button type="button" class="btn y s" id="rb-add"><i class="fa-solid fa-plus"></i> Ajouter</button></div>
+  </div>`);
+  $('rb-presets').innerHTML = Object.keys(GRAD).map(k => `<button type="button" data-p="${k}" style="background:${GRAD[k]}" title="Ajouter le fond « ${k} »" aria-label="Ajouter le fond ${k}"></button>`).join('');
+
+  paintAdmin = function () {
+    if (!$('rb-on')) return;
+    $('rb-on').checked = state.on; $('rb-mods').checked = state.mods; $('rb-every').value = String(state.every);
+    $('rb-count').textContent = state.items.length;
+    $('rb-grid').innerHTML = state.items.length
+      ? state.items.map((v, i) => `<div class="rb-th" style="background-image:${esc(css(v))}"><button type="button" data-rm="${i}" aria-label="Retirer cette image" title="Retirer"><i class="fa-solid fa-xmark"></i></button></div>`).join('')
+      : '<p class="hint" style="grid-column:1/-1">Aucune image pour l’instant. Importes-en ou ajoute des fonds dégradés ci-dessous.</p>';
+  };
+  paintAdmin();
+
+  let saving = Promise.resolve();
+  function save(next) {
+    if (!isAdmin || !me() || window.amhRole !== 'admin') return toast('Réservé à l’administrateur');
+    const prev = state;
+    state = clean(next); store.set(CK, state); apply(); paintAdmin();   // effet immédiat pour l'admin
+    saving = saving.then(async () => {
+      const r = await sb.from('site_settings').upsert({ key: KEY, value: JSON.stringify(state), updated_at: new Date().toISOString() });
+      if (r.error) { state = prev; store.set(CK, state); apply(); paintAdmin(); toast('Enregistrement impossible : ' + r.error.message); }
+      else toast('Fonds mis à jour pour tout le monde');
+    });
+  }
+  const edit = patch => save(Object.assign({}, state, patch));
+  const add = v => {
+    if (!okItem(v)) return toast('Adresse invalide : elle doit commencer par https://');
+    if (state.items.includes(v)) return toast('Déjà dans la liste');
+    if (state.items.length >= MAX) return toast('Maximum ' + MAX + ' images');
+    edit({ items: state.items.concat(v) });
+  };
+
+  $('rb-on').addEventListener('change', e => edit({ on: e.target.checked }));
+  $('rb-mods').addEventListener('change', e => edit({ mods: e.target.checked }));
+  $('rb-every').addEventListener('change', e => edit({ every: +e.target.value }));
+  $('rb-next').addEventListener('click', () => { if (!pool().length) return toast('Ajoute au moins une image'); if (!state.on) toast('Active les fonds aléatoires pour voir l’aperçu'); else next(); });
+  $('rb-add').addEventListener('click', () => { const v = $('rb-url').value.trim(); if (v) { add(v); $('rb-url').value = ''; } });
+  $('rb-url').addEventListener('keydown', e => { if (e.key === 'Enter') $('rb-add').click(); });
+  $('rb-presets').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) add('preset:' + b.dataset.p); });
+  $('rb-grid').addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    const v = state.items[+b.dataset.rm];
+    edit({ items: state.items.filter((_, i) => i !== +b.dataset.rm) });
+    const old = (v || '').split('/' + BUCKET + '/')[1];   // on range aussi le fichier importé
+    if (old) sb.storage.from(BUCKET).remove([old]).catch(() => {});
+  });
+  $('rb-file').addEventListener('change', async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (!files.length) return;
+    if (!isAdmin || !me()) return toast('Active le mode Admin');
+    let urls = [];
+    toast('Envoi des images…');
+    for (const f of files) {
+      if (state.items.length + urls.length >= MAX) { toast('Maximum ' + MAX + ' images'); break; }
+      if (!f.type.startsWith('image/') || f.size > 15e6) { toast('« ' + f.name + ' » ignorée (image invalide ou trop lourde, 15 Mo max)'); continue; }
+      try {
+        const blob = await (await fetch(await fileToData(f, 1920, 1080, .82))).blob();
+        const path = `${me().id}/site-bg-${rid()}.jpg`;
+        const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+        urls.push(sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+      } catch (err) { console.warn(err); toast('Envoi impossible : ' + ((err && err.message) || 'image illisible')); }
+    }
+    if (urls.length) edit({ items: state.items.concat(urls), on: true });
+  });
+})();
+</script>
 </body>
 </html>
