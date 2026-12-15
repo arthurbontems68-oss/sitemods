@@ -279,6 +279,7 @@ header.top{position:sticky;top:14px;z-index:50;padding:14px 12px 0}
 .admin-badge{display:inline-flex;align-items:center;gap:6px;background:var(--coral);color:#1f1612;font-weight:800;font-size:12px;padding:4px 12px;border-radius:99px}
 
 /* ===== Playlists en cadres + Top ===== */
+#catalogue.plopen #category-bar,#catalogue.plopen #cat-toggle{display:none!important}
 #catalogue.gal #category-bar,#catalogue.gal #cat-toggle,#catalogue.gal .tools,#catalogue.gal #mods-grid,#catalogue.gal #status-banner,#catalogue.gal #more{display:none!important}
 .pl-back{height:38px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:8px;transition:all .2s}
 .pl-back:hover{border-color:var(--coral);transform:translateY(-2px)}
@@ -1296,6 +1297,7 @@ function setSectionTab(sec) {
 function syncSectionMode() {
   const gal = currentSection === 'top' || (currentSection === 'ranking' && !openPlaylistId);
   $('catalogue').classList.toggle('gal', gal);
+  $('catalogue').classList.toggle('plopen', currentSection === 'ranking' && !!openPlaylistId);
   syncCatToggle();
 }
 function selectPlaylist(id) {
@@ -1307,6 +1309,7 @@ function selectPlaylist(id) {
 function openPlaylist(id) {
   const target = viewPl().find(p => p.id === id);
   if (!target) return;
+  if (currentCategory !== 'ALL') { currentCategory = 'ALL'; buildCategories(); }   // les catégories ne s'appliquent pas dans une playlist
   openPlaylistId = id; if (!target.member) activePlaylistId = id;
   savePlaylists();
   renderPlaylistsBar();
@@ -1339,8 +1342,8 @@ const setPlGroup = (p, g) => { p.items = (g ? ['@grp:' + g] : []).concat((p.item
 function renderPlaylistsBar() {
   const bar = $('playlist-pills'), gal = $('pl-gallery');
   if (!bar || !gal) return;
-  const pls = viewPl(), byKey = modMap();
-  const open = openPlaylistId ? pls.find(p => p.id === openPlaylistId) : null;
+  const everyPl = viewPl(), pls = everyPl.filter(p => !p.hidden), byKey = modMap();
+  const open = openPlaylistId ? everyPl.find(p => p.id === openPlaylistId) : null;
   if (!open) openPlaylistId = null;
   const resolved = p => (p.items || []).map(k => byKey.get(k)).filter(Boolean);
   const countOf = p => allMods.length ? resolved(p).length : plKeys(p).length;
@@ -1368,7 +1371,7 @@ function renderPlaylistsBar() {
           ${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : n ? pics.map(m => plImg(m)).join('') : `<div class="pl-empty"><i class="fa-solid fa-seedling"></i>${emptyTxt}</div>`}
           <span class="pl-count"><i class="fa-solid fa-tractor"></i> ${plural(count)}</span>
         </div>
-        <h3>${esc(p.name)}</h3>${p.member ? `<small class="pl-by"><i class="fa-solid fa-user"></i> par ${esc(p.author)}</small>` : ''}${p.state ? `<small class="pl-by"><i class="fa-solid fa-${p.status === 'rejected' ? 'xmark' : 'clock'}"></i> ${esc(p.state)}</small>` : ''}
+        <h3>${esc(p.name)}</h3>${p.member ? `<small class="pl-by"><span class="pl-by-link" data-creator="${esc(p.userId)}" data-name="${esc(p.author)}" role="link" tabindex="0"><i class="fa-solid fa-user"></i> par ${esc(p.author)}</span></small>` : ''}${p.state ? `<small class="pl-by"><i class="fa-solid fa-${p.status === 'rejected' ? 'xmark' : 'clock'}"></i> ${esc(p.state)}</small>` : ''}
       </div>`;
     };
     const shown = pls.filter(p => plGroupFilter === 'ALL' || (plGroupFilter === '@none' ? !plGroup(p) : plGroup(p) === plGroupFilter));
@@ -3912,17 +3915,31 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
     const state = x => !own ? '' : !x.is_public ? 'Privée' : x.status === 'pending' ? 'En attente de validation' : x.status === 'rejected' ? 'Refusée' : 'Publique';
     const blocks = rows.map(x => ({ pl: norm(x), state: state(x), mods: norm(x).items.map(modByKey).filter(Boolean) })).filter(x => x.mods.length);
     if (!blocks.length) return;
-    box.innerHTML = blocks.map((x, bi) => `<div class="pp-block"><h5>${esc(x.pl.name)} <small>${x.mods.length} mod${x.mods.length > 1 ? 's' : ''}${x.state ? ' · ' + x.state : ''}</small></h5>
-      ${window.amhCover && window.amhCover(x.pl.image) ? `<img class="mpl-cover" src="${x.pl.image}" alt="">` : ''}
-      <div class="pl-tiles">${x.mods.map((m, mi) => `<button type="button" class="pl-tile" data-b="${bi}" data-m="${mi}">${plImg(m)}<b>${esc(m.title)}</b></button>`).join('')}</div></div>`).join('');
+    box.innerHTML = `<div class="pl-gallery">${blocks.map((x, bi) => {
+      const pics = x.mods.slice(0, 4), cov = window.amhCover ? window.amhCover(x.pl.image) : '';
+      return `<div class="pl-frame pp-block" role="button" tabindex="0" data-bi="${bi}" aria-label="Ouvrir ${esc(x.pl.name)}">
+        <div class="pl-mosaic n${cov ? 1 : pics.length}">${cov ? `<img src="${cov}" alt="" loading="lazy">` : pics.map(m => plImg(m)).join('')}
+          <span class="pl-count"><i class="fa-solid fa-tractor"></i> ${x.mods.length} mod${x.mods.length > 1 ? 's' : ''}</span></div>
+        <h3>${esc(x.pl.name)}</h3>${x.state ? `<small class="pl-by">${esc(x.state)}</small>` : ''}</div>`;
+    }).join('')}</div>`;
     box._blocks = blocks;
     card.classList.remove('hidden');
   });
+  /* Clic sur une playlist du profil : on l'ouvre dans l'onglet Playlists, avec ses mods */
+  async function openFromProfile(x) {
+    const id = 'mp-' + x.pl.id;
+    if (!viewPl().some(p => p.id === id) && window.amhPlSync) await window.amhPlSync();
+    if (!viewPl().some(p => p.id === id)) return toast('Playlist introuvable');
+    $('prof-close').click();
+    setSectionTab('ranking'); openPlaylist(id);
+    $('playlist-panel').scrollIntoView({ behavior: 'smooth' });
+  }
   $('prof-pls').addEventListener('click', e => {
-    const t = e.target.closest('.pl-tile'); if (!t) return;
-    const m = $('prof-pls')._blocks[+t.dataset.b].mods[+t.dataset.m];
-    $('prof-close').click(); openModal(-1, m);
+    if (e.target.closest('button[data-share]')) return;
+    const f = e.target.closest('.pl-frame'); if (!f) return;
+    const x = $('prof-pls')._blocks[+f.dataset.bi]; if (x) openFromProfile(x);
   });
+  $('prof-pls').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.pl-frame')) e.target.click(); });
 })();
 </script>
 
@@ -4583,7 +4600,7 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
       const x = box._blocks && box._blocks[i], who = $('prof-modal').dataset.share;
       if (!x || b.dataset.pl) return;
       b.dataset.pl = x.pl.id;
-      b.querySelector('h5').insertAdjacentHTML('beforeend', ' ' + shareBtn(who + '&pl=' + encodeURIComponent(x.pl.id), x.pl.name));
+      b.querySelector('h5, h3').insertAdjacentHTML('beforeend', ' ' + shareBtn(who + '&pl=' + encodeURIComponent(x.pl.id), x.pl.name));
     });
   }).observe($('prof-pls'), { childList: true });
   document.addEventListener('click', e => {
@@ -4796,7 +4813,7 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   /* Les playlists acceptées rejoignent la galerie « Playlists », avec le même fonctionnement */
   let shownSig = '[]';
   function renderPublic() {
-    const list = approved.map(pl => ({ id: 'mp-' + pl.id, rawId: pl.id, name: pl.name, items: Array.isArray(pl.items) ? pl.items : [], member: true, userId: pl.user_id, author: names[pl.user_id] || 'Un membre', description: pl.description || '', image: cover(pl.image), status: pl.status || 'approved', state: pl.status === 'pending' ? 'En attente de validation' : pl.status === 'rejected' ? 'Refusée' : '' }));
+    const list = approved.map(pl => ({ id: 'mp-' + pl.id, rawId: pl.id, name: pl.name, items: Array.isArray(pl.items) ? pl.items : [], member: true, userId: pl.user_id, author: names[pl.user_id] || 'Un membre', description: pl.description || '', image: cover(pl.image), status: pl.status || 'approved', hidden: !pl.is_public, isPublic: !!pl.is_public, state: !pl.is_public ? 'Privée' : pl.status === 'pending' ? 'En attente de validation' : pl.status === 'rejected' ? 'Refusée' : '' }));
     const sig = JSON.stringify(list);
     if (sig === shownSig) return;
     shownSig = sig;
@@ -4852,6 +4869,10 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     const usable = (a.data || []).filter(pl => Array.isArray(pl.items) && pl.items.length);
     // galerie : tout pour l'admin sur /admin ; sinon les playlists acceptées et les siennes
     approved = usable.filter(pl => pl.status === 'approved' || onAdmin || (meId && pl.user_id === meId));
+    if (meId) {   // mes playlists privées : visibles seulement sur mon profil (jamais dans la galerie)
+      const pr = await sb.from('member_playlists').select('*').eq('user_id', meId).eq('is_public', false);
+      approved = approved.concat((pr.data || []).filter(pl => Array.isArray(pl.items) && pl.items.length));
+    }
     waiting = boss ? usable.filter(pl => pl.status === 'pending') : [];
     window.amhPlWaiting = waiting.length;
     const u = me();
@@ -5293,7 +5314,8 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     const found = words.length ? allMods.filter(m => !draft.items.includes(modKey(m)) && words.every(w => `${m.title} ${m.author || ''} ${m.category || ''}`.toLowerCase().includes(w))).slice(0, 8) : [];
     $('me-results').innerHTML = found.map(m => `<button type="button" class="pl-pill" data-add="${esc(modKey(m))}"><i class="fa-solid fa-plus"></i> ${esc(m.title)}</button>`).join('');
     const own = pl.userId === (me() && me().id);
-    $('me-note').textContent = boss() ? `Playlist de ${pl.author} : tes modifications sont appliquées tout de suite.`
+    $('me-note').textContent = !pl.isPublic ? 'Playlist privée : visible par toi seul sur ton profil, sans validation.'
+      : boss() ? `Playlist de ${pl.author} : tes modifications sont appliquées tout de suite.`
       : 'Après tes modifications, un admin doit valider à nouveau la playlist. En attendant, elle n’est plus visible par les autres membres.';
     $('me-admin').innerHTML = boss() ? (pl.status === 'approved'
       ? '<button type="button" class="btn c s" data-st="rejected"><i class="fa-solid fa-eye-slash"></i> Retirer de la galerie</button>'
@@ -5358,6 +5380,24 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     }
   });
   renderPlaylistsBar();
+})();
+</script>
+<!-- ===================== CRÉATEUR D'UNE PLAYLIST : clic = son profil ===================== -->
+<style>
+.pl-by-link{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pl-by-link:hover,.pl-by-link:focus-visible{color:var(--coral);outline:0}
+#prof-pls .pl-gallery{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+</style>
+<script>
+(function () {
+  const go = e => {
+    const c = e.target.closest('[data-creator]'); if (!c) return;
+    if (e.type === 'keydown' && e.key !== 'Enter') return;
+    e.stopPropagation(); e.preventDefault();
+    if (window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: c.dataset.creator, author: c.dataset.name });
+  };
+  const gal = $('pl-gallery');
+  if (gal) { gal.addEventListener('click', go, true); gal.addEventListener('keydown', go, true); }
 })();
 </script>
 </body>
