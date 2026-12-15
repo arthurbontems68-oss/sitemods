@@ -1368,7 +1368,7 @@ function renderPlaylistsBar() {
           ${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : n ? pics.map(m => plImg(m)).join('') : `<div class="pl-empty"><i class="fa-solid fa-seedling"></i>${emptyTxt}</div>`}
           <span class="pl-count"><i class="fa-solid fa-tractor"></i> ${plural(count)}</span>
         </div>
-        <h3>${esc(p.name)}</h3>${p.member ? `<small class="pl-by"><i class="fa-solid fa-user"></i> par ${esc(p.author)}</small>` : ''}
+        <h3>${esc(p.name)}</h3>${p.member ? `<small class="pl-by"><i class="fa-solid fa-user"></i> par ${esc(p.author)}</small>` : ''}${p.state ? `<small class="pl-by"><i class="fa-solid fa-${p.status === 'rejected' ? 'xmark' : 'clock'}"></i> ${esc(p.state)}</small>` : ''}
       </div>`;
     };
     const shown = pls.filter(p => plGroupFilter === 'ALL' || (plGroupFilter === '@none' ? !plGroup(p) : plGroup(p) === plGroupFilter));
@@ -4796,7 +4796,7 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   /* Les playlists acceptées rejoignent la galerie « Playlists », avec le même fonctionnement */
   let shownSig = '[]';
   function renderPublic() {
-    const list = approved.map(pl => ({ id: 'mp-' + pl.id, name: pl.name, items: Array.isArray(pl.items) ? pl.items : [], member: true, userId: pl.user_id, author: names[pl.user_id] || 'Un membre', description: pl.description || '', image: cover(pl.image) }));
+    const list = approved.map(pl => ({ id: 'mp-' + pl.id, rawId: pl.id, name: pl.name, items: Array.isArray(pl.items) ? pl.items : [], member: true, userId: pl.user_id, author: names[pl.user_id] || 'Un membre', description: pl.description || '', image: cover(pl.image), status: pl.status || 'approved', state: pl.status === 'pending' ? 'En attente de validation' : pl.status === 'rejected' ? 'Refusée' : '' }));
     const sig = JSON.stringify(list);
     if (sig === shownSig) return;
     shownSig = sig;
@@ -4846,11 +4846,13 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
 
   async function sync() {
     const all = () => sb.from('member_playlists').select('*').eq('is_public', true);
-    const a = await all().eq('status', 'approved').order('name');
+    const a = await all().order('name');
     if (a.error) return console.warn('Validation des playlists inactive (lance playlists.sql) :', a.error.message);
-    approved = a.data || [];
-    const w = isBoss() ? await all().eq('status', 'pending').order('name') : { data: [] };
-    waiting = (w.data || []).filter(pl => Array.isArray(pl.items) && pl.items.length);
+    const meId = me() ? me().id : null, boss = isBoss(), onAdmin = boss && window.amhAdminPage;
+    const usable = (a.data || []).filter(pl => Array.isArray(pl.items) && pl.items.length);
+    // galerie : tout pour l'admin sur /admin ; sinon les playlists acceptées et les siennes
+    approved = usable.filter(pl => pl.status === 'approved' || onAdmin || (meId && pl.user_id === meId));
+    waiting = boss ? usable.filter(pl => pl.status === 'pending') : [];
     window.amhPlWaiting = waiting.length;
     const u = me();
     if (u) {
@@ -5248,6 +5250,113 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
   }
   const previous = window.renderPlaylistsBar;
   window.renderPlaylistsBar = function () { previous.apply(this, arguments); update(); };
+  renderPlaylistsBar();
+})();
+</script>
+<!-- ===================== MODIFIER UNE PLAYLIST DE MEMBRE (créateur ou admin sur /admin) ===================== -->
+<style>
+#mpl-edit{margin:0 0 18px}
+#mpl-edit.hidden{display:none!important}
+#mpl-edit .admin-row input{flex:1 1 220px}
+#me-results{display:flex;flex-wrap:wrap;gap:8px}
+#mpl-edit .me-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+<script>
+(function () {
+  const sb = window.amhSb;
+  if (!sb || !$('pl-gallery')) return;
+  const edit = document.createElement('div'); edit.id = 'mpl-edit'; edit.className = 'admin-box hidden';
+  edit.innerHTML = `<div class="admin-row"><span class="admin-lbl">Nom</span><input id="me-name" type="text" maxlength="40" aria-label="Nom de la playlist"></div>
+    <div class="admin-row"><span class="admin-lbl">Description</span><input id="me-desc" type="text" maxlength="200" placeholder="Facultatif" aria-label="Description"></div>
+    <div class="admin-row"><input id="me-search" type="search" placeholder="Chercher un mod à ajouter..." autocomplete="off" aria-label="Chercher un mod à ajouter"><div id="me-results"></div></div>
+    <div class="admin-lbl" id="me-count"></div><div class="pl-items" id="me-items"></div>
+    <p id="me-note" style="font-size:12.5px;color:var(--mute)"></p>
+    <div class="me-actions"><button type="button" class="btn y s" id="me-save"><i class="fa-solid fa-floppy-disk"></i> Enregistrer</button>
+      <span id="me-admin" class="me-actions"></span>
+      <button type="button" class="btn danger s" id="me-del"><i class="fa-regular fa-trash-can"></i> Supprimer</button></div>`;
+  const anchor = $('pl-edit') || $('playlist-pills').parentElement;
+  anchor.after(edit);
+
+  const boss = () => !!me() && window.amhRole === 'admin' && !!window.amhAdminPage;
+  const current = () => openPlaylistId && (window.amhMemberPls || []).find(p => p.id === openPlaylistId);
+  const mayEdit = pl => !!pl && !!me() && (pl.userId === me().id || boss());
+  let draft = null, dirty = false, busy = false;
+
+  function init(pl) { draft = { id: pl.id, name: pl.name, description: pl.description || '', items: pl.items.slice() }; dirty = false; $('me-name').value = draft.name; $('me-desc').value = draft.description; $('me-search').value = ''; }
+  function paint() {
+    const pl = current();
+    if (!draft || !pl) return;
+    $('me-count').textContent = `Mods dans « ${draft.name} » (${draft.items.length})`;
+    $('me-items').innerHTML = draft.items.map(k => { const m = modByKey(k); return m
+      ? `<span class="pl-chip">${plImg(m)}<span>${esc(m.title)}</span><button type="button" data-rm="${esc(k)}" aria-label="Retirer ${esc(m.title)}"><i class="fa-solid fa-xmark"></i></button></span>` : ''; }).join('');
+    const words = $('me-search').value.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = words.length ? allMods.filter(m => !draft.items.includes(modKey(m)) && words.every(w => `${m.title} ${m.author || ''} ${m.category || ''}`.toLowerCase().includes(w))).slice(0, 8) : [];
+    $('me-results').innerHTML = found.map(m => `<button type="button" class="pl-pill" data-add="${esc(modKey(m))}"><i class="fa-solid fa-plus"></i> ${esc(m.title)}</button>`).join('');
+    const own = pl.userId === (me() && me().id);
+    $('me-note').textContent = boss() ? `Playlist de ${pl.author} : tes modifications sont appliquées tout de suite.`
+      : 'Après tes modifications, un admin doit valider à nouveau la playlist. En attendant, elle n’est plus visible par les autres membres.';
+    $('me-admin').innerHTML = boss() ? (pl.status === 'approved'
+      ? '<button type="button" class="btn c s" data-st="rejected"><i class="fa-solid fa-eye-slash"></i> Retirer de la galerie</button>'
+      : '<button type="button" class="btn c s" data-st="approved"><i class="fa-solid fa-check"></i> Accepter</button>') : '';
+    $('me-del').lastChild.textContent = own ? ' Supprimer ma playlist' : ' Supprimer';
+  }
+  function update() {
+    const pl = current(), show = mayEdit(pl);
+    edit.classList.toggle('hidden', !show);
+    if (!show) { draft = null; return; }
+    if (!draft || draft.id !== pl.id || !dirty) init(pl);
+    paint();
+  }
+  const previous = window.renderPlaylistsBar;
+  window.renderPlaylistsBar = function () { previous.apply(this, arguments); update(); };
+
+  edit.addEventListener('input', e => {
+    if (!draft) return;
+    if (e.target.id === 'me-name') { draft.name = e.target.value; dirty = true; }
+    if (e.target.id === 'me-desc') { draft.description = e.target.value; dirty = true; }
+    paint();
+  });
+  edit.addEventListener('click', async e => {
+    const pl = current(); if (!draft || !pl) return;
+    const add = e.target.closest('[data-add]'), rm = e.target.closest('[data-rm]'), st = e.target.closest('[data-st]');
+    if (add) { if (draft.items.length >= 100) return toast('Maximum 100 mods'); draft.items.push(add.dataset.add); dirty = true; $('me-search').value = ''; return paint(); }
+    if (rm) { draft.items = draft.items.filter(k => k !== rm.dataset.rm); dirty = true; return paint(); }
+    if (busy) return;
+    if (e.target.closest('#me-save')) {
+      const name = draft.name.trim().slice(0, 40), desc = draft.description.trim().slice(0, 200);
+      if (!dirty) return toast('Aucun changement à enregistrer');
+      if (!name) return toast('Donne un nom à la playlist');
+      if (!draft.items.length) return toast('Garde au moins un mod');
+      busy = true;
+      try {
+        const r = boss()
+          ? await sb.rpc('amh_pl_admin_save', { p_id: String(pl.rawId), p_name: name, p_items: draft.items, p_description: desc })
+          : await sb.from('member_playlists').update({ name, description: desc || null, items: draft.items }).eq('id', pl.rawId).eq('user_id', me().id);
+        if (r.error) return toast('Enregistrement impossible : ' + r.error.message);
+        dirty = false;
+        toast(boss() ? 'Playlist modifiée' : 'Modifications envoyées : un admin doit les valider');
+        await window.amhPlSync();
+      } finally { busy = false; }
+    } else if (st && boss()) {
+      busy = true;
+      try {
+        const r = await sb.rpc('amh_pl_admin_status', { p_id: String(pl.rawId), p_status: st.dataset.st });
+        if (r.error) return toast('Action impossible : ' + r.error.message);
+        toast(st.dataset.st === 'approved' ? 'Playlist acceptée' : 'Playlist retirée de la galerie');
+        await window.amhPlSync();
+      } finally { busy = false; }
+    } else if (e.target.closest('#me-del')) {
+      if (!confirm('Supprimer la playlist « ' + pl.name + ' » ? Cette action est définitive.')) return;
+      busy = true;
+      try {
+        const r = boss() ? await sb.rpc('amh_pl_admin_delete', { p_id: String(pl.rawId) })
+                         : await sb.from('member_playlists').delete().eq('id', pl.rawId).eq('user_id', me().id);
+        if (r.error) return toast('Suppression impossible : ' + r.error.message);
+        toast('Playlist supprimée'); draft = null; dirty = false; openPlaylistId = null;
+        await window.amhPlSync(); renderPlaylistsBar(); filterMods();
+      } finally { busy = false; }
+    }
+  });
   renderPlaylistsBar();
 })();
 </script>
