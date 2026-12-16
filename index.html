@@ -684,6 +684,7 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
     <button id="tab-ranking" class="mtab" onclick="setSectionTab('ranking')"><i class="fa-solid fa-trophy"></i>Playlists</button>
     <button id="tab-top" class="mtab" onclick="setSectionTab('top')"><i class="fa-solid fa-crown"></i> Top</button>
     <button id="tab-wip" class="mtab" onclick="setSectionTab('wip')"><i class="fa-solid fa-camera-retro"></i> WIP</button>
+    <button id="tab-saves" class="mtab" onclick="setSectionTab('saves')"><i class="fa-solid fa-floppy-disk"></i> Sauvegardes</button>
   </div>
     <div class="seg" role="group" aria-label="Source">
       <button id="btn-source-ALL" class="source-btn on" onclick="setSource('ALL')">Toutes</button>
@@ -805,6 +806,26 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
       </div>
     </div>
     <div id="wip-grid" class="wip-grid"></div>
+  </section>
+
+  <section id="saves-panel" class="playlist-bar hidden" aria-label="Sauvegardes de Farming des membres">
+    <div class="wip-head">
+      <div><h2 class="wip-title"><i class="fa-solid fa-floppy-disk"></i> Sauvegardes</h2>
+        <p class="wip-sub">Télécharge les sauvegardes partagées par la communauté, ou partage la tienne.</p></div>
+      <div class="wip-tools">
+        <div class="seg" role="group" aria-label="Filtrer par jeu">
+          <button type="button" class="source-btn on" data-sgame="ALL">Toutes</button>
+          <button type="button" class="source-btn" data-sgame="FS25">FS25</button>
+          <button type="button" class="source-btn" data-sgame="FS22">FS22</button>
+        </div>
+        <div class="seg" role="group" aria-label="Trier les sauvegardes">
+          <button type="button" class="source-btn on" data-ssort="new">Récentes</button>
+          <button type="button" class="source-btn" data-ssort="top">Les plus téléchargées</button>
+        </div>
+        <button type="button" class="btn y s" id="saves-open"><i class="fa-solid fa-plus"></i> Poster ma sauvegarde</button>
+      </div>
+    </div>
+    <div id="saves-grid" class="wip-grid"></div>
   </section>
 
   <section id="top-panel" class="playlist-bar hidden" aria-label="Top des meilleurs mods">
@@ -6290,5 +6311,322 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
 @media(max-width:640px){html.noel header.top .row::before,html.noel header.top .row::after{left:18px;right:18px}}
 @media(prefers-reduced-motion:reduce){html.noel header.top .row::after{animation:none;opacity:.6}}
 </style>
+<!-- ===================== SAUVEGARDES : fichiers + images des membres (validation admin, téléchargement) ===================== -->
+<style>
+.svc .wipc-img{position:relative}
+.svc-n{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:99px;display:inline-flex;gap:6px;align-items:center}
+.svc-meta{display:flex;gap:6px;flex-wrap:wrap}
+.svc-tag{display:inline-flex;gap:6px;align-items:center;font-weight:800;font-size:11.5px;padding:3px 10px;border-radius:99px;background:var(--cyan);color:#163036}
+.svc-tag.alt{background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+[data-theme=dark] .svc-tag{background:#1d3b42;color:var(--cyan)}
+.svc-dl small{font-weight:800;margin-left:2px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.28)}
+#sv-modal{z-index:150}
+#sv-view{z-index:160}
+#sv-view .wv{position:relative;max-width:1000px;width:100%;max-height:94vh;overflow:auto;background:var(--surface);border:1.5px solid var(--line);border-radius:30px;box-shadow:0 40px 90px rgba(0,0,0,.5);animation:up .5s cubic-bezier(.2,1.3,.3,1)}
+#sv-view .wv-main{display:block;width:100%;max-height:64vh;object-fit:contain;background:#0d1417;border-radius:28px 28px 0 0}
+#sv-view .wv-x{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:17px;z-index:2}
+#sv-view .wv-th{display:flex;gap:8px;padding:10px 14px 0;overflow:auto}
+#sv-view .wv-th button{flex:none;width:84px;height:56px;border-radius:12px;overflow:hidden;border:2px solid var(--line);padding:0;opacity:.75}
+#sv-view .wv-th button.on{border-color:var(--coral);opacity:1}
+#sv-view .wv-th img{width:100%;height:100%;object-fit:cover}
+#sv-view .wv-b{padding:14px 20px 20px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#sv-view .wv-b h3{font:800 20px 'Bricolage Grotesque',sans-serif;overflow-wrap:anywhere}
+#sv-view .wv-b p{color:var(--mute);font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin-top:4px}
+#sv-modal .fld select{width:100%;height:46px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);padding:0 16px}
+#sv-modal .fld input[type=file]{padding:10px 16px;font-size:13px;height:auto}
+#sv-modal .fld small{display:block;margin:6px 0 0 6px;color:var(--mute);font-size:12px}
+#sv-prog{margin:14px 0 0;padding:11px 16px;border-radius:16px;background:var(--bg);border:1.5px dashed var(--coral);font-size:13.5px;font-weight:600}
+.sv-thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.sv-thumbs img{width:84px;height:56px;object-fit:cover;border-radius:10px;max-height:none}
+</style>
+
+<div id="sv-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="sv-title">
+  <div class="mbox subbox">
+    <div class="subhead"><h2 id="sv-title">Poster ma sauvegarde</h2>
+      <button type="button" class="ibtn" id="sv-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="atabs" id="sv-tabs"></div>
+    <form id="sv-form" class="hidden" novalidate>
+      <p id="sv-err" class="err hidden" role="alert"></p>
+      <div class="fld"><label for="sv-name">Nom de la sauvegarde</label><input id="sv-name" maxlength="80" placeholder="Ex : Ferme de départ avec 2 millions"></div>
+      <div class="sub-row">
+        <div class="fld"><label for="sv-game">Jeu</label><select id="sv-game"><option>FS25</option><option>FS22</option></select></div>
+        <div class="fld"><label for="sv-map">Map (facultatif)</label><input id="sv-map" maxlength="60" placeholder="Ex : Riverbend Springs"></div>
+      </div>
+      <div class="fld"><label for="sv-desc">Description (facultatif)</label><textarea id="sv-desc" maxlength="500" placeholder="Argent, véhicules, mods nécessaires, avancement..."></textarea></div>
+      <div class="fld"><label for="sv-imgs">Images (1 à 4)</label><input id="sv-imgs" type="file" accept="image/*" multiple><small>Des captures de ta ferme, pour que les autres voient ce qu’ils téléchargent.</small></div>
+      <div class="fld"><label for="sv-file">Fichier de sauvegarde (.zip, .rar ou .7z)</label><input id="sv-file" type="file" accept=".zip,.rar,.7z"><small>50 Mo maximum. Compresse le dossier de ta sauvegarde (savegame1…).</small></div>
+      <label class="chk"><input type="checkbox" id="sv-ok"> C’est ma sauvegarde, ou j’ai l’autorisation de la partager. Elle ne contient rien d’autre que les fichiers du jeu.</label>
+      <p id="sv-prog" class="hidden" role="status"></p>
+      <button class="btn y sub" type="submit" id="sv-send"><i class="fa-solid fa-paper-plane"></i> Envoyer pour vérification</button>
+    </form>
+    <div id="sv-list"></div>
+  </div>
+</div>
+<div id="sv-view" class="ov hidden" role="dialog" aria-modal="true" aria-label="Détails de la sauvegarde"></div>
+
+<script>
+(function () {
+  const sb = window.amhSb, IMGB = 'mod-images', FB = 'saves', MAXMB = 50, MAXIMG = 4;
+  const tabBtn = $('tab-saves'), panel = $('saves-panel'), grid = $('saves-grid');
+  if (!sb) { tabBtn.classList.add('hidden'); return; }
+
+  const LABEL = { pending: 'En attente', approved: 'Accepté', rejected: 'Refusé' };
+  const day = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const okImg = u => typeof u === 'string' && /^https:\/\//i.test(u);
+  const fsize = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round((n || 0) / 1024)) + ' Ko';
+  const imgs = p => { const a = (Array.isArray(p.images) ? p.images : []).filter(okImg); return a.length ? a : (okImg(p.image) ? [p.image] : []); };
+  const fileUrl = p => {
+    if (typeof p.file_path !== 'string' || !/^[\w-]+\/[\w.-]+$/.test(p.file_path)) return '';
+    try { return sb.storage.from(FB).getPublicUrl(p.file_path, { download: p.file_name || true }).data.publicUrl || ''; } catch (e) { return ''; }
+  };
+  const esc2 = v => esc(String(v == null ? '' : v));
+  let posts = [], mine = [], queue = [], uid = null, admin = false, sort = 'new', game = 'ALL', active = false, view = 'form', filter = 'pending';
+
+  /* ---------- Affichage ---------- */
+  const dlBtn = p => { const u = fileUrl(p); return u ? `<a class="btn y s svc-dl" href="${esc(u)}" rel="noopener" data-dl="${esc(p.id)}"><i class="fa-solid fa-download"></i> Télécharger <small>${p.downloads || 0}</small></a>` : ''; };
+  const meta = p => `<div class="svc-meta"><span class="svc-tag">${esc2(p.game)}</span>${p.map ? `<span class="svc-tag alt"><i class="fa-solid fa-map"></i> ${esc2(p.map)}</span>` : ''}${p.file_size ? `<span class="svc-tag alt"><i class="fa-solid fa-file-zipper"></i> ${esc(fsize(p.file_size))}</span>` : ''}</div>`;
+  function card(p, i) {
+    const im = imgs(p);
+    return `<article class="wipc svc" data-id="${esc(p.id)}" style="animation-delay:${Math.min(i, 12) * 40}ms">
+      <button type="button" class="wipc-img" data-open="${esc(p.id)}" aria-label="Voir les images"><img loading="lazy" src="${esc(im[0] || '')}" alt="${esc(p.title)}">${im.length > 1 ? `<span class="svc-n"><i class="fa-solid fa-images"></i> ${im.length}</span>` : ''}</button>
+      <div class="wipc-b"><h3>${esc(p.title)}</h3>${meta(p)}${p.description ? `<p>${esc(p.description)}</p>` : ''}
+        <div class="wipc-f"><div class="wipc-who"><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button><small>${esc(day(p.reviewed_at || p.created_at))}</small></div>${dlBtn(p)}</div></div></article>`;
+  }
+  function render() {
+    const t = p => Date.parse(p.reviewed_at || p.created_at) || 0;
+    const list = posts.filter(p => game === 'ALL' || p.game === game).sort((a, b) => sort === 'top' ? (b.downloads || 0) - (a.downloads || 0) || t(b) - t(a) : t(b) - t(a));
+    grid.innerHTML = list.length ? list.map(card).join('')
+      : '<div class="wip-empty"><i class="fa-solid fa-floppy-disk"></i>Aucune sauvegarde pour l’instant. Partage la tienne !</div>';
+    document.querySelectorAll('[data-ssort]').forEach(b => b.classList.toggle('on', b.dataset.ssort === sort));
+    document.querySelectorAll('[data-sgame]').forEach(b => b.classList.toggle('on', b.dataset.sgame === game));
+  }
+
+  /* ---------- Chargement ---------- */
+  let sig = '';
+  async function loadPosts() {
+    const r = await sb.from('save_posts').select('id,user_id,author_name,title,description,game,map,image,images,file_path,file_name,file_size,downloads,created_at,reviewed_at').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(200);
+    if (r.error) return console.warn('Sauvegardes indisponibles (lance le fichier sauvegardes.sql) :', r.error.message);
+    const data = (r.data || []).filter(p => imgs(p).length && fileUrl(p));
+    const sg = JSON.stringify(data);
+    if (sg === sig) return;
+    sig = sg; posts = data;
+    if (active) render();
+    const v = $('sv-view'); if (!v.classList.contains('hidden') && v.dataset.id) openView(v.dataset.id, v.dataset.i | 0, true);
+  }
+  async function loadUser() {
+    const { data: { session: s } } = await sb.auth.getSession();
+    const id = s ? s.user.id : null;
+    if (id !== uid) { uid = id; mine = []; queue = []; admin = false; paintAdmin(); }
+    if (!uid) return;
+    const m = await sb.from('save_posts').select('*').eq('user_id', uid).order('created_at', { ascending: false });
+    if (!m.error) { mine = m.data || []; notifyDecisions(); }
+    if (window.amhAdminPage) {
+      const a = await sb.rpc('amh_wip_admin');
+      admin = a.data === true;
+      if (admin) { const q = await sb.from('save_posts').select('*').order('created_at', { ascending: false }).limit(300); if (!q.error) queue = q.data || []; }
+      paintAdmin();
+    }
+    if (!$('sv-modal').classList.contains('hidden') && view !== 'form' && !$('sv-list').contains(document.activeElement)) renderModal();
+  }
+  function notifyDecisions() {
+    const K = 'amh-save-seen-' + uid, seen = store.get(K, null), now = Object.fromEntries(mine.map(m => [m.id, m.status]));
+    if (seen && typeof seen === 'object') {
+      const m = mine.find(x => x.status !== 'pending' && seen[x.id] === 'pending');
+      if (m) toast(`Ta sauvegarde « ${m.title} » a été ${m.status === 'approved' ? 'acceptée : elle est en ligne !' : 'refusée'}`);
+    }
+    store.set(K, Object.assign({}, view === 'mine' && !$('sv-modal').classList.contains('hidden') ? {} : seen || {}, now));
+  }
+  async function loadAll() { await loadPosts(); await loadUser(); }
+
+  /* ---------- Onglet ---------- */
+  function showTab(on) { active = on; panel.classList.toggle('hidden', !on); tabBtn.classList.toggle('on', on); if (on) { render(); loadAll(); } }
+  const oSet = window.setSectionTab;
+  window.setSectionTab = function (sec) { oSet.apply(this, arguments); showTab(sec === 'saves'); };
+  const oMode = window.syncSectionMode;
+  window.syncSectionMode = function () { oMode.apply(this, arguments); if (currentSection === 'saves') $('catalogue').classList.add('gal'); };
+  if (location.hash === '#saves') setTimeout(() => setSectionTab('saves'), 400);
+  document.querySelectorAll('[data-ssort]').forEach(b => b.addEventListener('click', () => { sort = b.dataset.ssort; render(); }));
+  document.querySelectorAll('[data-sgame]').forEach(b => b.addEventListener('click', () => { game = b.dataset.sgame; render(); }));
+
+  /* ---------- Détails + images ---------- */
+  function openView(id, i, quiet) {
+    const p = posts.find(x => x.id === id); if (!p) return;
+    const im = imgs(p), k = Math.min(Math.max(i || 0, 0), im.length - 1), v = $('sv-view');
+    v.dataset.id = id; v.dataset.i = k;
+    v.innerHTML = `<div class="wv"><button type="button" class="wv-x" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+      <img class="wv-main" src="${esc(im[k])}" alt="${esc(p.title)}">
+      ${im.length > 1 ? `<div class="wv-th">${im.map((u, j) => `<button type="button" data-th="${j}" class="${j === k ? 'on' : ''}" aria-label="Image ${j + 1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : ''}
+      <div class="wv-b"><div><h3>${esc(p.title)}</h3>${meta(p)}${p.description ? `<p>${esc(p.description)}</p>` : ''}<p><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button> · ${esc(day(p.reviewed_at || p.created_at))}</p></div>${dlBtn(p)}</div></div>`;
+    v.classList.remove('hidden');
+    if (!quiet) document.body.style.overflow = 'hidden';
+  }
+  function closeView() { const v = $('sv-view'); v.classList.add('hidden'); v.dataset.id = ''; document.body.style.overflow = ''; }
+  const openProfile = b => { if (window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: b.dataset.prof, author: b.dataset.n }); };
+  function countDl(id) {   // le téléchargement démarre tout seul via le lien ; on compte juste
+    const p = posts.find(x => x.id === id); if (!p) return;
+    sb.rpc('amh_save_download', { p_id: id }).then(() => {}, () => {});
+    p.downloads = (p.downloads || 0) + 1;
+    document.querySelectorAll(`[data-dl="${CSS.escape ? CSS.escape(id) : id}"] small`).forEach(x => { x.textContent = p.downloads; });
+  }
+  $('sv-view').addEventListener('click', e => {
+    if (e.target.id === 'sv-view' || e.target.closest('[data-close]')) return closeView();
+    const d = e.target.closest('[data-dl]'); if (d) return countDl(d.dataset.dl);
+    const t = e.target.closest('[data-th]'); if (t) return openView($('sv-view').dataset.id, +t.dataset.th, true);
+    const pr = e.target.closest('[data-prof]'); if (pr) { closeView(); openProfile(pr); }
+  });
+  panel.addEventListener('click', e => {
+    const d = e.target.closest('[data-dl]'); if (d) return countDl(d.dataset.dl);
+    const o = e.target.closest('[data-open]'); if (o) return openView(o.dataset.open, 0);
+    const pr = e.target.closest('[data-prof]'); if (pr) openProfile(pr);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sv-view').classList.contains('hidden')) closeView(); });
+
+  /* ---------- Fenêtre : envoi / mes sauvegardes / validation admin ---------- */
+  const modal = $('sv-modal');
+  const fail = m => { const e = $('sv-err'); e.textContent = m; e.classList.remove('hidden'); e.scrollIntoView({ block: 'nearest' }); };
+  function openModal(v) { view = v; modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; renderModal(); }
+  function closeModal() { modal.classList.add('hidden'); document.body.style.overflow = ''; }
+  function rowHTML(r, adm) {
+    const im = imgs(r), u = fileUrl(r);
+    return `<div class="sub-item">${im.length ? `<div class="sv-thumbs">${im.map(x => `<img src="${esc(x)}" alt="" loading="lazy">`).join('')}</div>` : ''}
+      <div class="wip-row"><h3 style="margin-right:auto">${esc(r.title)}</h3><span class="wip-tag ${esc(r.status)}">${esc(LABEL[r.status] || r.status)}</span></div>
+      ${meta(r)}${r.description ? `<p>${esc(r.description)}</p>` : ''}
+      <small>${adm ? 'Par ' + esc(r.author_name || 'Membre') + ' · ' : ''}${esc(day(r.created_at))}${r.status === 'approved' ? ' · ' + (r.downloads || 0) + ' téléchargement(s)' : ''}</small>
+      ${!adm && r.admin_note ? `<small><b>Message de l’admin :</b> ${esc(r.admin_note)}</small>` : ''}
+      ${adm ? `${u ? `<a class="btn c s" href="${esc(u)}" rel="noopener"><i class="fa-solid fa-download"></i> Télécharger pour vérifier (${esc(fsize(r.file_size))})</a>` : ''}
+        <input data-snote="${esc(r.id)}" maxlength="200" placeholder="Message pour le membre (facultatif)" value="${esc(r.admin_note || '')}" aria-label="Message pour le membre">
+        <div class="wip-row">${r.status !== 'approved' ? `<button type="button" class="btn y s" data-sact="approved" data-id="${esc(r.id)}"><i class="fa-solid fa-check"></i> Accepter</button>` : ''}
+          ${r.status !== 'rejected' ? `<button type="button" class="btn g s" data-sact="rejected" data-id="${esc(r.id)}"><i class="fa-solid fa-xmark"></i> Refuser</button>` : ''}
+          <button type="button" class="btn g s" data-sact="remove" data-id="${esc(r.id)}"><i class="fa-solid fa-trash"></i> Supprimer</button></div>`
+        : `<div class="wip-row"><button type="button" class="btn g s" data-sact="remove" data-id="${esc(r.id)}"><i class="fa-solid fa-trash"></i> Retirer</button></div>`}</div>`;
+  }
+  function renderModal() {
+    const tab = (on, attr, icon, label) => `<button type="button" class="${on ? 'on' : ''}" ${attr}><i class="fa-solid ${icon}"></i> ${label}</button>`;
+    const count = s => queue.filter(q => q.status === s).length;
+    $('sv-title').textContent = view === 'admin' ? 'Sauvegardes à vérifier' : view === 'mine' ? 'Mes sauvegardes' : 'Poster ma sauvegarde';
+    $('sv-tabs').innerHTML = view === 'admin'
+      ? ['pending', 'approved', 'rejected'].map(s => tab(filter === s, `data-sfilter="${s}"`, s === 'pending' ? 'fa-clock' : s === 'approved' ? 'fa-check' : 'fa-xmark', `${LABEL[s]} (${count(s)})`)).join('')
+      : tab(view === 'form', 'data-sview="form"', 'fa-plus', 'Nouvelle sauvegarde') + tab(view === 'mine', 'data-sview="mine"', 'fa-list', `Mes sauvegardes (${mine.length})`);
+    $('sv-form').classList.toggle('hidden', view !== 'form');
+    $('sv-list').classList.toggle('hidden', view === 'form');
+    if (view === 'form') return;
+    const rows = view === 'admin' ? queue.filter(q => q.status === filter) : mine;
+    $('sv-list').innerHTML = rows.length ? rows.map(r => rowHTML(r, view === 'admin')).join('')
+      : `<div class="empty">${view === 'admin' ? 'Aucune sauvegarde dans cette liste.' : 'Tu n’as encore posté aucune sauvegarde.'}</div>`;
+    if (view === 'mine') store.set('amh-save-seen-' + uid, Object.fromEntries(mine.map(m => [m.id, m.status])));
+  }
+  $('saves-open').addEventListener('click', async () => {
+    if (!uid) await loadUser();
+    if (!uid) { toast('Connecte-toi pour poster une sauvegarde'); return openAuth('login'); }
+    openModal('form');
+  });
+  modal.addEventListener('click', e => {
+    if (e.target === modal || e.target.closest('#sv-close')) return closeModal();
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.sview) { view = b.dataset.sview; renderModal(); }
+    else if (b.dataset.sfilter) { filter = b.dataset.sfilter; renderModal(); }
+    else if (b.dataset.sact) act(b);
+  });
+  modal.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); e.stopPropagation(); });
+
+  let sending = false;
+  $('sv-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (sending) return;
+    $('sv-err').classList.add('hidden');
+    const title = $('sv-name').value.trim(), desc = $('sv-desc').value.trim(), map = $('sv-map').value.trim(), gm = $('sv-game').value;
+    const pics = [...$('sv-imgs').files], file = $('sv-file').files[0];
+    if (!uid) return fail('Connecte-toi pour poster une sauvegarde.');
+    if (title.length < 3) return fail('Le nom doit faire au moins 3 caractères.');
+    if (!pics.length) return fail('Ajoute au moins une image.');
+    if (pics.length > MAXIMG) return fail('Maximum ' + MAXIMG + ' images.');
+    if (pics.some(f => !f.type.startsWith('image/') || f.size > 12e6)) return fail('Une des images est invalide ou trop lourde (12 Mo maximum chacune).');
+    if (!file) return fail('Ajoute le fichier de ta sauvegarde.');
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!['zip', 'rar', '7z'].includes(ext)) return fail('Le fichier doit être un .zip, .rar ou .7z.');
+    if (file.size > MAXMB * 1048576) return fail('Fichier trop lourd (' + MAXMB + ' Mo maximum). Retire les fichiers inutiles de l’archive.');
+    if (file.size < 1024) return fail('Le fichier semble vide.');
+    if (!$('sv-ok').checked) return fail('Confirme que tu as le droit de partager cette sauvegarde.');
+    if (mine.filter(m => m.status === 'pending').length >= 3) return fail('Tu as déjà 3 sauvegardes en attente. Patiente le temps qu’elles soient vérifiées.');
+    sending = true; $('sv-send').disabled = true;
+    const prog = m => { const p = $('sv-prog'); p.textContent = m; p.classList.toggle('hidden', !m); };
+    const up = [];   // pour tout nettoyer en cas d'échec
+    try {
+      const urls = [];
+      for (let i = 0; i < pics.length; i++) {
+        prog(`Envoi des images (${i + 1}/${pics.length})…`);
+        const blob = await (await fetch(await fileToData(pics[i], 1600, 1000, .85))).blob();
+        const path = `${uid}/save-${rid()}.jpg`;
+        const r = await sb.storage.from(IMGB).upload(path, blob, { contentType: 'image/jpeg' });
+        if (r.error) throw r.error;
+        up.push([IMGB, path]); urls.push(sb.storage.from(IMGB).getPublicUrl(path).data.publicUrl);
+      }
+      prog('Envoi de la sauvegarde (' + fsize(file.size) + ')… ne ferme pas la page, ça peut prendre un moment.');
+      const fpath = `${uid}/${rid()}.${ext}`;
+      const f = await sb.storage.from(FB).upload(fpath, file, { contentType: file.type || 'application/octet-stream' });
+      if (f.error) throw f.error;
+      up.push([FB, fpath]);
+      prog('Enregistrement…');
+      const u = me();
+      const ins = await sb.from('save_posts').insert({ title, description: desc || null, game: gm, map: map || null, image: urls[0], images: urls, file_path: fpath, file_name: file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 80), file_size: file.size, author_name: (u && u.name) || null });
+      if (ins.error) throw ins.error;
+      $('sv-form').reset(); view = 'mine';
+      toast('Sauvegarde envoyée ! Un admin va la vérifier.');
+      await loadUser(); renderModal();
+    } catch (err) {
+      console.warn(err);
+      for (const [b, pth] of up) sb.storage.from(b).remove([pth]).catch(() => {});
+      const m = (err && err.message) || 'envoi interrompu';
+      fail('Envoi impossible : ' + (/save_posts|schema cache|does not exist|Bucket not found/i.test(m) ? 'lance d’abord sauvegardes.sql dans Supabase (SQL Editor).' : /exceeded|too large|payload/i.test(m) ? 'fichier trop lourd pour le stockage.' : m));
+    } finally { sending = false; $('sv-send').disabled = false; prog(''); }
+  });
+
+  async function act(btn) {
+    const { sact, id } = btn.dataset;
+    btn.disabled = true;
+    const row = (view === 'admin' ? queue : mine).find(m => m.id === id);
+    let res;
+    if (sact === 'remove') {
+      res = await sb.from('save_posts').delete().eq('id', id).select();
+      if (!res.error && res.data.length && row) {
+        imgs(row).forEach(u => { const k = u.split('/' + IMGB + '/')[1]; if (k) sb.storage.from(IMGB).remove([k]).catch(() => {}); });
+        if (row.file_path) sb.storage.from(FB).remove([row.file_path]).catch(() => {});
+      }
+    } else {
+      const n = document.querySelector(`[data-snote="${CSS.escape ? CSS.escape(id) : id}"]`);
+      res = await sb.from('save_posts').update({ status: sact, admin_note: n ? n.value.trim() || null : null }).eq('id', id).select();
+    }
+    if (res.error || !res.data.length) { btn.disabled = false; return toast('Action impossible : ' + (res.error ? res.error.message : 'droits insuffisants')); }
+    toast(sact === 'approved' ? 'Sauvegarde acceptée : elle est publiée' : sact === 'rejected' ? 'Sauvegarde refusée' : 'Sauvegarde supprimée');
+    await loadAll();
+    renderModal();
+  }
+
+  /* ---------- Page /admin : bouton « Sauvegardes à valider » ---------- */
+  let admBtn = null;
+  if (window.amhAdminPage && $('adm-bar')) {
+    admBtn = document.createElement('button');
+    admBtn.type = 'button'; admBtn.id = 'sv-adm-btn'; admBtn.className = 'btn c s hidden';
+    $('adm-bar').querySelector('a').before(admBtn);
+    admBtn.addEventListener('click', () => openModal('admin'));
+  }
+  function paintAdmin() {
+    if (!admBtn) return;
+    const n = queue.filter(q => q.status === 'pending').length;
+    admBtn.classList.toggle('hidden', !admin);
+    admBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Sauvegardes à valider${n ? `<span class="sub-n">${n}</span>` : ''}`;
+  }
+
+  /* ---------- En direct ---------- */
+  let timer = null;
+  const later = () => { clearTimeout(timer); timer = setTimeout(loadAll, 400); };
+  try { sb.channel('amh-saves').on('postgres_changes', { event: '*', schema: 'public', table: 'save_posts' }, later).subscribe(); } catch (e) {}
+  setInterval(() => { if (!document.hidden && (active || admin)) loadAll(); }, 30000);
+  setInterval(async () => { const { data: { session: s } } = await sb.auth.getSession(); const id = s ? s.user.id : null; if (id !== uid) loadUser(); }, 2500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (active || admin)) loadAll(); });
+  loadAll();
+  window.amhSavesOpen = openModal;   // pour les tests
+})();
+</script>
 </body>
 </html>
