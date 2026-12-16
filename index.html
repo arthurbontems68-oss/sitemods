@@ -2868,7 +2868,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
          <div class="row2" style="margin-top:0"><button type="button" class="btn y s" data-sub="edit" data-id="${r.id}"><i class="fa-solid fa-pen"></i> Modifier</button></div>
          ${r.status !== 'approved' ? `<div class="row2" style="margin-top:0"><button type="button" class="btn soft s" data-sub="remove" data-id="${r.id}"><i class="fa-regular fa-trash-can"></i> Retirer cet envoi</button></div>` : ''}`;
     return `<article class="sub-item">
-      <span class="st ${esc(r.status)}">${LABEL[r.status] || ''}</span>
+      <span class="st ${esc(r.status)}">${r.status === 'pending' && r.reviewed_at ? 'Modifié : à revalider' : (LABEL[r.status] || '')}</span>
       ${img}
       <h3>${esc(r.title)}</h3>
       <small>${esc(r.version)} · ${esc(r.category)} · envoyé le ${day(r.created_at)}${forAdmin ? ' par ' + esc(r.author_name) : ''}</small>
@@ -2969,7 +2969,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   /* ---------- Accepter, refuser, retirer ---------- */
   async function act(btn) {
     const { sub, id } = btn.dataset;
-    if (sub === 'edit') return startEdit(id);
+    if (sub === 'edit') {
+      const cur = mine.find(m => String(m.id) === id);
+      if (cur && cur.status === 'approved' && !confirm('Ton mod est publié. Si tu le modifies, il sera retiré du catalogue jusqu’à ce qu’un admin le valide à nouveau. Continuer ?')) return;
+      return startEdit(id);
+    }
     btn.disabled = true;
     let res;
     if (sub === 'remove') {
@@ -3934,6 +3938,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
       const r = await sb.from('member_playlists').update(Object.assign({ updated_at: new Date().toISOString() }, fields)).eq('id', id).select('id');
       if (r.error || !r.data.length) { toast('Action impossible : ' + (r.error ? r.error.message : 'droits insuffisants')); return false; }
     }
+    if (online && pl.is_public && ('name' in fields || 'items' in fields)) toast('Modification enregistrée : un admin doit la revalider');
     Object.assign(pl, fields); saveLocal(); return true;
   }
   async function remove(id) {
@@ -3967,6 +3972,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
         ${window.amhCover && window.amhCover(pl.image) ? `<img class="mpl-cover" src="${pl.image}" alt="">` : ''}
         <div class="row2" style="margin-top:12px">
           <button type="button" class="btn soft s" data-mp="vis" data-pid="${esc(pl.id)}"><i class="fa-solid ${pl.is_public ? 'fa-lock' : 'fa-globe'}"></i> Rendre ${pl.is_public ? 'privée' : 'publique'}</button>
+          <button type="button" class="btn y s" data-mp="edit" data-pid="${esc(pl.id)}"><i class="fa-solid fa-pen-to-square"></i> Modifier</button>
           <button type="button" class="btn soft s" data-mp="rename" data-pid="${esc(pl.id)}"><i class="fa-solid fa-pen"></i> Renommer</button>
           <button type="button" class="btn danger s" data-mp="del" data-pid="${esc(pl.id)}"><i class="fa-regular fa-trash-can"></i> Supprimer</button>
         </div>
@@ -3995,10 +4001,12 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
 
   pane.addEventListener('input', e => { if (e.target.classList.contains('mp-q')) showResults(e.target); });
   pane.addEventListener('keydown', e => { if (e.target.classList.contains('mp-q')) e.stopPropagation(); });
+  document.addEventListener('amh-pl-changed', () => { if (!pane.classList.contains('hidden')) show(); });
   pane.addEventListener('click', async e => {
     const b = e.target.closest('[data-mp]'); if (!b || busy) return;
     const act = b.dataset.mp, pid = b.dataset.pid, k = b.dataset.k, pl = mpl.find(x => x.id === pid);
     if (act === 'open') { const m = modByKey(k); if (m) openModal(0, m); return; }
+    if (act === 'edit') { if (window.amhEditPlaylist) window.amhEditPlaylist(pid); return; }
     busy = true;
     try {
       if (act === 'create') {
@@ -4007,7 +4015,7 @@ html.noel #notif-btn.has-n,html.noel #notif-btn.open{background:linear-gradient(
         await create(name, $('mp-vis').value === 'public');
         $('mp-name').value = '';
       } else if (act === 'vis' && pl) {
-        if (await patch(pid, { is_public: !pl.is_public })) toast(pl.is_public ? 'Playlist publique : visible sur ton profil' : 'Playlist privée');
+        if (await patch(pid, { is_public: !pl.is_public })) toast(pl.is_public ? 'Playlist publique : un admin doit la valider' : 'Playlist privée');
       } else if (act === 'rename' && pl) {
         const n = (prompt('Nouveau nom de la playlist :', pl.name) || '').trim().slice(0, 40);
         if (n && n !== pl.name) await patch(pid, { name: n });
@@ -4986,7 +4994,7 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     button.innerHTML = `<i class="fa-solid fa-layer-group"></i> Playlists à valider (${waiting.length})`;
     if (!isBoss()) panel.classList.add('hidden');
     panel.innerHTML = waiting.length ? waiting.map(pl => `<div class="panel-card" data-id="${esc(String(pl.id))}">
-        <h4>${esc(pl.name)} <small>par ${esc(names[pl.user_id] || 'Un membre')} · ${modsOf(pl).length} mod(s)</small></h4>
+        <h4>${esc(pl.name)} <small>par ${esc(names[pl.user_id] || 'Un membre')} · ${modsOf(pl).length} mod(s)</small> ${(pl.rev || 0) > 0 ? '<span class="st pending">Modifiée : à revalider</span>' : ''}</h4>
         ${cover(pl.image) ? `<img class="mpl-cover" src="${cover(pl.image)}" alt="">` : ''}<p>${esc(pl.description || '')}</p>${tiles(modsOf(pl))}
         <div class="row2" style="margin-top:12px"><button type="button" class="btn y s" data-ok="1">Accepter</button><button type="button" class="btn danger s" data-ok="0">Refuser</button></div></div>`).join('')
       : '<div class="panel-card">Aucune playlist en attente.</div>';
@@ -5060,6 +5068,7 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
       <option value="public">Publique (validée par un admin)</option><option value="private">Privée (visible par moi seul)</option></select></div>
     <div class="fld"><label for="mpl-search">Choisir les mods</label><input id="mpl-search" type="search" placeholder="Chercher un mod..." autocomplete="off">
       <div id="mpl-results"></div><div id="mpl-chosen"></div></div>
+    <p id="mpl-note" class="hint hidden" style="margin-top:14px"><i class="fa-solid fa-circle-info"></i> Une playlist publique modifiée repasse en attente : un admin doit la valider à nouveau avant qu’elle soit visible par tous.</p>
     <button type="button" class="btn y" id="mpl-save" style="margin-top:18px">Créer la playlist</button>
   </div>
 </div>
@@ -5079,9 +5088,12 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     if (!pl) return;
     $('playlist-pills').insertAdjacentHTML('beforeend',
       `<button type="button" class="pl-pill" data-creator="${esc(pl.userId)}" data-name="${esc(pl.author)}"><i class="fa-solid fa-user"></i> ${esc(pl.author)}</button>` +
+      (me() && pl.userId === me().id ? `<button type="button" class="pl-pill" data-edit-pl="${esc(pl.rawId)}"><i class="fa-solid fa-pen-to-square"></i> Modifier ma playlist</button>` : '') +
       (pl.description ? `<p id="mpl-info">${esc(pl.description)}</p>` : ''));
   };
   $('playlist-pills').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit-pl]');
+    if (ed) return window.amhEditPlaylist(ed.dataset.editPl);
     const b = e.target.closest('[data-creator]');
     if (b && window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: b.dataset.creator, author: b.dataset.name });
   });
@@ -5096,15 +5108,24 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     $('mpl-results').innerHTML = found.map(m => chip('add', modKey(m), 'plus')).join('');
     $('mpl-chosen').innerHTML = `<b style="width:100%">${chosen.length} mod${chosen.length > 1 ? 's' : ''} choisi${chosen.length > 1 ? 's' : ''}</b>` + chosen.map(k => chip('rm', k, 'xmark')).join('');
   }
+  let editId = null;
+  function setMode() {
+    $('mpl-title').textContent = editId ? 'Modifier ma playlist' : 'Créer une playlist';
+    const pub = $('mpl-vis').value === 'public';
+    $('mpl-save').textContent = editId ? (pub ? 'Enregistrer (à revalider par un admin)' : 'Enregistrer') : 'Créer la playlist';
+    $('mpl-note').classList.toggle('hidden', !(editId && pub));
+  }
+  $('mpl-vis').addEventListener('change', setMode);
   function reset() {
-    chosen = []; image = '';
+    editId = null; chosen = []; image = '';
     ['mpl-name', 'mpl-desc', 'mpl-img', 'mpl-search'].forEach(id => { $(id).value = ''; });
     $('mpl-vis').value = 'public'; $('mpl-preview').classList.add('hidden');
-    paint();
+    setMode(); paint();
   }
   const close = () => { modal.classList.add('hidden'); document.body.style.overflow = ''; };
   create.addEventListener('click', () => {
     if (!me()) return openAuth('login');
+    if (editId) reset();
     paint(); modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('mpl-name').focus();
   });
   modal.addEventListener('click', e => {
@@ -5134,6 +5155,21 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     img.src = url;
   });
 
+  window.amhEditPlaylist = async id => {
+    const u = me(); if (!u) return openAuth('login');
+    const r = await sb.from('member_playlists').select('*').eq('id', id).eq('user_id', u.id).maybeSingle();
+    if (r.error || !r.data) return toast('Playlist introuvable');
+    reset();
+    editId = r.data.id;
+    chosen = (Array.isArray(r.data.items) ? r.data.items : []).filter(k => typeof k === 'string');
+    $('mpl-name').value = r.data.name || ''; $('mpl-desc').value = r.data.description || '';
+    $('mpl-vis').value = r.data.is_public ? 'public' : 'private';
+    image = window.amhCover && window.amhCover(r.data.image) ? r.data.image : '';
+    if (image) { $('mpl-preview').src = image; $('mpl-preview').classList.remove('hidden'); }
+    setMode(); paint();
+    modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; $('mpl-name').focus();
+  };
+
   $('mpl-save').addEventListener('click', async () => {
     const u = me(), name = $('mpl-name').value.trim().slice(0, 40), pub = $('mpl-vis').value === 'public';
     if (!u) return openAuth('login');
@@ -5142,13 +5178,22 @@ html.adm-locked header.top,html.adm-locked main,html.adm-locked footer,html.adm-
     if (!chosen.length) return toast('Choisis au moins un mod');
     busy = true; $('mpl-save').disabled = true;
     try {
-      const have = await sb.from('member_playlists').select('id').eq('user_id', u.id);
-      if (have.data && have.data.length >= 20) return toast('Maximum 20 playlists');
-      const r = await sb.from('member_playlists').insert({ name, description: $('mpl-desc').value.trim().slice(0, 200), image: image || null, is_public: pub, items: chosen });
-      if (r.error) return toast('Création impossible : ' + r.error.message);
-      close(); reset();
-      toast(pub ? 'Demande envoyée à un admin' : 'Playlist privée créée : retrouve-la sur ton profil');
+      const fields = { name, description: $('mpl-desc').value.trim().slice(0, 200), image: image || null, is_public: pub, items: chosen };
+      if (editId) {
+        const up = await sb.from('member_playlists').update(Object.assign({ updated_at: new Date().toISOString() }, fields)).eq('id', editId).eq('user_id', u.id).select('id');
+        if (up.error || !up.data.length) return toast('Modification impossible : ' + (up.error ? up.error.message : 'droits insuffisants'));
+        close(); reset();
+        toast(pub ? 'Modifications envoyées : un admin doit les valider' : 'Playlist mise à jour');
+      } else {
+        const have = await sb.from('member_playlists').select('id').eq('user_id', u.id);
+        if (have.data && have.data.length >= 20) return toast('Maximum 20 playlists');
+        const r = await sb.from('member_playlists').insert(fields);
+        if (r.error) return toast('Création impossible : ' + r.error.message);
+        close(); reset();
+        toast(pub ? 'Demande envoyée à un admin' : 'Playlist privée créée : retrouve-la sur ton profil');
+      }
       if (window.amhPlSync) await window.amhPlSync();
+      document.dispatchEvent(new Event('amh-pl-changed'));
     } finally { busy = false; $('mpl-save').disabled = false; }
   });
   document.addEventListener('amh-profile', close);
