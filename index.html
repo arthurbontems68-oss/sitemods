@@ -6668,5 +6668,215 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
   window.amhSavesOpen = openModal;   // pour les tests
 })();
 </script>
+<!-- ===================== DISCORD : publication par webhook (page /admin) ===================== -->
+<style>
+#adm-dc{width:calc(100% - 40px);max-width:1240px;margin:0 auto 24px;display:grid;gap:12px}
+#adm-dc.hidden,html.adm-locked #adm-dc{display:none!important}
+#adm-dc input[type=url],#adm-dc input[type=search],#adm-dc input[type=text],#adm-dc textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;padding:10px 14px;font:inherit;font-size:13.5px}
+#adm-dc .dc-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+#adm-dc .dc-tabs{display:flex;flex-wrap:wrap;gap:8px}
+#adm-dc .dc-list{display:grid;gap:8px;max-height:420px;overflow:auto}
+</style>
+<script>
+(function () {
+  if (!window.amhAdminPage || !$('adm-bar')) return;
+  const sb = window.amhSb;
+  const KEY = 'amh-discord';
+  const CATS = [['mods', 'Mods des membres'], ['pls', 'Playlists et Top'], ['wip', 'WIP'], ['saves', 'Sauvegardes']];
+  const HOOK_RE = /^https:\/\/((ptb|canary)\.)?discord(app)?\.com\/api\/(v\d+\/)?webhooks\/\d+\/[\w-]+$/;
+  const site = () => location.href.split(/[?#]/)[0].replace(/\/admin(\/(index\.html)?)?$/i, '/');
+  const staff = () => !!me() && (window.amhRole === 'admin' || window.amhRole === 'modo' || !!(window.amhPerms && (window.amhPerms.playlists || window.amhPerms.review)));
+
+  /* Les webhooks restent dans CE navigateur : jamais dans le code public ni dans la base */
+  const load = () => Object.assign({ hooks: {}, auto: {}, sent: {} }, store.get(KEY, {}));
+  const change = fn => { const c = load(); fn(c); store.set(KEY, c); return c; };
+  const hookFor = cat => { const h = load().hooks; return h[cat] || h.def || ''; };
+
+  const hash = s => { let a = 2166136261, b = 5381; for (const c of String(s)) { a = Math.imul(a ^ c.charCodeAt(0), 16777619); b = Math.imul(b, 33) ^ c.charCodeAt(0); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  const abs = u => { try { const x = new URL(u, site()); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
+  const cut = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  const rows = async q => { const r = await q; if (r.error) throw r.error; return r.data || []; };
+  const modLink = m => site() + '?mod=' + hash(modKey(m));
+
+  const plItem = (id, name, items, query, image, extra) => {
+    const keys = plKeys({ items });
+    const mods = keys.map(k => allMods.find(m => modKey(m) === k)).filter(Boolean);
+    const list = mods.slice(0, 10).map(m => '• ' + m.title).join('\n') + (mods.length > 10 ? '\n…' : '');
+    return { key: 'pls:' + id, title: name, url: site() + query, image: image || (mods[0] && mods[0].image),
+      text: [extra, keys.length + ' mod(s)', list].filter(Boolean).join('\n'), count: keys.length, sig: JSON.stringify([name, keys]) };
+  };
+
+  const SOURCES = {
+    async mods() {
+      const d = await rows(sb.from('mod_submissions').select('id,title,author_name,version,category,description,download_url,image').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(1000));
+      return d.map(r => {
+        const m = allMods.find(x => x.source === 'Membre' && x.title === r.title);
+        return { key: 'mods:' + r.id, title: r.title, url: m ? modLink(m) : r.download_url, image: r.image, text: r.description,
+          fields: [['Auteur', r.author_name], ['Jeu', r.version], ['Catégorie', r.category]] };
+      });
+    },
+    async pls() {
+      const off = await rows(sb.from('playlists').select('id,name,items,position').order('position'));
+      const mem = await rows(sb.from('member_playlists').select('*').eq('is_public', true).limit(1000));
+      return off.map(p => plItem(p.id, p.name, p.items || [], (isTop(p) ? '?top=' : '?playlist=') + encodeURIComponent(p.id)))
+        .concat(mem.filter(p => p.status === 'approved').map(p => plItem('mp-' + p.id, p.name, p.items || [], '?pl=' + encodeURIComponent(p.id), p.image, p.description)));
+    },
+    async wip() {
+      const d = await rows(sb.from('wip_posts').select('id,title,description,image,author_name').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(1000));
+      return d.map(r => ({ key: 'wip:' + r.id, title: r.title, url: site(), image: r.image, text: r.description, fields: [['Auteur', r.author_name]] }));
+    },
+    async saves() {
+      const d = await rows(sb.from('save_posts').select('id,title,description,game,map,image,author_name').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(1000));
+      return d.map(r => ({ key: 'saves:' + r.id, title: r.title, url: site(), image: r.image, text: r.description,
+        fields: [['Auteur', r.author_name], ['Jeu', r.game], ['Carte', r.map]] }));
+    },
+    async site() {
+      return allMods.map(m => ({ key: 'site:' + hash(modKey(m)), title: m.title, url: modLink(m), image: m.image, text: '',
+        fields: [['Auteur', m.author], ['Jeu', m.version], ['Catégorie', m.category]] }));
+    }
+  };
+  const HEAD = { mods: ['Nouveau mod', 0xf0806c], pls: ['Playlist', 0x6cc5d4], wip: ['Nouvelle image WIP', 0xffba88], saves: ['Nouvelle sauvegarde', 0x7bc67e], site: ['Mod à découvrir', 0xf0c24b] };
+
+  async function post(cat, body) {
+    const hook = hookFor(cat === 'site' ? 'mods' : cat);
+    if (!HOOK_RE.test(hook)) throw new Error('ajoute d’abord un webhook valide');
+    body.allowed_mentions = { parse: [] };   // aucun @everyone envoyé par erreur
+    for (let i = 0; i < 3; i++) {
+      const r = await fetch(hook + '?wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) return;
+      if (r.status !== 429) throw new Error('Discord a répondu ' + r.status);
+      const j = await r.json().catch(() => ({}));
+      await new Promise(ok => setTimeout(ok, ((j.retry_after || 2) + .5) * 1000));
+    }
+    throw new Error('Discord demande de patienter, réessaie plus tard');
+  }
+  async function publish(cat, it) {
+    const embed = { title: cut(HEAD[cat][0] + ' : ' + it.title, 256), color: HEAD[cat][1], description: cut(it.text, 1500),
+      fields: (it.fields || []).filter(f => f[1]).map(f => ({ name: f[0], value: cut(f[1], 200), inline: true })) };
+    if (abs(it.url)) embed.url = abs(it.url);
+    if (it.image && abs(it.image)) embed.image = { url: abs(it.image) };
+    await post(cat, { embeds: [embed] });
+    change(c => { c.sent[it.key] = 1; });
+  }
+
+  /* ---------- Interface ---------- */
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'btn c s hidden';
+  btn.innerHTML = '<i class="fa-brands fa-discord"></i> Publier sur Discord';
+  $('adm-bar').querySelector('a').before(btn);
+  const panel = document.createElement('div'); panel.id = 'adm-dc'; panel.className = 'hidden';
+  const hookInput = (k, label) => `<label class="admin-lbl">${label}<input type="url" data-hook="${k}" autocomplete="off" placeholder="${k === 'def' ? 'https://discord.com/api/webhooks/…' : 'Vide = webhook principal'}"></label>`;
+  panel.innerHTML = `
+    <div class="panel-card"><h4>Webhooks Discord</h4>
+      <p class="hint">Dans Discord : Paramètres du salon, Intégrations, Webhooks, Nouveau webhook, Copier l’URL. Les adresses sont gardées uniquement dans ce navigateur.</p>
+      ${hookInput('def', 'Webhook principal')}
+      ${CATS.map(c => `<div class="dc-line" style="margin-top:8px">${hookInput(c[0], c[1])}<label class="admin-lbl"><input type="checkbox" data-auto="${c[0]}"> Automatique</label></div>`).join('')}
+      <p class="hint">« Automatique » envoie les nouveautés tant que cette page admin est ouverte, et rattrape les autres à la prochaine ouverture. Ce qui est déjà en ligne au moment où tu coches n’est pas envoyé. Active-le sur un seul appareil pour éviter les doublons.</p>
+      <p class="hint" id="dc-status" role="status"></p></div>
+    <div class="panel-card"><h4>Publier à la main</h4>
+      <div class="dc-tabs">${CATS.concat([['site', 'Tous les mods du site']]).map(c => `<button type="button" class="btn g s" data-tab="${c[0]}">${c[1]}</button>`).join('')}</div>
+      <input type="search" id="dc-q" placeholder="Chercher par nom…" aria-label="Chercher par nom" style="margin:10px 0">
+      <div class="dc-list" id="dc-list"></div></div>
+    <div class="panel-card"><h4>Message libre</h4>
+      <textarea id="dc-msg" rows="3" maxlength="2000" placeholder="Annonce, mise à jour du site…" aria-label="Message libre"></textarea>
+      <button type="button" class="btn y s" id="dc-send" style="margin-top:8px"><i class="fa-solid fa-paper-plane"></i> Envoyer le message</button></div>`;
+  $('adm-bar').after(panel);
+  const status = t => { $('dc-status').textContent = t; };
+
+  function fill() {
+    const c = load();
+    panel.querySelectorAll('[data-hook]').forEach(i => { i.value = c.hooks[i.dataset.hook] || ''; });
+    panel.querySelectorAll('[data-auto]').forEach(i => { i.checked = !!c.auto[i.dataset.auto]; });
+  }
+  let tab = 'mods', items = [], ticket = 0;
+  function draw() {
+    const q = $('dc-q').value.toLowerCase().trim(), sent = load().sent;
+    const list = items.filter(i => !q || String(i.title).toLowerCase().includes(q));
+    $('dc-list').innerHTML = list.length ? list.slice(0, 100).map(i => `<div class="dc-line"><span>${esc(i.title)}${sent[i.key] ? ' <small>(déjà publié ou déjà en ligne)</small>' : ''}</span>
+      <button type="button" class="btn ${sent[i.key] ? 'g' : 'y'} s" data-pub="${esc(i.key)}">${sent[i.key] ? 'Republier' : 'Publier'}</button></div>`).join('')
+      : '<p class="hint">Rien à publier ici pour l’instant.</p>';
+  }
+  async function show(cat) {
+    tab = cat; const t = ++ticket; items = [];
+    panel.querySelectorAll('[data-tab]').forEach(b => { b.classList.toggle('y', b.dataset.tab === cat); b.classList.toggle('g', b.dataset.tab !== cat); });
+    $('dc-list').innerHTML = '<p class="hint">Chargement…</p>';
+    try { const d = await SOURCES[cat](); if (t === ticket) { items = d; draw(); } }
+    catch (e) { if (t === ticket) $('dc-list').innerHTML = `<p class="hint">Chargement impossible : ${esc(e.message)}</p>`; }
+  }
+
+  btn.addEventListener('click', () => { panel.classList.toggle('hidden'); if (!panel.classList.contains('hidden')) { fill(); show(tab); } });
+  $('dc-q').addEventListener('input', draw);
+  panel.addEventListener('change', async e => {
+    const h = e.target.dataset.hook, a = e.target.dataset.auto;
+    if (h) {
+      const v = e.target.value.trim();
+      if (v && !HOOK_RE.test(v)) return status('Cette adresse n’est pas un webhook Discord : elle n’a pas été enregistrée.');
+      change(c => { c.hooks[h] = v; }); status('Webhook enregistré.');
+    } else if (a) {
+      const box = e.target;
+      if (!box.checked) { change(c => { c.auto[a] = false; }); return status('Publication automatique désactivée.'); }
+      if (!HOOK_RE.test(hookFor(a))) { box.checked = false; return status('Ajoute d’abord un webhook.'); }
+      try {
+        const now = await SOURCES[a]();   // l’existant est marqué pour ne pas inonder le salon
+        change(c => { now.forEach(i => { if (a !== 'pls' || i.count) c.sent[i.key] = 1; }); c.auto[a] = true; });
+        status('Publication automatique activée.'); if (tab === a) show(a);
+      } catch (err) { box.checked = false; status('Activation impossible : ' + err.message); }
+    }
+  });
+  panel.addEventListener('click', async e => {
+    const t = e.target.closest('[data-tab]'), p = e.target.closest('[data-pub]'), send = e.target.closest('#dc-send');
+    if (t) return show(t.dataset.tab);
+    const b = p || send; if (!b) return;
+    b.disabled = true;
+    try {
+      if (p) {
+        const it = items.find(i => i.key === p.dataset.pub);
+        if (it) { await publish(tab, it); toast('Publié sur Discord'); draw(); }
+      } else {
+        const text = $('dc-msg').value.trim();
+        if (text) { await post('def', { content: text }); $('dc-msg').value = ''; toast('Message envoyé sur Discord'); }
+      }
+    } catch (err) { status('Envoi impossible : ' + err.message); toast('Envoi impossible : ' + err.message); }
+    b.disabled = false;
+  });
+
+  /* ---------- Automatique ---------- */
+  const seen = {};   // playlists : on attend 1 minute sans modification avant d’envoyer
+  let busy = false;
+  async function cycle() {
+    if (busy || !sb || !staff()) return;
+    busy = true;
+    try {
+      for (const [cat] of CATS) {
+        if (!load().auto[cat] || !hookFor(cat)) continue;
+        if (cat === 'pls' && !allMods.length) continue;
+        try {
+          let n = 0;
+          for (const it of (await SOURCES[cat]()).reverse()) {
+            if (load().sent[it.key]) continue;
+            if (cat === 'pls') {
+              if (!it.count) continue;
+              const s = seen[it.key];
+              if (!s || s.sig !== it.sig) { seen[it.key] = { sig: it.sig, at: Date.now() }; continue; }
+              if (Date.now() - s.at < 60000) continue;
+            }
+            await publish(cat, it);
+            status('Envoyé : ' + it.title);
+            if (++n >= 5) break;
+          }
+        } catch (err) { status('Publication automatique (' + cat + ') : ' + err.message); }
+      }
+    } finally { busy = false; }
+  }
+  const run = () => navigator.locks ? navigator.locks.request('amh-discord', { ifAvailable: true }, l => l && cycle()) : cycle();
+  setInterval(run, 20000);
+  let soon = null;
+  document.addEventListener('click', () => { clearTimeout(soon); soon = setTimeout(run, 3000); }, true);
+
+  const previous = window.renderAccBtn;
+  window.renderAccBtn = function () { previous.apply(this, arguments); btn.classList.toggle('hidden', !staff()); if (!staff()) panel.classList.add('hidden'); };
+  renderAccBtn();
+})();
+</script>
 </body>
 </html>
