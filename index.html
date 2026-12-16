@@ -6431,6 +6431,7 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
     <div class="atabs" id="sv-tabs"></div>
     <form id="sv-form" class="hidden" novalidate>
       <p id="sv-err" class="err hidden" role="alert"></p>
+      <p id="sv-editnote" class="hidden" role="status" style="margin:0 0 12px;padding:11px 16px;border-radius:16px;background:var(--bg);border:1.5px dashed var(--coral);font-size:13.5px;font-weight:600"><i class="fa-solid fa-pen"></i> Tu modifies une sauvegarde déjà envoyée. Laisse les images ou le fichier vides pour garder les actuels. Après l’enregistrement, un admin devra la valider à nouveau.</p>
       <div class="fld"><label for="sv-name">Nom de la sauvegarde</label><input id="sv-name" maxlength="80" placeholder="Ex : Ferme de départ avec 2 millions"></div>
       <div class="sub-row">
         <div class="fld"><label for="sv-game">Jeu</label><select id="sv-game"><option>FS25</option><option>FS22</option></select></div>
@@ -6606,11 +6607,26 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
   const modal = $('sv-modal');
   const fail = m => { const e = $('sv-err'); e.textContent = m; e.classList.remove('hidden'); e.scrollIntoView({ block: 'nearest' }); };
   function openModal(v) { view = v; modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; renderModal(); }
-  function closeModal() { modal.classList.add('hidden'); document.body.style.overflow = ''; }
+  function closeModal() { stopEdit(); modal.classList.add('hidden'); document.body.style.overflow = ''; }
+  /* ---------- Modification d'une sauvegarde déjà envoyée ---------- */
+  let editing = null;
+  const sendLabel = $('sv-send').innerHTML;
+  function startEdit(id) {
+    const row = mine.find(m => String(m.id) === String(id)); if (!row) return;
+    $('sv-form').reset(); $('sv-err').classList.add('hidden');
+    editing = row; view = 'form'; renderModal();
+    $('sv-name').value = row.title || ''; $('sv-game').value = row.game || 'FS25';
+    $('sv-map').value = row.map || ''; $('sv-desc').value = row.description || '';
+    $('sv-ok').checked = false;
+  }
+  function stopEdit() {
+    if (!editing) return;
+    editing = null; $('sv-form').reset(); renderModal();
+  }
   function rowHTML(r, adm) {
     const im = imgs(r), u = fileUrl(r);
     return `<div class="sub-item">${im.length ? `<div class="sv-thumbs">${im.map(x => `<img src="${esc(x)}" alt="" loading="lazy">`).join('')}</div>` : ''}
-      <div class="wip-row"><h3 style="margin-right:auto">${esc(r.title)}</h3><span class="wip-tag ${esc(r.status)}">${esc(LABEL[r.status] || r.status)}</span></div>
+      <div class="wip-row"><h3 style="margin-right:auto">${esc(r.title)}</h3><span class="wip-tag ${esc(r.status)}">${esc(r.status === 'pending' && r.reviewed_at ? 'Modifié : à revalider' : (LABEL[r.status] || r.status))}</span></div>
       ${meta(r)}${r.description ? `<p>${esc(r.description)}</p>` : ''}
       <small>${adm ? 'Par ' + esc(r.author_name || 'Membre') + ' · ' : ''}${esc(day(r.created_at))}${r.status === 'approved' ? ` · <span data-dlc="${esc(r.id)}">${dls(r)}</span> téléchargement(s)` : ''}</small>
       ${adm && r.status === 'approved' ? dlAdm(r) : ''}
@@ -6620,15 +6636,17 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
         <div class="wip-row">${r.status !== 'approved' ? `<button type="button" class="btn y s" data-sact="approved" data-id="${esc(r.id)}"><i class="fa-solid fa-check"></i> Accepter</button>` : ''}
           ${r.status !== 'rejected' ? `<button type="button" class="btn g s" data-sact="rejected" data-id="${esc(r.id)}"><i class="fa-solid fa-xmark"></i> Refuser</button>` : ''}
           <button type="button" class="btn g s" data-sact="remove" data-id="${esc(r.id)}"><i class="fa-solid fa-trash"></i> Supprimer</button></div>`
-        : `<div class="wip-row"><button type="button" class="btn g s" data-sact="remove" data-id="${esc(r.id)}"><i class="fa-solid fa-trash"></i> Retirer</button></div>`}</div>`;
+        : `<div class="wip-row"><button type="button" class="btn y s" data-sact="edit" data-id="${esc(r.id)}"><i class="fa-solid fa-pen"></i> Modifier</button><button type="button" class="btn g s" data-sact="remove" data-id="${esc(r.id)}"><i class="fa-solid fa-trash"></i> Retirer</button></div>`}</div>`;
   }
   function renderModal() {
     const tab = (on, attr, icon, label) => `<button type="button" class="${on ? 'on' : ''}" ${attr}><i class="fa-solid ${icon}"></i> ${label}</button>`;
     const count = s => queue.filter(q => q.status === s).length;
-    $('sv-title').textContent = view === 'admin' ? 'Sauvegardes à vérifier' : view === 'mine' ? 'Mes sauvegardes' : 'Poster ma sauvegarde';
+    $('sv-title').textContent = view === 'admin' ? 'Sauvegardes à vérifier' : view === 'mine' ? 'Mes sauvegardes' : editing ? 'Modifier ma sauvegarde' : 'Poster ma sauvegarde';
+    $('sv-send').innerHTML = editing ? '<i class="fa-solid fa-floppy-disk"></i> Enregistrer (à revalider par un admin)' : sendLabel;
+    $('sv-editnote').classList.toggle('hidden', !(editing && view === 'form'));
     $('sv-tabs').innerHTML = view === 'admin'
       ? ['pending', 'approved', 'rejected'].map(s => tab(filter === s, `data-sfilter="${s}"`, s === 'pending' ? 'fa-clock' : s === 'approved' ? 'fa-check' : 'fa-xmark', `${LABEL[s]} (${count(s)})`)).join('')
-      : tab(view === 'form', 'data-sview="form"', 'fa-plus', 'Nouvelle sauvegarde') + tab(view === 'mine', 'data-sview="mine"', 'fa-list', `Mes sauvegardes (${mine.length})`);
+      : tab(view === 'form', 'data-sview="form"', editing ? 'fa-pen' : 'fa-plus', editing ? 'Modifier' : 'Nouvelle sauvegarde') + tab(view === 'mine', 'data-sview="mine"', 'fa-list', `Mes sauvegardes (${mine.length})`);
     $('sv-form').classList.toggle('hidden', view !== 'form');
     $('sv-list').classList.toggle('hidden', view === 'form');
     if (view === 'form') return;
@@ -6640,12 +6658,13 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
   $('saves-open').addEventListener('click', async () => {
     if (!uid) await loadUser();
     if (!uid) { toast('Connecte-toi pour poster une sauvegarde'); return openAuth('login'); }
+    editing = null; $('sv-form').reset();
     openModal('form');
   });
   modal.addEventListener('click', e => {
     if (e.target === modal || e.target.closest('#sv-close')) return closeModal();
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.sview) { view = b.dataset.sview; renderModal(); }
+    if (b.dataset.sview) { if (b.dataset.sview !== 'form' || view !== 'form') { if (b.dataset.sview === 'form') editing = null; view = b.dataset.sview; if (view === 'mine' && editing) { editing = null; $('sv-form').reset(); } renderModal(); } }
     else if (b.dataset.sfilter) { filter = b.dataset.sfilter; renderModal(); }
     else if (b.dataset.dadj) adjustDl(b);
     else if (b.dataset.sact) act(b);
@@ -6661,51 +6680,73 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
     const pics = [...$('sv-imgs').files], file = $('sv-file').files[0];
     if (!uid) return fail('Connecte-toi pour poster une sauvegarde.');
     if (title.length < 3) return fail('Le nom doit faire au moins 3 caractères.');
-    if (!pics.length) return fail('Ajoute au moins une image.');
+    if (!pics.length && !editing) return fail('Ajoute au moins une image.');
     if (pics.length > MAXIMG) return fail('Maximum ' + MAXIMG + ' images.');
     if (pics.some(f => !f.type.startsWith('image/') || f.size > 12e6)) return fail('Une des images est invalide ou trop lourde (12 Mo maximum chacune).');
-    if (!file) return fail('Ajoute le fichier de ta sauvegarde.');
-    const ext = (file.name.split('.').pop() || '').toLowerCase();
-    if (!['zip', 'rar', '7z'].includes(ext)) return fail('Le fichier doit être un .zip, .rar ou .7z.');
-    if (file.size > MAXMB * 1048576) return fail('Fichier trop lourd (' + MAXMB + ' Mo maximum). Retire les fichiers inutiles de l’archive.');
-    if (file.size < 1024) return fail('Le fichier semble vide.');
+    if (!file && !editing) return fail('Ajoute le fichier de ta sauvegarde.');
+    const ext = file ? (file.name.split('.').pop() || '').toLowerCase() : '';
+    if (file && !['zip', 'rar', '7z'].includes(ext)) return fail('Le fichier doit être un .zip, .rar ou .7z.');
+    if (file && file.size > MAXMB * 1048576) return fail('Fichier trop lourd (' + MAXMB + ' Mo maximum). Retire les fichiers inutiles de l’archive.');
+    if (file && file.size < 1024) return fail('Le fichier semble vide.');
     if (!$('sv-ok').checked) return fail('Confirme que tu as le droit de partager cette sauvegarde.');
-    if (mine.filter(m => m.status === 'pending').length >= 3) return fail('Tu as déjà 3 sauvegardes en attente. Patiente le temps qu’elles soient vérifiées.');
+    if (!editing && mine.filter(m => m.status === 'pending').length >= 3) return fail('Tu as déjà 3 sauvegardes en attente. Patiente le temps qu’elles soient vérifiées.');
     sending = true; $('sv-send').disabled = true;
     const prog = m => { const p = $('sv-prog'); p.textContent = m; p.classList.toggle('hidden', !m); };
     const up = [];   // pour tout nettoyer en cas d'échec
     try {
-      const urls = [];
-      for (let i = 0; i < pics.length; i++) {
-        prog(`Envoi des images (${i + 1}/${pics.length})…`);
-        const blob = await (await fetch(await fileToData(pics[i], 1600, 1000, .85))).blob();
-        const path = `${uid}/save-${rid()}.jpg`;
-        const r = await sb.storage.from(IMGB).upload(path, blob, { contentType: 'image/jpeg' });
-        if (r.error) throw r.error;
-        up.push([IMGB, path]); urls.push(sb.storage.from(IMGB).getPublicUrl(path).data.publicUrl);
+      const ed = editing;
+      let urls = ed ? imgs(ed) : [];
+      if (pics.length) {
+        urls = [];
+        for (let i = 0; i < pics.length; i++) {
+          prog(`Envoi des images (${i + 1}/${pics.length})…`);
+          const blob = await (await fetch(await fileToData(pics[i], 1600, 1000, .85))).blob();
+          const path = `${uid}/save-${rid()}.jpg`;
+          const r = await sb.storage.from(IMGB).upload(path, blob, { contentType: 'image/jpeg' });
+          if (r.error) throw r.error;
+          up.push([IMGB, path]); urls.push(sb.storage.from(IMGB).getPublicUrl(path).data.publicUrl);
+        }
       }
-      prog('Envoi de la sauvegarde (' + fsize(file.size) + ')… ne ferme pas la page, ça peut prendre un moment.');
-      const fpath = `${uid}/${rid()}.${ext}`;
-      const f = await sb.storage.from(FB).upload(fpath, file, { contentType: file.type || 'application/octet-stream' });
-      if (f.error) throw f.error;
-      up.push([FB, fpath]);
+      let fpath = ed ? ed.file_path : '', fname = ed ? ed.file_name : '', fsz = ed ? ed.file_size : 0;
+      if (file) {
+        prog('Envoi de la sauvegarde (' + fsize(file.size) + ')… ne ferme pas la page, ça peut prendre un moment.');
+        fpath = `${uid}/${rid()}.${ext}`;
+        const f = await sb.storage.from(FB).upload(fpath, file, { contentType: file.type || 'application/octet-stream' });
+        if (f.error) throw f.error;
+        up.push([FB, fpath]);
+        fname = file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 80); fsz = file.size;
+      }
       prog('Enregistrement…');
       const u = me();
-      const ins = await sb.from('save_posts').insert({ title, description: desc || null, game: gm, map: map || null, image: urls[0], images: urls, file_path: fpath, file_name: file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 80), file_size: file.size, author_name: (u && u.name) || null });
-      if (ins.error) throw ins.error;
+      if (ed) {
+        const res = await sb.rpc('amh_save_edit', { p_id: String(ed.id), p_title: title, p_description: desc || null, p_game: gm, p_map: map || null, p_image: urls[0], p_images: urls, p_file_path: fpath, p_file_name: fname, p_file_size: fsz });
+        if (res.error) throw res.error;
+        // l'ancien contenu remplacé n'est plus utile : on le supprime du stockage
+        if (pics.length) imgs(ed).forEach(x => { const k = x.split('/' + IMGB + '/')[1]; if (k) sb.storage.from(IMGB).remove([k]).catch(() => {}); });
+        if (file && ed.file_path && ed.file_path !== fpath) sb.storage.from(FB).remove([ed.file_path]).catch(() => {});
+      } else {
+        const ins = await sb.from('save_posts').insert({ title, description: desc || null, game: gm, map: map || null, image: urls[0], images: urls, file_path: fpath, file_name: fname, file_size: fsz, author_name: (u && u.name) || null });
+        if (ins.error) throw ins.error;
+      }
+      editing = null;
       $('sv-form').reset(); view = 'mine';
-      toast('Sauvegarde envoyée ! Un admin va la vérifier.');
+      toast(ed ? 'Modifications envoyées : un admin doit les valider' : 'Sauvegarde envoyée ! Un admin va la vérifier.');
       await loadUser(); renderModal();
     } catch (err) {
       console.warn(err);
       for (const [b, pth] of up) sb.storage.from(b).remove([pth]).catch(() => {});
       const m = (err && err.message) || 'envoi interrompu';
-      fail('Envoi impossible : ' + (/save_posts|schema cache|does not exist|Bucket not found/i.test(m) ? 'lance d’abord sauvegardes.sql dans Supabase (SQL Editor).' : /exceeded|too large|payload/i.test(m) ? 'fichier trop lourd pour le stockage.' : m));
+      fail('Envoi impossible : ' + (/amh_save_edit/i.test(m) ? 'lance d’abord sauvegardes-edit.sql dans Supabase (SQL Editor).' : /save_posts|schema cache|does not exist|Bucket not found/i.test(m) ? 'lance d’abord sauvegardes.sql dans Supabase (SQL Editor).' : /exceeded|too large|payload/i.test(m) ? 'fichier trop lourd pour le stockage.' : m));
     } finally { sending = false; $('sv-send').disabled = false; prog(''); }
   });
 
   async function act(btn) {
     const { sact, id } = btn.dataset;
+    if (sact === 'edit') {
+      const cur = mine.find(m => String(m.id) === String(id));
+      if (cur && cur.status === 'approved' && !confirm('Ta sauvegarde est publiée. Si tu la modifies, elle sera retirée de la liste jusqu’à ce qu’un admin la valide à nouveau. Continuer ?')) return;
+      return startEdit(id);
+    }
     btn.disabled = true;
     const row = (view === 'admin' ? queue : mine).find(m => m.id === id);
     let res;
