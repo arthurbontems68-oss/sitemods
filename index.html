@@ -651,46 +651,6 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
   .prof-mod img,.pl-tile img{height:110px}
 }
 </style>
-<style>
-/* ===================== NEIGE SUR LA NAV BAR ET LE FOOTER (thème Noël) ===================== */
-/* Nav bar : un manteau de neige posé sur le haut de la barre */
-html.noel .top>.wrap::before{
-  content:'';position:absolute;left:46px;right:46px;top:-10px;height:15px;z-index:3;pointer-events:none;
-  background-image:
-    radial-gradient(ellipse 15px 10px at 50% 100%,#fff 97%,transparent 100%),
-    radial-gradient(ellipse 10px 7px at 50% 100%,#fff 97%,transparent 100%),
-    radial-gradient(ellipse 6px 5px at 50% 100%,#fff 97%,transparent 100%),
-    linear-gradient(#fff,#fff);
-  background-size:37px 100%,23px 72%,17px 52%,100% 6px;
-  background-position:0 100%,11px 100%,5px 100%,0 100%;
-  background-repeat:repeat-x;
-  filter:drop-shadow(0 1px 1px rgba(70,110,150,.35));
-  border-radius:6px 6px 0 0;
-}
-html.noel[data-theme=dark] .top>.wrap::before{filter:drop-shadow(0 0 3px rgba(255,255,255,.18))}
-@media(max-width:640px){html.noel .top>.wrap::before{left:30px;right:30px}}
-
-/* Footer : une congère qui retombe depuis le bord haut (ajoutée par-dessus le fond existant) */
-html.noel footer{
-  background-image:
-    radial-gradient(ellipse 22px 15px at 50% 0,#fff 97%,transparent 100%),
-    radial-gradient(ellipse 14px 10px at 50% 0,#fff 97%,transparent 100%),
-    radial-gradient(ellipse 8px 6px at 50% 0,#fff 97%,transparent 100%),
-    linear-gradient(#fff,#fff),
-    linear-gradient(180deg,color-mix(in srgb,#2f8f5f 22%,var(--surface)),var(--surface) 70%);
-  background-size:58px 17px,33px 12px,21px 8px,100% 9px,100% 100%;
-  background-position:0 9px,17px 9px,7px 9px,0 0,0 0;
-  background-repeat:repeat-x,repeat-x,repeat-x,no-repeat,no-repeat;
-}
-html.noel[data-theme=dark] footer{
-  background-image:
-    radial-gradient(ellipse 22px 15px at 50% 0,#e9f1f5 97%,transparent 100%),
-    radial-gradient(ellipse 14px 10px at 50% 0,#e9f1f5 97%,transparent 100%),
-    radial-gradient(ellipse 8px 6px at 50% 0,#e9f1f5 97%,transparent 100%),
-    linear-gradient(#e9f1f5,#e9f1f5),
-    linear-gradient(180deg,color-mix(in srgb,#2f8f5f 22%,var(--surface)),var(--surface) 70%);
-}
-</style>
 </head>
 <body>
 <div id="amh-maint" role="alert" aria-live="polite">
@@ -723,6 +683,7 @@ html.noel[data-theme=dark] footer{
     <button id="tab-all-mods" class="mtab on" onclick="setSectionTab('all')"><i class="fa-solid fa-border-all"></i> Tous les mods</button>
     <button id="tab-ranking" class="mtab" onclick="setSectionTab('ranking')"><i class="fa-solid fa-trophy"></i>Playlists</button>
     <button id="tab-top" class="mtab" onclick="setSectionTab('top')"><i class="fa-solid fa-crown"></i> Top</button>
+    <button id="tab-wip" class="mtab" onclick="setSectionTab('wip')"><i class="fa-solid fa-camera-retro"></i> WIP</button>
   </div>
     <div class="seg" role="group" aria-label="Source">
       <button id="btn-source-ALL" class="source-btn on" onclick="setSource('ALL')">Toutes</button>
@@ -829,6 +790,21 @@ html.noel[data-theme=dark] footer{
       <div class="pl-items" id="admin-pl-items"></div>
       <p style="font-size:12.5px;color:var(--mute)">Tes changements sont enregistrés automatiquement pour tous les visiteurs.</p>
     </div>
+  </section>
+
+  <section id="wip-panel" class="playlist-bar hidden" aria-label="WIP : images de Farming des membres">
+    <div class="wip-head">
+      <div><h2 class="wip-title"><i class="fa-solid fa-camera-retro"></i> WIP</h2>
+        <p class="wip-sub">Les plus belles images de Farming Simulator partagées par la communauté.</p></div>
+      <div class="wip-tools">
+        <div class="seg" role="group" aria-label="Trier les images">
+          <button type="button" class="source-btn on" data-wsort="new">Récentes</button>
+          <button type="button" class="source-btn" data-wsort="top">Les plus aimées</button>
+        </div>
+        <button type="button" class="btn y s" id="wip-open"><i class="fa-solid fa-plus"></i> Proposer mon image</button>
+      </div>
+    </div>
+    <div id="wip-grid" class="wip-grid"></div>
   </section>
 
   <section id="top-panel" class="playlist-bar hidden" aria-label="Top des meilleurs mods">
@@ -5908,5 +5884,380 @@ html.amh-rnd #site-bg{display:none!important}
   });
 })();
 </script>
+<!-- ===================== WIP : images de Farming des membres (validation admin + likes) ===================== -->
+<style>
+.wip-head{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.wip-title{font:800 26px 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;display:flex;gap:10px;align-items:center}
+.wip-title i{color:var(--deep);font-size:22px}
+.wip-sub{color:var(--mute);font-size:14px;margin-top:4px}
+.wip-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.wip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;margin-top:18px}
+.wip-empty{grid-column:1/-1;text-align:center;padding:46px 16px;color:var(--mute);border:1.5px dashed var(--line);border-radius:28px}
+.wip-empty i{font-size:34px;color:var(--deep);display:block;margin-bottom:10px}
+.wipc{background:var(--surface);border:1.5px solid var(--line);border-radius:26px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:transform .3s,border-color .25s;animation:up .55s cubic-bezier(.2,1.2,.3,1) both}
+.wipc:hover{transform:translateY(-5px);border-color:var(--coral)}
+.wipc-img{display:block;width:100%;aspect-ratio:16/10;overflow:hidden;background:var(--bg);border:0;padding:0;cursor:zoom-in}
+.wipc-img img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.wipc:hover .wipc-img img{transform:scale(1.06)}
+.wipc-b{padding:14px 16px 16px;display:grid;gap:8px;flex:1;align-content:start}
+.wipc-b h3{font:700 17px/1.25 'Bricolage Grotesque',sans-serif;overflow-wrap:anywhere}
+.wipc-b p{font-size:13.5px;color:var(--mute);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wipc-f{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:4px}
+.wipc-by{padding:0;font-size:13px;font-weight:700;color:var(--ink);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.wipc-by:hover{color:var(--deep);text-decoration:underline}
+.wipc-f small{display:block;color:var(--mute);font-size:12px}
+.wipc-who{min-width:0}
+.wip-like{position:relative;flex:none;display:inline-flex;gap:7px;align-items:center;height:38px;padding:0 15px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:14px;transition:transform .2s,background .25s,border-color .25s,color .25s}
+.wip-like:hover{transform:translateY(-2px);border-color:#f2a49b}
+.wip-like i{transition:transform .25s;color:var(--mute)}
+.wip-like.on{background:#ffe3df;border-color:#f2a49b;color:#d6382b}
+.wip-like.on i{color:#e5483b}
+[data-theme=dark] .wip-like.on{background:#4a2420;color:#ffb3a8}
+.wip-like.pop i{animation:wippop .55s cubic-bezier(.2,1.6,.4,1)}
+.wip-like.bump b{animation:wipbump .5s}
+.wip-like b{font-variant-numeric:tabular-nums;min-width:1ch}
+.wip-plus{position:absolute;left:50%;top:-4px;font-weight:900;color:#e5483b;pointer-events:none;animation:wipfloat 1s ease-out forwards}
+@keyframes wippop{0%{transform:scale(1)}35%{transform:scale(1.7) rotate(-12deg)}100%{transform:scale(1)}}
+@keyframes wipbump{40%{transform:translateY(-4px);color:#e5483b}}
+@keyframes wipfloat{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}
+html.noel .wip-title i{color:#c93441}
+#wip-modal{z-index:150}
+#wip-view{z-index:160}
+#wip-view .wv{position:relative;max-width:1000px;width:100%;max-height:94vh;overflow:auto;background:var(--surface);border:1.5px solid var(--line);border-radius:30px;box-shadow:0 40px 90px rgba(0,0,0,.5);animation:up .5s cubic-bezier(.2,1.3,.3,1)}
+#wip-view .wv img{display:block;width:100%;max-height:72vh;object-fit:contain;background:#0d1417;border-radius:28px 28px 0 0}
+#wip-view .wv-b{padding:16px 20px 20px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#wip-view .wv-b h3{font:800 20px 'Bricolage Grotesque',sans-serif;overflow-wrap:anywhere}
+#wip-view .wv-b p{color:var(--mute);font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin-top:4px}
+#wip-view .wv-x{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:17px;z-index:2}
+.wip-tag{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12px;padding:4px 12px;border-radius:99px}
+.wip-tag.pending{background:var(--peach);color:var(--deep)}
+.wip-tag.approved{background:#d3f5dc;color:#11602c}
+.wip-tag.rejected{background:#ffe3df;color:#a8281d}
+.wip-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#wip-adm-btn .sub-n{margin-left:6px}
+</style>
+
+<div id="wip-modal" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="wm-title">
+  <div class="mbox subbox">
+    <div class="subhead"><h2 id="wm-title">Proposer mon image</h2>
+      <button type="button" class="ibtn" id="wm-close" aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="atabs" id="wm-tabs"></div>
+    <form id="wm-form" class="hidden" novalidate>
+      <p id="wm-err" class="err hidden" role="alert"></p>
+      <div class="fld"><label for="wm-name">Titre de l’image</label><input id="wm-name" maxlength="60" placeholder="Ex : Moisson au coucher du soleil"></div>
+      <div class="fld"><label for="wm-desc">Description (facultatif)</label><textarea id="wm-desc" maxlength="300" placeholder="Map, mods utilisés, anecdote..."></textarea></div>
+      <div class="fld"><label for="wm-img">Image de ton Farming</label><input id="wm-img" type="file" accept="image/*"></div>
+      <label class="chk"><input type="checkbox" id="wm-ok"> C’est ma capture, ou j’ai l’autorisation de la partager.</label>
+      <button class="btn y sub" type="submit" id="wm-send"><i class="fa-solid fa-paper-plane"></i> Envoyer pour vérification</button>
+    </form>
+    <div id="wm-list"></div>
+  </div>
+</div>
+<div id="wip-view" class="ov hidden" role="dialog" aria-modal="true" aria-label="Image en grand"></div>
+
+<script>
+(function () {
+  const sb = window.amhSb, BUCKET = 'mod-images';
+  const tabBtn = $('tab-wip'), panel = $('wip-panel'), grid = $('wip-grid');
+  if (!sb) { tabBtn.classList.add('hidden'); return; }
+
+  const LABEL = { pending: 'En attente', approved: 'Accepté', rejected: 'Refusé' };
+  const day = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const okImg = u => typeof u === 'string' && /^https:\/\//i.test(u);
+  let posts = [], mine = [], queue = [], liked = new Set(), uid = null, admin = false, sort = 'new', active = false, view = 'form', filter = 'pending';
+
+  /* ---------- Likes qui montent tout seuls au fil du temps ----------
+     Chaque image reçoit des likes « naturels » à des moments aléatoires (toujours les mêmes pour tous les visiteurs),
+     vite au début puis de plus en plus lentement. Les vrais clics des membres s'ajoutent par-dessus. */
+  const SLOT = 5 * 60 * 1000, TAU = 576;
+  const seedOf = id => { let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rnd = (s, k) => { let h = Math.imul(s ^ Math.imul(k + 1, 0x9E3779B1), 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const cache = {};
+  function auto(p) {
+    const t0 = Date.parse(p.reviewed_at || p.created_at) || Date.now();
+    const n = Math.min(Math.floor((Date.now() - t0) / SLOT), TAU * 6);
+    const s = seedOf(p.id);
+    let c = cache[p.id];
+    if (!c || c.t0 !== t0) c = cache[p.id] = { k: 0, v: 0, t0, p0: 0.05 + rnd(s, 99999) * 0.11 };
+    for (; c.k < n; c.k++) if (rnd(s, c.k) < c.p0 * Math.exp(-c.k / TAU)) c.v += rnd(s, c.k + 7777) < 0.12 ? 2 : 1;
+    return c.v;
+  }
+  const total = p => (p.likes || 0) + auto(p);
+
+  /* ---------- Affichage ---------- */
+  function card(p, i) {
+    const on = liked.has(p.id);
+    return `<article class="wipc" data-id="${esc(p.id)}" style="animation-delay:${Math.min(i, 12) * 40}ms">
+      <button type="button" class="wipc-img" data-open="${esc(p.id)}" aria-label="Voir l’image en grand"><img loading="lazy" src="${esc(p.image)}" alt="${esc(p.title)}"></button>
+      <div class="wipc-b"><h3>${esc(p.title)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}
+        <div class="wipc-f"><div class="wipc-who"><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button><small>${esc(day(p.reviewed_at || p.created_at))}</small></div>
+          ${likeBtn(p, on)}</div></div></article>`;
+  }
+  const likeBtn = (p, on) => `<button type="button" class="wip-like ${on ? 'on' : ''}" data-like="${esc(p.id)}" aria-pressed="${on}" aria-label="J’aime cette image"><i class="fa-solid fa-heart"></i><b>${total(p)}</b></button>`;
+
+  function render() {
+    const list = posts.slice().sort((a, b) => sort === 'top'
+      ? total(b) - total(a) || Date.parse(b.reviewed_at || b.created_at) - Date.parse(a.reviewed_at || a.created_at)
+      : Date.parse(b.reviewed_at || b.created_at) - Date.parse(a.reviewed_at || a.created_at));
+    grid.innerHTML = list.length ? list.map(card).join('')
+      : '<div class="wip-empty"><i class="fa-solid fa-camera-retro"></i>Aucune image pour l’instant. Sois le premier à partager ton Farming !</div>';
+    document.querySelectorAll('[data-wsort]').forEach(b => b.classList.toggle('on', b.dataset.wsort === sort));
+  }
+
+  // Met à jour les compteurs sans tout redessiner (likes automatiques qui arrivent en direct)
+  const shown = {};
+  function tickCounts() {
+    if (!posts.length) return;
+    posts.forEach(p => {
+      const n = total(p);
+      if (shown[p.id] !== undefined && shown[p.id] !== n) document.querySelectorAll(`[data-like="${CSS.escape ? CSS.escape(p.id) : p.id}"]`).forEach(b => {
+        b.querySelector('b').textContent = n; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+      });
+      shown[p.id] = n;
+    });
+  }
+  setInterval(() => { if (!document.hidden && (active || !$('wip-view').classList.contains('hidden'))) tickCounts(); }, 15000);
+
+  /* ---------- Chargement ---------- */
+  let sig = '';
+  async function loadPosts() {
+    const r = await sb.from('wip_posts').select('id,user_id,author_name,title,description,image,likes,created_at,reviewed_at').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(200);
+    if (r.error) return console.warn('WIP indisponible (lance le fichier wip.sql) :', r.error.message);
+    const data = (r.data || []).filter(p => okImg(p.image));
+    const sg = JSON.stringify(data);
+    if (sg === sig) return;
+    sig = sg; posts = data;
+    posts.forEach(p => { shown[p.id] = total(p); });
+    if (active) render();
+    const v = $('wip-view'); if (!v.classList.contains('hidden') && v.dataset.id) openView(v.dataset.id, true);
+  }
+  async function loadUser() {
+    const { data: { session: s } } = await sb.auth.getSession();
+    const id = s ? s.user.id : null;
+    if (id !== uid) { uid = id; liked = new Set(); mine = []; queue = []; admin = false; paintAdmin(); }
+    if (!uid) { if (active) render(); return; }
+    const l = await sb.from('wip_likes').select('post_id').eq('user_id', uid);
+    if (!l.error) liked = new Set((l.data || []).map(x => x.post_id));
+    const m = await sb.from('wip_posts').select('*').eq('user_id', uid).order('created_at', { ascending: false });
+    if (!m.error) { mine = m.data || []; notifyDecisions(); }
+    if (window.amhAdminPage) {
+      const a = await sb.rpc('amh_wip_admin');
+      admin = a.data === true;
+      if (admin) { const q = await sb.from('wip_posts').select('*').order('created_at', { ascending: false }).limit(300); if (!q.error) queue = q.data || []; }
+      paintAdmin();
+    }
+    if (active) render();
+    if (!$('wip-modal').classList.contains('hidden') && view !== 'form' && !$('wm-list').contains(document.activeElement)) renderModal();
+  }
+  // Un membre apprend si son image a été acceptée ou refusée
+  function notifyDecisions() {
+    const K = 'amh-wip-seen-' + uid, seen = store.get(K, null), now = Object.fromEntries(mine.map(m => [m.id, m.status]));
+    if (seen && typeof seen === 'object') {
+      const m = mine.find(x => x.status !== 'pending' && seen[x.id] === 'pending');
+      if (m) toast(`Ton image « ${m.title} » a été ${m.status === 'approved' ? 'acceptée : elle est en ligne dans WIP !' : 'refusée'}`);
+    }
+    if (!(view === 'mine' && !$('wip-modal').classList.contains('hidden'))) store.set(K, Object.assign({}, seen || {}, now));
+    else store.set(K, now);
+  }
+  async function loadAll() { await loadPosts(); await loadUser(); }
+
+  /* ---------- Onglet WIP ---------- */
+  function showTab(on) { active = on; panel.classList.toggle('hidden', !on); tabBtn.classList.toggle('on', on); if (on) { render(); loadAll(); } }
+  const oSet = window.setSectionTab;
+  window.setSectionTab = function (sec) { oSet.apply(this, arguments); showTab(sec === 'wip'); };
+  const oMode = window.syncSectionMode;
+  window.syncSectionMode = function () { oMode.apply(this, arguments); if (currentSection === 'wip') $('catalogue').classList.add('gal'); };
+  if (location.hash === '#wip') setTimeout(() => setSectionTab('wip'), 400);
+  document.querySelectorAll('[data-wsort]').forEach(b => b.addEventListener('click', () => { sort = b.dataset.wsort; render(); }));
+
+  /* ---------- Likes ---------- */
+  const busy = {};
+  async function toggleLike(id, btn) {
+    if (!uid) { toast('Connecte-toi pour aimer une image'); closeView(); return openAuth('login'); }
+    const p = posts.find(x => x.id === id); if (!p || busy[id]) return;
+    busy[id] = true;
+    const was = liked.has(id);
+    const paint = (on, anim) => document.querySelectorAll(`[data-like="${CSS.escape ? CSS.escape(id) : id}"]`).forEach(b => {
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('b').textContent = total(p);
+      if (anim) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (on) { const f = document.createElement('span'); f.className = 'wip-plus'; f.textContent = '+1'; b.appendChild(f); setTimeout(() => f.remove(), 1000); } }
+    });
+    was ? liked.delete(id) : liked.add(id);
+    p.likes = Math.max(0, (p.likes || 0) + (was ? -1 : 1));
+    paint(!was, true); shown[id] = total(p);
+    const r = was ? await sb.from('wip_likes').delete().eq('post_id', id).eq('user_id', uid) : await sb.from('wip_likes').insert({ post_id: id });
+    if (r.error && r.error.code !== '23505') {
+      was ? liked.add(id) : liked.delete(id);
+      p.likes = Math.max(0, (p.likes || 0) + (was ? 1 : -1));
+      paint(was, false); shown[id] = total(p);
+      toast('Like impossible : ' + r.error.message);
+    }
+    busy[id] = false;
+  }
+
+  /* ---------- Image en grand ---------- */
+  function openView(id, quiet) {
+    const p = posts.find(x => x.id === id); if (!p) return;
+    const v = $('wip-view'); v.dataset.id = id;
+    v.innerHTML = `<div class="wv"><button type="button" class="wv-x" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+      <img src="${esc(p.image)}" alt="${esc(p.title)}">
+      <div class="wv-b"><div><h3>${esc(p.title)}</h3><p>${esc(p.description || '')}</p><p><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button> · ${esc(day(p.reviewed_at || p.created_at))}</p></div>${likeBtn(p, liked.has(id))}</div></div>`;
+    v.classList.remove('hidden');
+    if (!quiet) document.body.style.overflow = 'hidden';
+  }
+  function closeView() { const v = $('wip-view'); v.classList.add('hidden'); v.dataset.id = ''; document.body.style.overflow = ''; }
+  $('wip-view').addEventListener('click', e => {
+    if (e.target.id === 'wip-view' || e.target.closest('[data-close]')) return closeView();
+    const l = e.target.closest('[data-like]'); if (l) return toggleLike(l.dataset.like);
+    const pr = e.target.closest('[data-prof]'); if (pr) { closeView(); openProfile(pr); }
+  });
+  function openProfile(b) { if (window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: b.dataset.prof, author: b.dataset.n }); }
+  panel.addEventListener('click', e => {
+    const l = e.target.closest('[data-like]'); if (l) return toggleLike(l.dataset.like);
+    const o = e.target.closest('[data-open]'); if (o) return openView(o.dataset.open);
+    const pr = e.target.closest('[data-prof]'); if (pr) openProfile(pr);
+  });
+
+  /* ---------- Fenêtre d'envoi / « mes images » / validation admin ---------- */
+  const modal = $('wip-modal');
+  const fail = m => { const e = $('wm-err'); e.textContent = m; e.classList.remove('hidden'); e.scrollIntoView({ block: 'nearest' }); };
+  function openModal(v) { view = v; modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; renderModal(); }
+  function closeModal() { modal.classList.add('hidden'); document.body.style.overflow = ''; }
+  function rowHTML(r, adm) {
+    const own = (r.user_id === uid), pend = r.status === 'pending';
+    return `<div class="sub-item"><img src="${esc(r.image)}" alt="" loading="lazy">
+      <div class="wip-row"><h3 style="margin-right:auto">${esc(r.title)}</h3><span class="wip-tag ${esc(r.status)}">${esc(LABEL[r.status] || r.status)}</span></div>
+      ${r.description ? `<p>${esc(r.description)}</p>` : ''}
+      <small>${adm ? 'Par ' + esc(r.author_name || 'Membre') + ' · ' : ''}${esc(day(r.created_at))}${r.status === 'approved' ? ' · ' + (r.likes || 0) + ' like(s) réel(s)' : ''}</small>
+      ${!adm && r.admin_note ? `<small><b>Message de l’admin :</b> ${esc(r.admin_note)}</small>` : ''}
+      ${adm ? `<input data-wnote="${esc(r.id)}" maxlength="200" placeholder="Message pour le membre (facultatif)" value="${esc(r.admin_note || '')}" aria-label="Message pour le membre">
+        <div class="wip-row">${r.status !== 'approved' ? `<button type="button" class="btn y s" data-wact="approved" data-id="${esc(r.id)}"><i class="fa-solid fa-check"></i> Accepter</button>` : ''}
+          ${r.status !== 'rejected' ? `<button type="button" class="btn g s" data-wact="rejected" data-id="${esc(r.id)}"><i class="fa-solid fa-xmark"></i> Refuser</button>` : ''}
+          <button type="button" class="btn g s" data-wact="remove" data-id="${esc(r.id)}"><i class="fa-solid fa-trash"></i> Supprimer</button></div>`
+        : own ? `<div class="wip-row"><button type="button" class="btn g s" data-wact="remove" data-id="${esc(r.id)}"><i class="fa-solid fa-trash"></i> Retirer</button></div>` : ''}</div>`;
+  }
+  function renderModal() {
+    const tab = (on, attr, icon, label) => `<button type="button" class="${on ? 'on' : ''}" ${attr}><i class="fa-solid ${icon}"></i> ${label}</button>`;
+    const count = s => queue.filter(q => q.status === s).length;
+    $('wm-title').textContent = view === 'admin' ? 'Images WIP à vérifier' : view === 'mine' ? 'Mes images WIP' : 'Proposer mon image';
+    $('wm-tabs').innerHTML = view === 'admin'
+      ? ['pending', 'approved', 'rejected'].map(s => tab(filter === s, `data-wfilter="${s}"`, s === 'pending' ? 'fa-clock' : s === 'approved' ? 'fa-check' : 'fa-xmark', `${LABEL[s]} (${count(s)})`)).join('')
+      : tab(view === 'form', 'data-wview="form"', 'fa-plus', 'Nouvelle image') + tab(view === 'mine', 'data-wview="mine"', 'fa-list', `Mes images (${mine.length})`);
+    $('wm-form').classList.toggle('hidden', view !== 'form');
+    $('wm-list').classList.toggle('hidden', view === 'form');
+    if (view === 'form') return;
+    const rows = view === 'admin' ? queue.filter(q => q.status === filter) : mine;
+    $('wm-list').innerHTML = rows.length ? rows.filter(r => okImg(r.image)).map(r => rowHTML(r, view === 'admin')).join('')
+      : `<div class="empty">${view === 'admin' ? 'Aucune image dans cette liste.' : 'Tu n’as encore envoyé aucune image.'}</div>`;
+    if (view === 'mine') { store.set('amh-wip-seen-' + uid, Object.fromEntries(mine.map(m => [m.id, m.status]))); }
+  }
+  $('wip-open').addEventListener('click', async () => {
+    if (!uid) { const { data: { session: s } } = await sb.auth.getSession(); if (s) { await loadUser(); } }
+    if (!uid) { toast('Connecte-toi pour proposer une image'); return openAuth('login'); }
+    openModal('form');
+  });
+  modal.addEventListener('click', e => {
+    if (e.target === modal || e.target.closest('#wm-close')) return closeModal();
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.wview) { view = b.dataset.wview; renderModal(); }
+    else if (b.dataset.wfilter) { filter = b.dataset.wfilter; renderModal(); }
+    else if (b.dataset.wact) act(b);
+  });
+  modal.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); e.stopPropagation(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('wip-view').classList.contains('hidden')) closeView(); });
+
+  let sending = false;
+  $('wm-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (sending) return;
+    $('wm-err').classList.add('hidden');
+    const title = $('wm-name').value.trim(), description = $('wm-desc').value.trim(), file = $('wm-img').files[0];
+    if (!uid) return fail('Connecte-toi pour envoyer une image.');
+    if (title.length < 3) return fail('Le titre doit faire au moins 3 caractères.');
+    if (!file || !file.type.startsWith('image/')) return fail('Ajoute une image.');
+    if (file.size > 12e6) return fail('Image trop lourde (12 Mo maximum).');
+    if (!$('wm-ok').checked) return fail('Confirme que tu as le droit de partager cette image.');
+    if (mine.filter(m => m.status === 'pending').length >= 5) return fail('Tu as déjà 5 images en attente. Patiente le temps qu’elles soient vérifiées.');
+    sending = true; $('wm-send').disabled = true;
+    try {
+      const blob = await (await fetch(await fileToData(file, 1600, 1000, .85))).blob();
+      const path = `${uid}/wip-${rid()}.jpg`;
+      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+      if (up.error) throw up.error;
+      const image = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      const u = me();
+      const ins = await sb.from('wip_posts').insert({ title, description: description || null, image, author_name: (u && u.name) || null });
+      if (ins.error) { await sb.storage.from(BUCKET).remove([path]); throw ins.error; }
+      $('wm-form').reset(); view = 'mine';
+      toast('Image envoyée ! Un admin va la vérifier.');
+      await loadUser(); renderModal();
+    } catch (err) {
+      console.warn(err);
+      const m = (err && err.message) || 'image illisible';
+      fail('Envoi impossible : ' + (/wip_posts|schema cache|does not exist/i.test(m) ? 'lance d’abord wip.sql dans Supabase (SQL Editor).' : m));
+    } finally { sending = false; $('wm-send').disabled = false; }
+  });
+
+  async function act(btn) {
+    const { wact, id } = btn.dataset;
+    btn.disabled = true;
+    let res;
+    const row = (view === 'admin' ? queue : mine).find(m => m.id === id);
+    if (wact === 'remove') {
+      res = await sb.from('wip_posts').delete().eq('id', id).select();
+      if (!res.error && res.data.length && row && row.image) sb.storage.from(BUCKET).remove([row.image.split('/' + BUCKET + '/')[1]]).catch(() => {});
+    } else {
+      const n = document.querySelector(`[data-wnote="${CSS.escape ? CSS.escape(id) : id}"]`);
+      res = await sb.from('wip_posts').update({ status: wact, admin_note: n ? n.value.trim() || null : null }).eq('id', id).select();
+    }
+    if (res.error || !res.data.length) { btn.disabled = false; return toast('Action impossible : ' + (res.error ? res.error.message : 'droits insuffisants')); }
+    toast(wact === 'approved' ? 'Image acceptée : elle est publiée dans WIP' : wact === 'rejected' ? 'Image refusée' : 'Image supprimée');
+    await loadAll();
+    renderModal();
+  }
+
+  /* ---------- Page /admin : bouton « WIP à valider » ---------- */
+  let admBtn = null;
+  if (window.amhAdminPage && $('adm-bar')) {
+    admBtn = document.createElement('button');
+    admBtn.type = 'button'; admBtn.id = 'wip-adm-btn'; admBtn.className = 'btn c s hidden';
+    $('adm-bar').querySelector('a').before(admBtn);
+    admBtn.addEventListener('click', () => openModal('admin'));
+  }
+  function paintAdmin() {
+    if (!admBtn) return;
+    const n = queue.filter(q => q.status === 'pending').length;
+    admBtn.classList.toggle('hidden', !admin);
+    admBtn.innerHTML = `<i class="fa-solid fa-camera-retro"></i> WIP à valider${n ? `<span class="sub-n">${n}</span>` : ''}`;
+  }
+
+  /* ---------- En direct ---------- */
+  let timer = null;
+  const later = () => { clearTimeout(timer); timer = setTimeout(loadAll, 400); };
+  const chan = () => { try { sb.channel('amh-wip').on('postgres_changes', { event: '*', schema: 'public', table: 'wip_posts' }, later).subscribe(); } catch (e) {} };
+  chan();
+  setInterval(() => { if (!document.hidden && (active || admin)) loadAll(); }, 30000);
+  setInterval(async () => { const { data: { session: s } } = await sb.auth.getSession(); const id = s ? s.user.id : null; if (id !== uid) loadUser(); }, 2500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (active || admin)) loadAll(); });
+  loadAll();
+  window.amhWipOpen = openModal;   // pour les tests
+})();
+</script>
+<!-- ===================== NEIGE sur la barre de navigation et le pied de page (thème de fêtes) ===================== -->
+<style>
+html.noel header.top .row{position:relative}
+html.noel header.top .row::before{content:"";position:absolute;left:28px;right:28px;top:-15px;height:29px;pointer-events:none;z-index:3;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='32' viewBox='0 0 400 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.5' stop-color='%23f8fbff'/%3E%3Cstop offset='1' stop-color='%23cfe2f4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,12 C25,5 45,4 75,8 C100,11 118,4 150,5 C178,6 195,12 225,9 C255,6 272,3 305,6 C333,9 352,11 378,7 C388,5.5 396,8 400,12 L400,17 A24 8 0 0 1 352,17 A15 5 0 0 1 322,17 A26 9 0 0 1 270,17 A12 4.5 0 0 1 246,17 A28 8 0 0 1 190,17 A11 5 0 0 1 168,17 A30 9 0 0 1 108,17 A13 5 0 0 1 82,17 A26 8 0 0 1 30,17 A15 6 0 0 1 0,17Z' transform='translate(0,3.4)' fill='%2386abd0' opacity='.85'/%3E%3Cpath d='M0,12 C25,5 45,4 75,8 C100,11 118,4 150,5 C178,6 195,12 225,9 C255,6 272,3 305,6 C333,9 352,11 378,7 C388,5.5 396,8 400,12 L400,17 A24 8 0 0 1 352,17 A15 5 0 0 1 322,17 A26 9 0 0 1 270,17 A12 4.5 0 0 1 246,17 A28 8 0 0 1 190,17 A11 5 0 0 1 168,17 A30 9 0 0 1 108,17 A13 5 0 0 1 82,17 A26 8 0 0 1 30,17 A15 6 0 0 1 0,17Z' fill='url(%23g)' stroke='%23b9d3ea' stroke-width='.9'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='60' cy='7.5' rx='14' ry='1.8'/%3E%3Cellipse cx='210' cy='8' rx='18' ry='1.7'/%3E%3Cellipse cx='330' cy='7' rx='12' ry='1.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/340px 27.2px repeat-x;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 50px,#000 calc(100% - 50px),transparent);mask-image:linear-gradient(90deg,transparent,#000 50px,#000 calc(100% - 50px),transparent);
+  filter:drop-shadow(0 2px 2px rgba(50,90,130,.4))}
+html.noel header.top .row::after{content:"";position:absolute;left:28px;right:28px;top:-17px;height:34px;pointer-events:none;z-index:4;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='34' viewBox='0 0 240 34'%3E%3Cg fill='%23fff' stroke='%239cc0e0' stroke-width='.5'%3E%3Cpath d='M30 5l1.5 3.6L35 10l-3.5 1.4L30 15l-1.5-3.6L25 10l3.5-1.4z'/%3E%3Cpath d='M118 2l1.2 2.8 2.8 1.2-2.8 1.2L118 10l-1.2-2.8-2.8-1.2 2.8-1.2z'/%3E%3Cpath d='M196 7l1.4 3.4 3.4 1.4-3.4 1.4L196 16.6l-1.4-3.4-3.4-1.4 3.4-1.4z'/%3E%3C/g%3E%3C/svg%3E") 0 0/240px 34px repeat-x;animation:snowsp 3.2s ease-in-out infinite alternate}
+html.noel footer::before{height:30px;z-index:2;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='36' viewBox='0 0 440 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.6' stop-color='%23f7fbff'/%3E%3Cstop offset='1' stop-color='%23d3e5f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,0 H440 V16 A28 10 0 0 1 384,16 A16 7 0 0 1 352,16 A34 13 0 0 1 284,16 A14 6 0 0 1 256,16 A30 11 0 0 1 196,16 A12 5 0 0 1 172,16 A36 14 0 0 1 100,16 A16 6 0 0 1 68,16 A34 12 0 0 1 0,16Z' transform='translate(0,3.2)' fill='%2386abd0' opacity='.8'/%3E%3Cpath d='M0,0 H440 V16 A28 10 0 0 1 384,16 A16 7 0 0 1 352,16 A34 13 0 0 1 284,16 A14 6 0 0 1 256,16 A30 11 0 0 1 196,16 A12 5 0 0 1 172,16 A36 14 0 0 1 100,16 A16 6 0 0 1 68,16 A34 12 0 0 1 0,16Z' fill='url(%23g)'/%3E%3C/svg%3E") 0 0/352px 28.8px repeat-x;
+  filter:drop-shadow(0 2px 2px rgba(50,90,130,.4))}
+html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] footer::before{filter:drop-shadow(0 2px 2px rgba(0,0,0,.55)) brightness(.92)}
+@keyframes snowsp{from{opacity:.1}to{opacity:1}}
+@media(max-width:640px){html.noel header.top .row::before,html.noel header.top .row::after{left:18px;right:18px}}
+@media(prefers-reduced-motion:reduce){html.noel header.top .row::after{animation:none;opacity:.6}}
+</style>
 </body>
 </html>
