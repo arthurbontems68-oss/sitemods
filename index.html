@@ -2847,13 +2847,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     $('acc-menu').classList.add('hidden');
     if (!uid) { toast('Connecte-toi pour envoyer un mod'); return openAuth('login'); }
     if (!ready) return toast('Envoi de mods pas encore activé : lance le fichier SQL dans Supabase');
+    stopEdit();
     view = v === 'admin' && !admin ? 'mine' : v;
     $('sub-modal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
     render();
     refresh();
   }
-  function close() { $('sub-modal').classList.add('hidden'); document.body.style.overflow = ''; }
+  function close() { stopEdit(); $('sub-modal').classList.add('hidden'); document.body.style.overflow = ''; }
 
   function itemHTML(r, forAdmin) {
     const img = r.image ? `<img src="${esc(r.image)}" alt="" referrerpolicy="no-referrer">` : '';
@@ -2864,6 +2865,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
            ${r.status !== 'rejected' ? `<button type="button" class="btn danger s" data-sub="rejected" data-id="${r.id}"><i class="fa-solid fa-xmark"></i> Refuser</button>` : ''}
          </div>`
       : `${r.admin_note ? `<p><b>Message de l'admin :</b> ${esc(r.admin_note)}</p>` : ''}
+         <div class="row2" style="margin-top:0"><button type="button" class="btn y s" data-sub="edit" data-id="${r.id}"><i class="fa-solid fa-pen"></i> Modifier</button></div>
          ${r.status !== 'approved' ? `<div class="row2" style="margin-top:0"><button type="button" class="btn soft s" data-sub="remove" data-id="${r.id}"><i class="fa-regular fa-trash-can"></i> Retirer cet envoi</button></div>` : ''}`;
     return `<article class="sub-item">
       <span class="st ${esc(r.status)}">${LABEL[r.status] || ''}</span>
@@ -2902,6 +2904,26 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     }
   }
 
+  /* ---------- Modification d'un mod déjà envoyé ---------- */
+  let editing = null;
+  const sendLabel = $('sub-send').innerHTML;
+  function startEdit(id) {
+    const row = mine.find(m => String(m.id) === id); if (!row) return;
+    $('sub-form').reset(); $('sub-err').classList.add('hidden');
+    editing = row; view = 'form'; render();
+    const cat = $('sub-cat');
+    if (![...cat.options].some(o => o.value === row.category)) cat.add(new Option(row.category, row.category));
+    cat.value = row.category;
+    $('sub-name').value = row.title; $('sub-ver').value = row.version;
+    $('sub-desc').value = row.description; $('sub-url').value = row.download_url;
+    $('sub-title').textContent = 'Modifier mon mod';
+    $('sub-send').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Enregistrer (à revalider par un admin)';
+  }
+  function stopEdit() {
+    if (!editing) return;
+    editing = null; $('sub-form').reset(); $('sub-send').innerHTML = sendLabel;
+  }
+
   /* ---------- Envoi ---------- */
   const fail = msg => { const e = $('sub-err'); e.textContent = msg; e.classList.remove('hidden'); e.scrollIntoView({ block: 'nearest' }); };
   let sending = false;
@@ -2915,21 +2937,28 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
     if (!category) return fail('Choisis une catégorie.');
     if (description.length < 20) return fail('La description doit faire au moins 20 caractères.');
     if (!url || url.length > 500) return fail('Le lien de téléchargement doit commencer par https://');
-    if (allMods.some(m => m.sourceUrl === url)) return fail('Ce lien est déjà dans le catalogue.');
-    if (!file || !file.type.startsWith('image/')) return fail('Ajoute une photo de ton mod.');
-    if (file.size > 10e6) return fail('Photo trop lourde (10 Mo maximum).');
+    if ((!editing || editing.download_url !== url) && allMods.some(m => m.sourceUrl === url)) return fail('Ce lien est déjà dans le catalogue.');
+    if ((!file && !editing) || (file && !file.type.startsWith('image/'))) return fail('Ajoute une photo de ton mod.');
+    if (file && file.size > 10e6) return fail('Photo trop lourde (10 Mo maximum).');
     if (!$('sub-ok').checked) return fail('Confirme que tu as le droit de partager ce mod.');
     sending = true; $('sub-send').disabled = true;
     try {
-      const blob = await (await fetch(await fileToData(file, 1200, 675, .82))).blob();
-      const path = `${uid}/${rid()}.jpg`;
-      const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
-      if (up.error) throw up.error;
-      const image = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      const ins = await sb.from('mod_submissions').insert({ title, version: $('sub-ver').value, category, description, download_url: url, image });
-      if (ins.error) { await sb.storage.from(BUCKET).remove([path]); throw ins.error; }
-      $('sub-form').reset(); view = 'mine';
-      toast('Mod envoyé ! L’admin va le vérifier.');
+      let image = editing ? editing.image : '', path = '';
+      if (file) {
+        const blob = await (await fetch(await fileToData(file, 1200, 675, .82))).blob();
+        path = `${uid}/${rid()}.jpg`;
+        const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) throw up.error;
+        image = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      }
+      const data = { title, version: $('sub-ver').value, category, description, download_url: url, image };
+      const res = editing
+        ? await sb.rpc('amh_sub_edit', { p_id: String(editing.id), p_title: title, p_version: data.version, p_category: category, p_description: description, p_url: url, p_image: image })
+        : await sb.from('mod_submissions').insert(data);
+      if (res.error) { if (path) await sb.storage.from(BUCKET).remove([path]); throw res.error; }
+      const edited = !!editing;
+      stopEdit(); $('sub-form').reset(); view = 'mine';
+      toast(edited ? 'Modifications envoyées : un admin doit les valider' : 'Mod envoyé ! L’admin va le vérifier.');
       await refresh();
     } catch (err) {
       console.warn(err);
@@ -2940,6 +2969,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   /* ---------- Accepter, refuser, retirer ---------- */
   async function act(btn) {
     const { sub, id } = btn.dataset;
+    if (sub === 'edit') return startEdit(id);
     btn.disabled = true;
     let res;
     if (sub === 'remove') {
@@ -2959,7 +2989,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
   $('sub-modal').addEventListener('click', e => {
     if (e.target.id === 'sub-modal' || e.target.closest('#sub-close')) return close();
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.view) { view = b.dataset.view; render(); }
+    if (b.dataset.view) { stopEdit(); view = b.dataset.view; render(); }
     else if (b.dataset.filter) { filter = b.dataset.filter; render(); }
     else if (b.dataset.sub) act(b);
   });
