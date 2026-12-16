@@ -6431,7 +6431,7 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
     return `<article class="wipc svc" data-id="${esc(p.id)}" style="animation-delay:${Math.min(i, 12) * 40}ms">
       <button type="button" class="wipc-img" data-open="${esc(p.id)}" aria-label="Voir les images"><img loading="lazy" src="${esc(im[0] || '')}" alt="${esc(p.title)}">${im.length > 1 ? `<span class="svc-n"><i class="fa-solid fa-images"></i> ${im.length}</span>` : ''}</button>
       <div class="wipc-b"><h3>${esc(p.title)}</h3>${meta(p)}${p.description ? `<p>${esc(p.description)}</p>` : ''}
-        <div class="wipc-f"><div class="wipc-who"><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button><small>${esc(day(p.reviewed_at || p.created_at))}</small></div>${dlBtn(p)}</div>${admin ? dlAdm(p) : ''}</div></article>`;
+        <div class="wipc-f"><div class="wipc-who"><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button><small>${esc(day(p.reviewed_at || p.created_at))}</small></div>${dlBtn(p)}</div><button type="button" class="btn soft s" data-slink="${esc(p.id)}"><i class="fa-solid fa-link"></i> Copier le lien</button>${admin ? dlAdm(p) : ''}</div></article>`;
   }
   function render() {
     const t = p => Date.parse(p.reviewed_at || p.created_at) || 0;
@@ -6497,7 +6497,7 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
     v.innerHTML = `<div class="wv"><button type="button" class="wv-x" data-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
       <img class="wv-main" src="${esc(im[k])}" alt="${esc(p.title)}">
       ${im.length > 1 ? `<div class="wv-th">${im.map((u, j) => `<button type="button" data-th="${j}" class="${j === k ? 'on' : ''}" aria-label="Image ${j + 1}"><img src="${esc(u)}" alt=""></button>`).join('')}</div>` : ''}
-      <div class="wv-b"><div><h3>${esc(p.title)}</h3>${meta(p)}${p.description ? `<p>${esc(p.description)}</p>` : ''}<p><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button> · ${esc(day(p.reviewed_at || p.created_at))}</p></div>${dlBtn(p)}</div></div>`;
+      <div class="wv-b"><div><button type="button" class="btn soft s" data-slink="${esc(p.id)}"><i class="fa-solid fa-link"></i> Copier le lien</button><h3>${esc(p.title)}</h3>${meta(p)}${p.description ? `<p>${esc(p.description)}</p>` : ''}<p><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button> · ${esc(day(p.reviewed_at || p.created_at))}</p></div>${dlBtn(p)}</div></div>`;
     v.classList.remove('hidden');
     if (!quiet) document.body.style.overflow = 'hidden';
   }
@@ -6522,6 +6522,40 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
     const pr = e.target.closest('[data-prof]'); if (pr) openProfile(pr);
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sv-view').classList.contains('hidden')) closeView(); });
+
+  const shared = new URLSearchParams(location.search).get('save');
+  if (shared) setTimeout(async () => {
+    window.setSectionTab('saves'); await loadPosts();
+    if (posts.some(p => String(p.id) === shared)) { const p = posts.find(x => String(x.id) === shared); openView(p.id, 0); }
+    else toast('Sauvegarde introuvable');
+  }, 800);
+
+  /* ---------- Profil du créateur ---------- */
+  let profAsk = 0;
+  document.addEventListener('amh-profile', async e => {
+    const ticket = ++profAsk, who = e.detail;
+    let card = $('prof-saves-card');
+    if (!card) {
+      card = document.createElement('div'); card.id = 'prof-saves-card'; card.className = 'panel-card';
+      $('prof-pls-card').after(card);
+      card.addEventListener('click', ev => {
+        const d = ev.target.closest('[data-dl]'); if (d) sb.rpc('amh_save_download', { p_id: d.dataset.dl }).then(() => {}, () => {});
+      });
+    }
+    card.classList.add('hidden'); card.innerHTML = '';
+    if (!who) return;
+    const r = await sb.from('save_posts').select('id,title,game,map,image,images,file_path,file_name,downloads,dl_adjust').eq('user_id', who).eq('status', 'approved').order('reviewed_at', { ascending: false });
+    if (ticket !== profAsk || r.error || !r.data.length) return;
+    card.innerHTML = '<h4>Ses sauvegardes</h4>' + r.data.map(p => `<div class="sub-item">${imgs(p)[0] ? `<img src="${esc(imgs(p)[0])}" alt="" loading="lazy">` : ''}<h3>${esc(p.title)}</h3>${meta(p)}
+      <div class="row2">${dlBtn(p)}<button type="button" class="btn soft s" data-slink="${esc(p.id)}"><i class="fa-solid fa-link"></i> Copier le lien</button></div></div>`).join('');
+    card.classList.remove('hidden');
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-slink]'); if (!b) return;
+    const url = location.origin + location.pathname.replace(/admin\/(index\.html)?$/, '') + '?save=' + encodeURIComponent(b.dataset.slink);
+    try { await navigator.clipboard.writeText(url); toast('Lien copié'); }
+    catch (err) { prompt('Copie ce lien :', url); }
+  }, true);
 
   /* ---------- Fenêtre : envoi / mes sauvegardes / validation admin ---------- */
   const modal = $('sv-modal');
