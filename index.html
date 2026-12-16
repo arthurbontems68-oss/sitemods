@@ -5929,6 +5929,11 @@ html.noel .wip-title i{color:#c93441}
 #wip-view .wv-b h3{font:800 20px 'Bricolage Grotesque',sans-serif;overflow-wrap:anywhere}
 #wip-view .wv-b p{color:var(--mute);font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin-top:4px}
 #wip-view .wv-x{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:17px;z-index:2}
+.wip-adm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;padding:8px 10px;border:1.5px dashed var(--coral);border-radius:16px;font-size:12px;font-weight:800}
+.wip-adm span{margin-right:auto;display:inline-flex;gap:6px;align-items:center}
+.wip-adm button{min-width:42px;height:30px;padding:0 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font-weight:800;font-size:12.5px;transition:transform .2s,border-color .2s}
+.wip-adm button:hover{transform:translateY(-2px);border-color:var(--coral)}
+.wip-adm button:disabled{opacity:.5}
 .wip-tag{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12px;padding:4px 12px;border-radius:99px}
 .wip-tag.pending{background:var(--peach);color:var(--deep)}
 .wip-tag.approved{background:#d3f5dc;color:#11602c}
@@ -5982,7 +5987,7 @@ html.noel .wip-title i{color:#c93441}
     for (; c.k < n; c.k++) if (rnd(s, c.k) < c.p0 * Math.exp(-c.k / TAU)) c.v += rnd(s, c.k + 7777) < 0.12 ? 2 : 1;
     return c.v;
   }
-  const total = p => (p.likes || 0) + auto(p);
+  const total = p => Math.max(0, (p.likes || 0) + (p.like_adjust || 0) + auto(p));
 
   /* ---------- Affichage ---------- */
   function card(p, i) {
@@ -5991,8 +5996,11 @@ html.noel .wip-title i{color:#c93441}
       <button type="button" class="wipc-img" data-open="${esc(p.id)}" aria-label="Voir l’image en grand"><img loading="lazy" src="${esc(p.image)}" alt="${esc(p.title)}"></button>
       <div class="wipc-b"><h3>${esc(p.title)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}
         <div class="wipc-f"><div class="wipc-who"><button type="button" class="wipc-by" data-prof="${esc(p.user_id)}" data-n="${esc(p.author_name || 'Membre')}">${esc(p.author_name || 'Membre')}</button><small>${esc(day(p.reviewed_at || p.created_at))}</small></div>
-          ${likeBtn(p, on)}</div></div></article>`;
+          ${likeBtn(p, on)}</div>${admin ? admCtl(p) : ''}</div></article>`;
   }
+  // Admin : ajouter ou retirer des likes sur une image
+  const admCtl = p => `<div class="wip-adm" role="group" aria-label="Ajuster les likes (admin)"><span><i class="fa-solid fa-user-shield"></i> Likes</span>
+    ${[-10, -1, 1, 10].map(d => `<button type="button" data-ladj="${d}" data-id="${esc(p.id)}" title="${d > 0 ? 'Ajouter' : 'Retirer'} ${Math.abs(d)} like${Math.abs(d) > 1 ? 's' : ''}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}</div>`;
   const likeBtn = (p, on) => `<button type="button" class="wip-like ${on ? 'on' : ''}" data-like="${esc(p.id)}" aria-pressed="${on}" aria-label="J’aime cette image"><i class="fa-solid fa-heart"></i><b>${total(p)}</b></button>`;
 
   function render() {
@@ -6021,7 +6029,7 @@ html.noel .wip-title i{color:#c93441}
   /* ---------- Chargement ---------- */
   let sig = '';
   async function loadPosts() {
-    const r = await sb.from('wip_posts').select('id,user_id,author_name,title,description,image,likes,created_at,reviewed_at').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(200);
+    const r = await sb.from('wip_posts').select('id,user_id,author_name,title,description,image,likes,like_adjust,created_at,reviewed_at').eq('status', 'approved').order('reviewed_at', { ascending: false }).limit(200);
     if (r.error) return console.warn('WIP indisponible (lance le fichier wip.sql) :', r.error.message);
     const data = (r.data || []).filter(p => okImg(p.image));
     const sg = JSON.stringify(data);
@@ -6112,6 +6120,7 @@ html.noel .wip-title i{color:#c93441}
   });
   function openProfile(b) { if (window.amhOpenProfile) window.amhOpenProfile({ source: 'Membre', userId: b.dataset.prof, author: b.dataset.n }); }
   panel.addEventListener('click', e => {
+    const ad = e.target.closest('[data-ladj]'); if (ad) return adjust(ad);
     const l = e.target.closest('[data-like]'); if (l) return toggleLike(l.dataset.like);
     const o = e.target.closest('[data-open]'); if (o) return openView(o.dataset.open);
     const pr = e.target.closest('[data-prof]'); if (pr) openProfile(pr);
@@ -6129,6 +6138,7 @@ html.noel .wip-title i{color:#c93441}
       ${r.description ? `<p>${esc(r.description)}</p>` : ''}
       <small>${adm ? 'Par ' + esc(r.author_name || 'Membre') + ' · ' : ''}${esc(day(r.created_at))}${r.status === 'approved' ? ' · ' + (r.likes || 0) + ' like(s) réel(s)' : ''}</small>
       ${!adm && r.admin_note ? `<small><b>Message de l’admin :</b> ${esc(r.admin_note)}</small>` : ''}
+      ${adm && r.status === 'approved' ? admCtl(r) : ''}
       ${adm ? `<input data-wnote="${esc(r.id)}" maxlength="200" placeholder="Message pour le membre (facultatif)" value="${esc(r.admin_note || '')}" aria-label="Message pour le membre">
         <div class="wip-row">${r.status !== 'approved' ? `<button type="button" class="btn y s" data-wact="approved" data-id="${esc(r.id)}"><i class="fa-solid fa-check"></i> Accepter</button>` : ''}
           ${r.status !== 'rejected' ? `<button type="button" class="btn g s" data-wact="rejected" data-id="${esc(r.id)}"><i class="fa-solid fa-xmark"></i> Refuser</button>` : ''}
@@ -6160,6 +6170,7 @@ html.noel .wip-title i{color:#c93441}
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.wview) { view = b.dataset.wview; renderModal(); }
     else if (b.dataset.wfilter) { filter = b.dataset.wfilter; renderModal(); }
+    else if (b.dataset.ladj) adjust(b);
     else if (b.dataset.wact) act(b);
   });
   modal.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); e.stopPropagation(); });
@@ -6213,6 +6224,26 @@ html.noel .wip-title i{color:#c93441}
     toast(wact === 'approved' ? 'Image acceptée : elle est publiée dans WIP' : wact === 'rejected' ? 'Image refusée' : 'Image supprimée');
     await loadAll();
     renderModal();
+  }
+
+  async function adjust(btn) {
+    if (!admin) return;
+    const id = btn.dataset.id, d = +btn.dataset.ladj;
+    const p = posts.find(x => x.id === id), q = queue.find(x => x.id === id);
+    if (!d || (!p && !q) || busy['a' + id]) return;
+    busy['a' + id] = true;
+    const apply = n => { [p, q].filter((o, i, a) => o && a.indexOf(o) === i).forEach(o => { o.like_adjust = (o.like_adjust || 0) + n; }); if (p) shown[id] = total(p); };
+    apply(d);
+    document.querySelectorAll(`[data-like="${CSS.escape ? CSS.escape(id) : id}"] b`).forEach(b => { b.textContent = p ? total(p) : b.textContent; });
+    const r = await sb.rpc('amh_wip_adjust_likes', { p_id: id, p_delta: d });
+    if (r.error) {
+      apply(-d);
+      document.querySelectorAll(`[data-like="${CSS.escape ? CSS.escape(id) : id}"] b`).forEach(b => { b.textContent = p ? total(p) : b.textContent; });
+      toast('Action impossible : ' + (/amh_wip_adjust_likes|schema cache|does not exist/i.test(r.error.message || '') ? 'relance wip.sql dans Supabase.' : r.error.message));
+    } else if (p) {
+      toast((d > 0 ? '+' : '−') + Math.abs(d) + ' like' + (Math.abs(d) > 1 ? 's' : '') + ' : ' + total(p) + ' au total');
+    }
+    busy['a' + id] = false;
   }
 
   /* ---------- Page /admin : bouton « WIP à valider » ---------- */
