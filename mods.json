@@ -1,5 +1,77 @@
 [
   {
+    "id": "mh-314675",
+    "title": "Rau 2700l Trailed Tank",
+    "author": "Kamilos0397",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Sprayers",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00314675/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=314675&title=fs2025",
+    "description": "Rau 2700l Trailed Tank Category: Sprayers Price: $4950 Capacity: 2700 L Suggested mod: FarmCon24 - Fendt Pack",
+    "date": "15/04/2025"
+  },
+  {
+    "id": "mh-314097",
+    "title": "Dalbo MegaRoll 2430",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Rollers",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00314097/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=314097&title=fs2025",
+    "description": "Category: Rollers Price: $140,500 Required power: 350 hp Working width: 24.3m Working speed: 12 kph",
+    "date": "04/02/2025"
+  },
+  {
+    "id": "mh-373494",
+    "title": "Krajow And Lazniki",
+    "author": "LeoLeo, michal piwko",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Maps européennes",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00373494/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=373494&title=fs2025",
+    "description": "Welcome to Krajów & Łaźniki! The map is four times larger than a standard map and covers Krajów, Łaźniki, parts of Krotoszyce and a small part of Sichówek. The whole area is based on real places in Lower Silesia, with real buildings, fields, roads and other details inspired by the local landscape. With over 12 km² of playable area, there is something for everyone. Different terrain, fields of many different sizes and",
+    "date": "13/10/2026"
+  },
+  {
+    "id": "mh-365328",
+    "title": "Lizard DN 2800",
+    "author": "76-Max",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Telehandler Tools",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00365328/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=365328&title=fs2025",
+    "description": "Lizard DN 2800 DN 2800 Price: 4.500 $ Capacity: 4 round bales / 2 square bales Category: Telehandler Tools",
+    "date": "29/06/2026"
+  },
+  {
+    "id": "mh-272348",
+    "title": "Valmetal Maxx-Trac Dura-Tech",
+    "author": "Custom Modding",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Slurry Tanks",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00272348/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=272348&title=fs2022",
+    "description": "Valmetal Maxx-Trac Dura-Tech ENGINEERED FOR PROFESSIONAL HAULERS It's all about getting the job done fast. Large farms and custom haulers are always working against the dock so Valmetal MAXX-TRAC spreader tanks deliver maximum performance and minimum downtime. With 11 models from 4,500 to 10,200 gallons, you can choose the perfect match for your tractors and your conditions. Specifications: Model: Maxx-Trac Dura-Tech",
+    "date": "29/11/2023"
+  },
+  {
+    "id": "mh-279389",
+    "title": "Sonarol Equipment Pack",
+    "author": "Danielx321,Jurij,JMZ",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Front Loaders",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00279389/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=279389&title=fs2022",
+    "description": "Pack of front loader attachments from Polish manufacturer Sonarol. It includes 7 different implements. - CBE SNR1500 (Round bale grab): Price: $1,600 Weight: 185 kg - WO SNR1800 (Manure fork): Price: $1,300 Weight: 150 kg Capacity: 1000 litres - CK SNR1800 (Manure grab): Price: $2,200 Weight: 300 kg Capacity: 1130 litres - CK SNR1800 (Manure bucket): Price: $2,800 Weight: 320 kg Capacity: 1250 litres - ŁU SNR1800 (Mu",
+    "date": "20/10/2023"
+  },
+  {
     "id": "mh-338730",
     "title": "Triângulo Ventania 4000 Rouleau Á Couteaux",
     "author": "Industrial Triângulo, ML Studio",
