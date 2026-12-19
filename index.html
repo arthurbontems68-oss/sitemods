@@ -7414,6 +7414,18 @@ header.top .search:focus-within{flex-basis:400px}
 .nic{border-radius:10px}.nic.new{background:linear-gradient(135deg,var(--brand),var(--brand2));color:var(--on-brand)}
 .nempty::before{content:"\f0f3";font-family:"Font Awesome 6 Free";font-weight:900;display:block;font-size:30px;margin-bottom:10px;opacity:.35}
 .nsw input:checked+span{background:var(--brand)}
+/* correctif barre : une seule ligne, rien ne se chevauche */
+header.top>.wrap{max-width:1560px}
+header.top .main-tabs{flex-wrap:nowrap;flex:none}
+header.top .mtab{flex:none}
+header.top .search{flex:0 1 260px;min-width:130px}
+header.top .search:focus-within{flex-basis:340px}
+header.top .head-tools{gap:5px;flex:none}
+header.top .row>.accwrap{flex:none}
+header.top .row{gap:12px}
+@media(max-width:1100px){header.top .row>.search{order:2;flex:1 1 140px;margin-left:0}header.top .row>.head-tools{margin-left:0}header.top .row>.main-tabs{order:10;width:100%;margin-top:-2px}}
+@media(max-width:1280px){header.top .logo small{display:none}}
+@media(max-width:1180px){header.top .mtab{padding:0 11px;font-size:13px}.accbtn .an{display:none}}
 </style>
 <script>
 (function(){
