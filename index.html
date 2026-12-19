@@ -139,6 +139,13 @@ html.amh-maint body{overflow:hidden}
 <meta name="twitter:image" content="https://netmods.kdns.fr/og-image.jpg?v=1">
 <meta name="theme-color" content="#b3232f">
 <link rel="icon" href="ico.png?v=1">
+<!-- Appli installable (PWA) -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ico.png?v=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NetMods">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -726,6 +733,8 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
           <span class="live-pill"><span class="dot"></span><span id="mod-counter"><i class="fa-solid fa-database"></i> Initialisation...</span></span>
           <a class="btn y" href="#catalogue">Parcourir les mods</a>
           <button class="btn g" onclick="randomMod()"><i class="fa-solid fa-dice"></i> Un mod au hasard</button>
+          <button type="button" class="btn c" id="dv-open-hero"><i class="fa-solid fa-compass"></i> Mode découverte</button>
+          <button type="button" class="btn g hidden" id="pwa-install"><i class="fa-solid fa-download"></i> Installer l’appli</button>
           <button type="button" class="btn c" id="sub-open"><i class="fa-solid fa-upload"></i> Proposer mon mod</button>
         </div>
       </div>
@@ -742,6 +751,25 @@ html.noel-season #noel-toggle{display:grid;place-items:center;position:fixed;lef
       <div class="stat"><div class="ic"><i class="fa-solid fa-crown"></i></div><div><b id="stat-king">0</b><span>sur NetMods</span></div></div>
       <div class="stat"><div class="ic"><i class="fa-solid fa-tags"></i></div><div><b id="stat-cats">0</b><span>catégories</span></div></div>
     </div>
+  </div>
+</section>
+
+<!-- ===================== MOD DU JOUR ===================== -->
+<section class="motd-sec hidden" id="motd" aria-label="Mod du jour">
+  <div class="wrap">
+    <article class="motd">
+      <div class="motd-img"><img id="motd-img" alt="" referrerpolicy="no-referrer"></div>
+      <div class="motd-body">
+        <span class="motd-pill"><i class="fa-solid fa-sun"></i> Mod du jour</span>
+        <h2 id="motd-title" tabindex="0"></h2>
+        <p class="motd-meta" id="motd-meta"></p>
+        <p class="motd-desc" id="motd-desc"></p>
+        <div class="motd-act">
+          <button type="button" class="btn y" id="motd-view"><i class="fa-solid fa-eye"></i> Voir le mod</button>
+          <button type="button" class="btn g" id="motd-fav"></button>
+        </div>
+      </div>
+    </article>
   </div>
 </section>
 
@@ -7622,6 +7650,343 @@ header.top .row{gap:12px}
     var s = null; safe(function () { s = localStorage.getItem(K); });
     if (s && /^#[0-9a-f]{6}$/i.test(s)) apply(s);
   });
+})();
+</script>
+
+
+<!-- ===================== MODE DÉCOUVERTE, MOD DU JOUR, APPLI HORS LIGNE ===================== -->
+<style>
+/* Mod du jour */
+.motd-sec{margin:34px 0 0;position:relative;z-index:1}
+.motd{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);background:var(--surface);border:1.5px solid var(--line);border-radius:36px;overflow:hidden;box-shadow:var(--shadow)}
+.motd-img{position:relative;min-height:290px;background:var(--bg)}
+.motd-img img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;cursor:pointer;transition:transform .6s}
+.motd:hover .motd-img img{transform:scale(1.04)}
+.motd-body{padding:30px 34px;display:flex;flex-direction:column;justify-content:center;gap:12px;min-width:0}
+.motd-pill{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:6px 14px;border-radius:99px;font-weight:800;font-size:12.5px;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612}
+.motd h2{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:clamp(24px,3.4vw,36px);line-height:1.08;letter-spacing:-.025em;cursor:pointer;overflow-wrap:anywhere}
+.motd-meta{color:var(--mute);font-size:14px;font-weight:700}
+.motd-desc{color:var(--mute);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.motd-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+#motd-fav.on{background:linear-gradient(135deg,var(--coral),#ffba88);border-color:transparent;color:#1f1612}
+@media(max-width:760px){.motd{grid-template-columns:1fr;border-radius:28px}.motd-img{min-height:210px}.motd-body{padding:22px 20px}}
+
+/* Mode découverte */
+#disco{position:fixed;top:0;right:0;bottom:0;left:0;z-index:150;display:flex;flex-direction:column;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);overscroll-behavior:contain;touch-action:none;animation:fade2 .25s}
+#disco.hidden{display:none}
+.dv-top{width:min(560px,100%);display:flex;align-items:center;gap:12px;padding:4px 2px 10px}
+.dv-top b{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:19px;display:flex;align-items:center;gap:9px}
+#dv-count{margin-left:auto;color:var(--mute);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.dv-stage{position:relative;flex:1;min-height:0;width:min(560px,100%);margin-bottom:34px}
+.dv-card{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:34px;overflow:hidden;background:#1f1612;box-shadow:0 30px 60px -28px rgba(0,0,0,.6);touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;transition:transform .35s cubic-bezier(.3,1.3,.5,1),opacity .35s,filter .3s;will-change:transform}
+.dv-card[data-d="1"]{transform:translateY(16px) scale(.955);pointer-events:none;filter:brightness(.93)}
+.dv-card[data-d="2"]{transform:translateY(32px) scale(.91);pointer-events:none;filter:brightness(.85)}
+.dv-card.drag{transition:none;cursor:grabbing}
+.dv-card img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.dv-shade{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(to top,rgba(10,6,4,.94) 0,rgba(10,6,4,.6) 36%,rgba(10,6,4,0) 64%)}
+.dv-src{position:absolute;left:16px;top:16px;background:rgba(255,255,255,.94);color:#2c211d;font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px}
+.dv-info{position:absolute;left:0;right:0;bottom:0;padding:22px 22px 24px;color:#fff;display:grid;gap:8px}
+.dv-tag{justify-self:start;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:4px 12px;border-radius:99px;font-size:12.5px;font-weight:700}
+.dv-info h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:clamp(24px,5.5vw,34px);line-height:1.08;letter-spacing:-.02em;overflow-wrap:anywhere;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.dv-by{font-size:14px;font-weight:700;opacity:.9}
+.dv-desc{font-size:14.5px;line-height:1.45;color:rgba(255,255,255,.88);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.dv-stamp{position:absolute;top:70px;padding:6px 16px;border:3px solid;border-radius:14px;font:800 22px 'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:.06em;opacity:0;pointer-events:none;background:rgba(0,0,0,.25)}
+.dv-stamp.st-like{left:20px;color:#7ee0a3;border-color:#7ee0a3;transform:rotate(-12deg)}
+.dv-stamp.st-skip{right:20px;color:#ff8d95;border-color:#ff8d95;transform:rotate(12deg)}
+.dv-actions{display:flex;gap:18px;justify-content:center;align-items:center;padding-top:2px}
+.dv-b{width:64px;height:64px;border-radius:50%;background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--shadow);font-size:23px;display:grid;place-items:center;transition:transform .25s cubic-bezier(.3,1.6,.5,1),background .2s;color:var(--ink)}
+.dv-b:hover{transform:scale(1.1)}.dv-b:active{transform:scale(.92)}
+.dv-b.dv-big{width:76px;height:76px;font-size:27px}
+.dv-b.dv-skip{color:#d9434f}.dv-b.dv-like{color:#e8a100}.dv-b.dv-see{color:var(--deep)}
+.dv-b.dv-like.is-on{background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;border-color:transparent}
+.dv-hint{margin-top:10px;text-align:center;font-size:12.5px;color:var(--mute);max-width:420px}
+.dv-empty{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-content:center;text-align:center;color:var(--mute);font-weight:700;padding:20px}
+@media(max-height:640px){.dv-hint{display:none}.dv-b{width:54px;height:54px;font-size:20px}.dv-b.dv-big{width:62px;height:62px}}
+@media(prefers-reduced-motion:reduce){.dv-card{transition:none}}
+</style>
+
+<div id="disco" class="hidden" role="dialog" aria-modal="true" aria-label="Mode découverte">
+  <div class="dv-top">
+    <b><i class="fa-solid fa-compass"></i> Mode découverte</b>
+    <span id="dv-count"></span>
+    <button type="button" class="ibtn" id="dv-close" aria-label="Fermer le mode découverte"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="dv-stage" id="dv-stage"></div>
+  <div class="dv-actions">
+    <button type="button" class="dv-b dv-skip" id="dv-pass" title="Passer (flèche gauche)" aria-label="Passer ce mod"><i class="fa-solid fa-xmark"></i></button>
+    <button type="button" class="dv-b dv-see dv-big" id="dv-open" title="Ouvrir (Entrée)" aria-label="Ouvrir ce mod"><i class="fa-solid fa-up-right-from-square"></i></button>
+    <button type="button" class="dv-b dv-like" id="dv-fav" title="Mettre en favori (flèche droite)" aria-label="Mettre ce mod en favori"><i class="fa-solid fa-star"></i></button>
+  </div>
+  <p class="dv-hint">Glisse à gauche pour passer, à droite pour mettre en favori, ou touche la carte pour l’ouvrir. Clavier : ← → Entrée.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Outils ---------- */
+  const fnv = s => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); h ^= h >>> 16; return h >>> 0; };
+  const isCatalog = m => m && !m.userId && m.source !== 'Membre';
+  const hasImage = m => m && m.image && /^(https?:)?\/\//i.test(String(m.image).trim());
+  const goFav = (m, on) => {
+    const k = favKey(m); if (on === favs.has(k)) return;
+    on ? favs.add(k) : favs.delete(k);
+    saveFavs();
+  };
+
+  /* ---------- Mod du jour ---------- */
+  let motd = null, motdKey = '';
+  function dayStamp() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  /* Chaque mod reçoit un nombre selon la date ; le plus petit gagne. Même mod pour tout le monde, et il ne bouge pas quand l'ordre de la liste change. */
+  function pickMotd() {
+    const day = dayStamp(); let best = null, bh = Infinity;
+    allMods.forEach(m => {
+      if (!m || !m.title || !isCatalog(m) || !hasImage(m)) return;
+      const h = fnv(day + '|' + modKey(m)); if (h < bh) { bh = h; best = m; }
+    });
+    return best;
+  }
+  function paintMotdFav() {
+    const b = $('motd-fav'); if (!b) return;
+    const on = !!motd && favs.has(favKey(motd));
+    b.classList.toggle('on', on);
+    b.innerHTML = on ? '<i class="fa-solid fa-star"></i> Dans tes favoris' : '<i class="fa-regular fa-star"></i> Mettre en favori';
+  }
+  function paintMotd() {
+    const sec = $('motd'); if (!sec) return;
+    const m = pickMotd();
+    if (!m) { motd = null; sec.classList.add('hidden'); return; }
+    motd = m; sec.classList.remove('hidden');
+    if (motdKey !== modKey(m) + '|' + dayStamp()) {
+      motdKey = modKey(m) + '|' + dayStamp();
+      setImg($('motd-img'), m.image, m);
+      $('motd-img').alt = m.title;
+      $('motd-title').textContent = m.title;
+      $('motd-meta').textContent = [m.category || 'Matériel', m.version || 'FS25', m.author || 'Moddeur'].join(' · ');
+      $('motd-desc').textContent = m.description || 'Ouvre la fiche pour voir les détails de ce mod.';
+    }
+    paintMotdFav();
+  }
+  const openMotd = () => { if (motd) openModal(-1, motd); };
+  $('motd-view').addEventListener('click', openMotd);
+  $('motd-img').addEventListener('click', openMotd);
+  $('motd-title').addEventListener('click', openMotd);
+  $('motd-title').addEventListener('keydown', e => { if (e.key === 'Enter') openMotd(); });
+  $('motd-fav').addEventListener('click', e => {
+    if (!motd) return;
+    const on = !favs.has(favKey(motd));
+    goFav(motd, on); toast(favMsg(on)); if (on) burst(e.currentTarget);
+    paintMotdFav(); filterMods();
+  });
+
+  /* ---------- Mode découverte ---------- */
+  const disco = $('disco'), stage = $('dv-stage');
+  let deck = [], pos = 0, busy = false, dirty = false, drag = null;
+
+  function build() {
+    let list = allMods.filter(m => m && m.title && hasImage(m) && !favs.has(favKey(m)));
+    if (!list.length) list = allMods.filter(m => m && m.title && !favs.has(favKey(m)));
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = list[i]; list[i] = list[j]; list[j] = t; }
+    deck = list; pos = 0;
+  }
+  function cardEl(m, d) {
+    const c = document.createElement('article');
+    c.className = 'dv-card'; c.dataset.d = d;
+    c.innerHTML = '<img alt="" draggable="false"><div class="dv-shade"></div>' +
+      '<span class="dv-src">' + esc(srcLabel(m.source)) + '</span>' +
+      '<span class="dv-stamp st-like">FAVORI</span><span class="dv-stamp st-skip">PASSER</span>' +
+      '<div class="dv-info"><span class="dv-tag">' + esc(m.category || 'Matériel') + ' · ' + esc(m.version || 'FS25') + '</span>' +
+      '<h3>' + esc(m.title) + '</h3>' +
+      '<p class="dv-by"><i class="fa-solid fa-user"></i> ' + esc(m.author || 'Moddeur') + '</p>' +
+      '<p class="dv-desc">' + esc(m.description || 'Touche la carte pour voir les détails de ce mod.') + '</p></div>';
+    setImg(c.querySelector('img'), m.image, m);
+    return c;
+  }
+  const top = () => stage.querySelector('.dv-card[data-d="0"]');
+  function favState() {
+    const m = deck[pos];
+    $('dv-fav').classList.toggle('is-on', !!m && favs.has(favKey(m)));
+  }
+  function render(again) {
+    stage.innerHTML = '';
+    if (pos >= deck.length && !again) {
+      build();
+      if (deck.length) toast('Tu as tout vu : on mélange à nouveau');
+      return render(true);
+    }
+    if (!deck.length) {
+      stage.innerHTML = '<p class="dv-empty">Plus aucun mod à découvrir : tous sont déjà dans tes favoris.</p>';
+      $('dv-count').textContent = '';
+      ['dv-pass', 'dv-open', 'dv-fav'].forEach(id => $(id).disabled = true);
+      return;
+    }
+    ['dv-pass', 'dv-open', 'dv-fav'].forEach(id => $(id).disabled = false);
+    for (let d = Math.min(2, deck.length - pos - 1); d >= 0; d--) stage.appendChild(cardEl(deck[pos + d], d));
+    $('dv-count').textContent = (pos + 1) + ' / ' + deck.length;
+    favState();
+  }
+
+  function fling(dir) {
+    const c = top(); if (!c || busy) return;
+    const m = deck[pos]; busy = true;
+    if (dir > 0 && !favs.has(favKey(m))) { goFav(m, true); dirty = true; toast(favMsg(true)); burst($('dv-fav')); paintMotdFav(); }
+    c.classList.remove('drag');
+    const st = c.querySelector('.dv-stamp.' + (dir > 0 ? 'st-like' : 'st-skip')); if (st) st.style.opacity = 1;
+    c.style.transition = 'transform .38s cubic-bezier(.4,.1,.6,1),opacity .38s';
+    c.style.transform = 'translate(' + dir * (innerWidth + 240) + 'px,50px) rotate(' + dir * 26 + 'deg)';
+    c.style.opacity = 0;
+    setTimeout(() => { pos++; busy = false; render(); }, 340);
+  }
+  function openCurrent() { const m = deck[pos]; if (m && !busy) openModal(-1, m); }
+
+  /* Glisser : droite = favori, gauche = passer, simple toucher = ouvrir */
+  function paintDrag(s) {
+    s.c.style.transform = 'translate(' + s.dx + 'px,' + s.dy * .25 + 'px) rotate(' + s.dx / 22 + 'deg)';
+    const k = Math.min(Math.abs(s.dx) / 110, 1);
+    s.c.querySelector('.dv-stamp.st-like').style.opacity = s.dx > 0 ? k : 0;
+    s.c.querySelector('.dv-stamp.st-skip').style.opacity = s.dx < 0 ? k : 0;
+  }
+  function reset(c) { c.style.transform = ''; c.querySelectorAll('.dv-stamp').forEach(s => s.style.opacity = 0); }
+  stage.addEventListener('pointerdown', e => {
+    if (busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const c = e.target.closest('.dv-card[data-d="0"]'); if (!c) return;
+    drag = { c, x: e.clientX, y: e.clientY, t: Date.now(), dx: 0, dy: 0, id: e.pointerId };
+    c.classList.add('drag');
+    try { c.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y; paintDrag(drag);
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const s = drag; drag = null; s.c.classList.remove('drag');
+    if (e.type === 'pointercancel') return reset(s.c);
+    if (Math.hypot(s.dx, s.dy) < 8 && Date.now() - s.t < 600) { reset(s.c); return openCurrent(); }
+    if (s.dx > 110) return fling(1);
+    if (s.dx < -110) return fling(-1);
+    reset(s.c);
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  $('dv-pass').addEventListener('click', () => fling(-1));
+  $('dv-fav').addEventListener('click', () => {
+    const m = deck[pos]; if (!m) return;
+    if (favs.has(favKey(m))) { fling(-1); return; }   // déjà en favori : on passe à la suite sans le retirer
+    fling(1);
+  });
+  $('dv-open').addEventListener('click', openCurrent);
+  disco.addEventListener('wheel', e => e.preventDefault(), { passive: false });
+
+  function openDisco() {
+    if (!allMods.length) return toast('Les mods se chargent, réessaie dans un instant');
+    build(); busy = false; dirty = false;
+    disco.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    render(); $('dv-open').focus();
+  }
+  function closeDisco() {
+    disco.classList.add('hidden'); document.body.style.overflow = '';
+    if (dirty) { dirty = false; filterMods(); }
+  }
+  $('dv-close').addEventListener('click', closeDisco);
+  $('dv-open-hero').addEventListener('click', openDisco);
+  window.amhDiscovery = { open: openDisco, close: closeDisco };
+
+  /* Clavier (phase de capture : si la fiche d'un mod est ouverte, c'est elle qui garde les touches) */
+  document.addEventListener('keydown', e => {
+    if (disco.classList.contains('hidden') || !$('mod-modal').classList.contains('hidden')) return;
+    if (e.key === 'Escape') { closeDisco(); e.stopPropagation(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); fling(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); $('dv-fav').click(); }
+    else if (e.key === 'Enter' || e.key === 'ArrowUp') { if (document.activeElement && document.activeElement.tagName === 'BUTTON' && e.key === 'Enter') return; e.preventDefault(); openCurrent(); }
+  }, true);
+  /* Retour de la fiche : on remet l'étoile à jour (le mod a pu être mis en favori depuis la fiche) */
+  new MutationObserver(() => { if ($('mod-modal').classList.contains('hidden') && !disco.classList.contains('hidden')) { favState(); paintMotdFav(); } })
+    .observe($('mod-modal'), { attributes: true, attributeFilter: ['class'] });
+
+  /* ---------- Lien de partage qui s'affiche bien sur Discord ---------- */
+  /* Un mod du catalogue se partage via m/<code>.html (page créée par gen-partage.js, avec image et description). */
+  (function () {
+    const prev = window.copyLink;
+    const code = s => { let a = 2166136261, b = 5381; for (const c of String(s)) { a = Math.imul(a ^ c.charCodeAt(0), 16777619); b = Math.imul(b, 33) ^ c.charCodeAt(0); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+    const dir = () => location.href.split(/[?#]/)[0].replace(/\/admin(\/(index\.html)?)?$/i, '/').replace(/[^/]*$/, '');
+    window.copyLink = async function () {
+      const m = modalMod;
+      if (!m || !isCatalog(m) || window.amhAdminPage) return prev.apply(this, arguments);
+      const url = dir() + 'm/' + code(modKey(m)) + '.html';
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+        try { return await navigator.share({ title: m.title, url }); } catch (e) { if (e.name === 'AbortError') return; }
+      }
+      try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch (e) { prompt('Copie ce lien :', url); }
+    };
+  })();
+
+  /* ---------- Appli installable + favoris hors ligne ---------- */
+  let lastSig = null, pushT = 0;
+  function favUrls() {
+    const out = [];
+    for (const m of allMods) {
+      if (!favs.has(favKey(m))) continue;
+      const u = imgChain(m.image, m)[0];
+      if (u && u !== fallbackImg && out.indexOf(u) < 0) out.push(u);
+      if (out.length >= 150) break;
+    }
+    return out;
+  }
+  function pushFavs() {
+    if (!('serviceWorker' in navigator) || !allMods.length) return;
+    const urls = favUrls(), sig = urls.join('|');
+    if (sig === lastSig) return;
+    navigator.serviceWorker.ready.then(reg => {
+      const w = navigator.serviceWorker.controller || reg.active;
+      if (w) { w.postMessage({ type: 'cache-favs', urls }); lastSig = sig; }
+    }).catch(() => {});
+  }
+  const schedulePush = () => { clearTimeout(pushT); pushT = setTimeout(pushFavs, 1500); };
+  setInterval(pushFavs, 30000);   // rattrape les mods des membres qui arrivent plus tard
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.amhAdminPage) {
+    addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(err => console.warn('Mode hors ligne indisponible :', err && err.message)); });
+  }
+  let installEv = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('pwa-install').classList.remove('hidden'); });
+  $('pwa-install').addEventListener('click', async () => {
+    if (!installEv) return;
+    installEv.prompt();
+    try { await installEv.userChoice; } catch (_) {}
+    installEv = null; $('pwa-install').classList.add('hidden');
+  });
+  addEventListener('appinstalled', () => { $('pwa-install').classList.add('hidden'); toast('NetMods est installée'); });
+  addEventListener('offline', () => toast(favs.size ? 'Hors ligne : tes favoris restent disponibles' : 'Tu es hors ligne'));
+  addEventListener('online', () => toast('De retour en ligne'));
+
+  /* ---------- Branchements sur le site existant ---------- */
+  const oSave = window.saveFavs;
+  window.saveFavs = function () { const r = oSave.apply(this, arguments); try { paintMotdFav(); schedulePush(); } catch (_) {} return r; };
+  const oLoad = window.loadFavs;
+  window.loadFavs = function () { const r = oLoad.apply(this, arguments); try { paintMotdFav(); schedulePush(); } catch (_) {} return r; };
+
+  let started = false;
+  function afterMods() {
+    try {
+      paintMotd(); schedulePush();
+      if (!started) {
+        started = true;
+        // ouvert sans connexion : on montre directement les favoris
+        if (navigator.onLine === false && favs.size && !favOnly) { toggleFavFilter(); toast('Hors ligne : voici tes favoris'); }
+        // raccourci « Mode découverte » de l'icône / lien ?decouverte
+        if (!window.amhAdminPage && /[?&]decouverte\b/.test(location.search)) {
+          try { history.replaceState(null, '', location.href.replace(/([?&])decouverte(=[^&#]*)?&?/, '$1').replace(/[?&]$/, '')); } catch (_) {}
+          openDisco();
+        }
+      }
+    } catch (e) { console.warn(e); }
+  }
+  const oHero = window.heroShow;
+  window.heroShow = function () { const r = oHero.apply(this, arguments); afterMods(); return r; };
+  // les mods ont pu arriver avant ce script
+  if (allMods.length) afterMods();
 })();
 </script>
 
