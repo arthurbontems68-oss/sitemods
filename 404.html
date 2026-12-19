@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page introuvable — NetMods</title>
+<meta name="robots" content="noindex">
+<script>
+/* Lien de partage d'un mod pas encore généré (m/<code>.html) : on ouvre quand même le mod sur le site */
+(function () {
+  var m = location.pathname.match(/^(.*\/)m\/([a-z0-9]+)\.html$/i);
+  if (m) location.replace(m[1] + '?mod=' + m[2]);
+})();
+</script>
+<style>body{font-family:system-ui,Arial,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f4fcfc;color:#2c211d;text-align:center}a{color:#b3232f;font-weight:700}</style>
+</head>
+<body>
+<div><h1>Page introuvable</h1><p><a href="/">Retourner sur NetMods</a></p></div>
+</body>
+</html>

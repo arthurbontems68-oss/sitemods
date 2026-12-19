@@ -1,0 +1,23 @@
+{
+  "name": "NetMods — Mods Farming Simulator",
+  "short_name": "NetMods",
+  "description": "Les nouveaux mods Farming Simulator 25 et 22, avec photos, classements et playlists.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4fcfc",
+  "theme_color": "#b3232f",
+  "icons": [
+    { "src": "ico.png?v=1", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ico.png?v=1", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mode découverte",
+      "short_name": "Découverte",
+      "url": "./?decouverte=1",
+      "icons": [{ "src": "ico.png?v=1", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
