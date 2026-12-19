@@ -7990,5 +7990,652 @@ header.top .row{gap:12px}
 })();
 </script>
 
+<!-- ===================== PACKS TÉLÉCHARGEABLES · ALERTES DE MISE À JOUR · TÉLÉCHARGEMENTS · PROFILS+ (lancer telechargements.sql) ===================== -->
+<style>
+/* compteur de téléchargements + badge « mis à jour » (cartes et fiche) */
+.nx-dl{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:var(--mute);margin-left:10px}
+.nx-dl i{color:var(--deep);font-size:11px}
+.nx-upd{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;margin-left:10px}
+#nx-m-dl i{margin-right:4px}
+.nx-dlrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.nx-dlrow input{flex:1;min-width:200px}
+.nx-dlfld label b{color:var(--deep)}
+
+/* packs */
+#nx-pack{z-index:165}
+.nx-packbox{max-width:760px}
+.nx-pack-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;padding:14px 16px 4px}
+.nx-pack-head small{color:var(--deep);font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;display:flex;gap:6px;align-items:center}
+.nx-pack-head h2{font-size:26px;line-height:1.15;margin-top:4px;overflow-wrap:anywhere}
+.nx-pack-head p{color:var(--mute);font-size:13.5px;margin-top:4px}
+.nx-prog{display:flex;align-items:center;gap:12px;margin:12px 16px 0}
+.nx-bar{flex:1;height:10px;border-radius:99px;background:var(--bg);border:1.5px solid var(--line);overflow:hidden}
+.nx-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--coral),#ffba88);border-radius:99px;transition:width .5s cubic-bezier(.2,1,.3,1)}
+.nx-prog span{font-size:12.5px;font-weight:800;color:var(--mute);white-space:nowrap}
+.nx-pack-act{display:flex;flex-wrap:wrap;gap:8px;margin:14px 16px 0}
+#nx-pack-list{display:grid;gap:10px;margin:14px 16px 16px}
+.nx-pk{display:flex;align-items:center;gap:12px;background:var(--bg);border:1.5px solid var(--line);border-radius:22px;padding:8px 12px 8px 10px;transition:border-color .2s,transform .25s,opacity .3s}
+.nx-pk:hover{border-color:var(--coral);transform:translateX(4px)}
+.nx-pk.done{opacity:.6}
+.nx-pk img{width:92px;height:66px;object-fit:cover;border-radius:15px;flex:none;cursor:pointer}
+.nx-pk-t{flex:1;min-width:0;display:grid;gap:2px}
+.nx-pk-t b{font-size:15px;line-height:1.25;overflow-wrap:anywhere;cursor:pointer}
+.nx-pk-t small{color:var(--mute);font-size:12.5px}
+.nx-pk-t .nx-dl{margin-left:0}
+.nx-nolink{font-size:12.5px;color:var(--mute);font-weight:700}
+.nx-ck{position:relative;flex:none;width:26px;height:26px}
+.nx-ck input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;width:100%;height:100%}
+.nx-ck span{position:absolute;inset:0;border-radius:9px;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;transition:all .2s}
+.nx-ck input:checked+span{background:var(--coral);border-color:var(--coral)}
+.nx-ck input:checked+span::after{content:'\f00c';font-family:'Font Awesome 6 Free';font-weight:900;font-size:12px;color:#1f1612}
+.nx-ck input:focus-visible+span{outline:2px solid var(--deep);outline-offset:2px}
+.nx-pack-mini{position:absolute;left:10px;top:10px;z-index:3;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:99px;background:rgba(255,255,255,.96);color:#2c211d;font-weight:800;font-size:12.5px;box-shadow:0 4px 10px rgba(0,0,0,.18);transition:transform .25s,background .2s}
+.nx-pack-mini:hover{transform:translateY(-2px);background:var(--coral)}
+.nx-packbtn{margin-left:auto}
+@media(max-width:560px){.nx-pk{flex-wrap:wrap}.nx-pk img{width:72px;height:54px}.nx-pk .btn{width:100%;justify-content:center}}
+
+/* profils : niveau, stats, succès, mods populaires, répartition, activité */
+.nx-x{display:grid;gap:14px}
+#nx-mine{margin-bottom:2px}
+.nx-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.nx-tile{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:12px 14px;animation:paneIn .5s both}
+.nx-tile b{display:block;font:800 21px 'Bricolage Grotesque';color:var(--deep);line-height:1.15;overflow-wrap:anywhere}
+.nx-tile span{font-size:12.5px;color:var(--mute)}
+.nx-lvl-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.nx-lvl-ic{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612;flex:none}
+.nx-lvl-top>div{flex:1;min-width:140px}
+.nx-lvl-top small{color:var(--mute);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.nx-lvl-top b{display:block;font:800 21px 'Bricolage Grotesque';line-height:1.15}
+.nx-pts{font:800 14px 'Figtree';color:var(--deep)}
+.nx-lvl .nx-bar{margin-top:14px;flex:none}
+.nx-lvl p{font-size:12.5px;color:var(--mute);margin-top:8px}
+.nx-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.nx-bd{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:99px;font-size:12.5px;font-weight:800;background:linear-gradient(135deg,var(--coral),#ffba88);color:#1f1612}
+.nx-bd.off{background:var(--bg);border:1.5px dashed var(--line);color:var(--mute)}
+.nx-sub{font:700 12.5px 'Figtree';color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-top:6px}
+.nx-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px}
+.nx-card{text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:8px;display:grid;gap:6px;align-content:start;transition:border-color .2s,transform .25s}
+.nx-card:hover{border-color:var(--coral);transform:translateY(-4px)}
+.nx-card img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px}
+.nx-card b{font-size:13.5px;line-height:1.25;padding:0 4px;overflow-wrap:anywhere}
+.nx-card small{color:var(--mute);font-size:12px;padding:0 4px 2px}
+.nx-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.nx-bars{display:grid;gap:8px;margin-top:10px}
+.nx-bars>div{display:grid;grid-template-columns:minmax(70px,120px) 1fr auto;gap:10px;align-items:center;font-size:12.5px}
+.nx-bars span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.nx-bars i{display:block;height:9px;border-radius:99px;background:linear-gradient(90deg,var(--coral),#ffba88);min-width:6px}
+.nx-bars em{font-style:normal;font-weight:800;color:var(--mute)}
+.nx-act{display:flex;align-items:flex-end;gap:8px;height:96px;margin-top:10px}
+.nx-act>div{flex:1;display:grid;grid-template-rows:1fr auto;gap:4px;height:100%;text-align:center;font-size:11.5px;color:var(--mute);font-weight:700}
+.nx-act i{align-self:end;display:block;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--coral),#ffba88);min-height:4px}
+.nx-act .z i{background:var(--line)}
+.nx-mrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:6px 12px 6px 6px;transition:transform .3s cubic-bezier(.3,1.6,.5,1),border-color .2s;margin-top:8px}
+.nx-mrow:hover{transform:translateX(5px);border-color:var(--coral)}
+.nx-mrow img{width:72px;height:52px;object-fit:cover;border-radius:13px;flex:none}
+.nx-mrow>span{flex:1;min-width:0}
+.nx-mrow b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx-mrow small{color:var(--mute);font-size:12.5px}
+.nx-fu.new{border-color:var(--coral)}
+.nx-fu b{cursor:pointer}
+</style>
+
+<div id="nx-pack" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="nx-pack-title">
+  <div class="mbox nx-packbox">
+    <div class="nx-pack-head">
+      <div>
+        <small><i class="fa-solid fa-box-open"></i> Pack de mods</small>
+        <h2 id="nx-pack-title"></h2>
+        <p id="nx-pack-sub"></p>
+      </div>
+      <button type="button" class="ibtn" data-nx-close aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="nx-prog"><div class="nx-bar"><i id="nx-pack-bar"></i></div><span id="nx-pack-prog"></span></div>
+    <div class="nx-pack-act">
+      <button type="button" class="btn y s" data-nx="openall"><i class="fa-solid fa-up-right-from-square"></i> Tout ouvrir</button>
+      <button type="button" class="btn soft s" data-nx="copy"><i class="fa-regular fa-copy"></i> Copier les liens</button>
+      <button type="button" class="btn soft s" data-nx="txt"><i class="fa-solid fa-file-lines"></i> Exporter en .txt</button>
+      <button type="button" class="btn soft s" data-nx="share"><i class="fa-solid fa-share-nodes"></i> Partager le pack</button>
+      <button type="button" class="btn soft s" data-nx="reset"><i class="fa-solid fa-rotate-left"></i> Tout décocher</button>
+    </div>
+    <div id="nx-pack-list"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const sb = window.amhSb;
+  const el = (tag, attrs, html) => { const n = Object.assign(document.createElement(tag), attrs); if (html) n.innerHTML = html; return n; };
+  const base = () => location.href.split(/[?#]/)[0].replace(/\/admin(\/(index\.html)?)?$/i, '/');
+  const fmtN = n => n >= 1e4 ? Math.round(n / 1e3) + ' k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',') + ' k' : String(n);
+  const plur = (n, a, b) => n > 1 ? b : a;
+  const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+  const today = () => new Date().toISOString().slice(0, 10);
+  const vid = () => { let v = ''; try { v = localStorage.getItem('amh-vid') || ''; if (!v) { v = rid() + rid(); localStorage.setItem('amh-vid', v); } } catch (e) {} return v || rid() + rid(); };
+  const rel = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'aujourd’hui' : d === 1 ? 'hier' : 'il y a ' + d + ' jours'; };
+
+  /* =====================================================================
+     1) NOMBRE DE TÉLÉCHARGEMENTS (cartes, fiche, tri) + ajout par l'admin
+     ===================================================================== */
+  let DL = new Map(), dlOn = false, dlWarned = false, sortAdded = false;
+  const dlOf = m => DL.get(modKey(m)) || 0;
+  const dlTxt = n => n.toLocaleString('fr-FR') + ' téléchargement' + (n > 1 ? 's' : '');
+  const chip = m => { const n = dlOf(m); return n > 0 ? `<span class="nx-dl" title="${dlTxt(n)}"><i class="fa-solid fa-download"></i> ${fmtN(n)}</span>` : ''; };
+
+  function addSortOption() {
+    if (sortAdded) return; sortAdded = true;
+    window.amhSort = window.amhSort || {};
+    window.amhSort.dl = (a, b) => dlOf(b) - dlOf(a) || newerFirst(a, b);
+    $('sort-select').append(new Option('Plus téléchargés', 'dl'));
+  }
+  const mdl = el('span', { className: 't hidden', id: 'nx-m-dl' });
+  $('modal-category').after(mdl);
+  function paintModalDl() {
+    const m = typeof modalMod !== 'undefined' ? modalMod : null, n = m ? dlOf(m) : 0;
+    mdl.classList.toggle('hidden', !n);
+    mdl.innerHTML = n ? `<i class="fa-solid fa-download"></i>${fmtN(n)}` : '';
+    mdl.title = n ? dlTxt(n) : '';
+  }
+  function repaintDl() {
+    document.querySelectorAll('#mods-grid .card').forEach(c => {
+      const m = (window.currentFilteredMods || [])[+c.dataset.i]; if (!m) return;
+      const old = c.querySelector('.nx-dl'), html = chip(m);
+      if (old) { if (html) old.outerHTML = html; else old.remove(); }
+      else if (html) { const h = c.querySelector('h3'); if (h) h.insertAdjacentHTML('beforebegin', html); }
+    });
+    paintModalDl();
+    if (pack && !pk.classList.contains('hidden')) paintPack();
+  }
+  async function loadDl() {
+    if (!sb) return;
+    const r = await sb.rpc('amh_mod_downloads').range(0, 9999);
+    if (r.error) { if (!dlWarned) { dlWarned = true; console.warn('Compteur de téléchargements indisponible (lance telechargements.sql) :', r.error.message); } return; }
+    dlOn = true; DL = new Map((r.data || []).map(x => [x.mod_key, +x.n]));
+    addSortOption(); repaintDl();
+  }
+
+  /* un clic sur « Télécharger » compte une fois par visiteur et par jour */
+  const HK = 'nx-dl-hits';
+  function hit(m) {
+    if (!sb || !m) return;
+    const k = modKey(m), s = store.get(HK, {}), d = today(), keys = s.d === d ? (s.k || []) : [];
+    if (keys.includes(k)) return;
+    keys.push(k); store.set(HK, { d, k: keys.slice(-300) });
+    if (dlOn) DL.set(k, (DL.get(k) || 0) + 1);
+    sb.rpc('amh_mod_dl_hit', { k, v: vid() }).then(r => { if (r.error && !dlWarned) { dlWarned = true; console.warn('Compteur de téléchargements : lance telechargements.sql', r.error.message); } });
+    setTimeout(repaintDl, 60);
+  }
+  const onDl = e => {
+    if (e.type === 'auxclick' && e.button !== 1) return;
+    const a = e.target.closest && e.target.closest('a.dl, #modal-link, a.nx-pk-dl'); if (!a) return;
+    if (a.classList.contains('nx-pk-dl')) {
+      const m = pack && pack.mods[+a.dataset.i]; if (!m) return;
+      hit(m);
+      const done = doneSet(pack.id); done.add(modKey(m)); setDone(pack.id, done);
+      return void setTimeout(paintPack, 200);   // pas tout de suite : le lien doit d'abord s'ouvrir
+    }
+    const card = a.closest('.card');
+    hit(card ? (window.currentFilteredMods || [])[+card.dataset.i] : modalMod);
+  };
+  document.addEventListener('click', onDl, true);
+  document.addEventListener('auxclick', onDl, true);
+
+  const oCard = window.cardHTML;
+  window.cardHTML = function (mod) {
+    const html = oCard.apply(this, arguments);
+    const extra = chip(mod) + (isUpd(mod) ? '<span class="nx-upd"><i class="fa-solid fa-arrows-rotate"></i> Mis à jour</span>' : '');
+    return extra ? html.replace('<h3 ', () => extra + '<h3 ') : html;
+  };
+  const oOpenModal = window.openModal;
+  window.openModal = function () { const r = oOpenModal.apply(this, arguments); paintModalDl(); return r; };
+
+  /* Admin : ajouter (ou retirer) des téléchargements depuis la fenêtre « Modifier le mod » */
+  let editMod = null;
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-ed="edit"], #mod-modal .mact .amh-ed'); if (!b) return;
+    if (b.dataset.ed === 'edit') { const c = b.closest('.card'); editMod = c ? (window.currentFilteredMods || [])[+c.dataset.i] : null; }
+    else if (/Modifier/.test(b.textContent)) editMod = modalMod;
+  }, true);
+  if ($('edit-form') && $('ed-save')) {
+    $('ed-save').before(el('div', { className: 'fld nx-dlfld', id: 'nx-dlfld' }, `<label for="nx-dl-add">Téléchargements affichés : <b id="nx-dl-cur">0</b></label>
+      <div class="nx-dlrow"><input id="nx-dl-add" type="number" step="1" inputmode="numeric" placeholder="Ajouter (ex : 250) ou retirer (ex : -50)"><button type="button" class="btn soft s" id="nx-dl-go"><i class="fa-solid fa-plus"></i> Appliquer</button></div>
+      <small class="hint">Le nombre s’ajoute au compteur réel, tout de suite et pour tout le monde.</small>`));
+    new MutationObserver(() => { if (!$('edit-modal').classList.contains('hidden')) $('nx-dl-cur').textContent = editMod ? dlOf(editMod).toLocaleString('fr-FR') : '0'; })
+      .observe($('edit-modal'), { attributes: true, attributeFilter: ['class'] });
+    $('nx-dl-add').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('nx-dl-go').click(); } });
+    $('nx-dl-go').addEventListener('click', async () => {
+      const m = editMod, raw = $('nx-dl-add').value.trim(), n = Math.trunc(+raw);
+      if (!m) return toast('Rouvre la fenêtre de modification du mod');
+      if (!raw || !isFinite(n) || n === 0) return toast('Entre un nombre (ex : 250)');
+      if (Math.abs(n) > 1e9) return toast('Nombre trop grand');
+      if (!sb) return toast('Base de données non configurée');
+      const b = $('nx-dl-go'); b.disabled = true;
+      const r = await sb.rpc('amh_mod_dl_adjust', { p_key: modKey(m), p_delta: n });
+      b.disabled = false;
+      if (r.error) return toast('Action impossible : ' + (/amh_mod_dl_adjust|schema cache|does not exist/i.test(r.error.message || '') ? 'lance d’abord telechargements.sql dans Supabase.' : r.error.message));
+      const total = +r.data || 0;
+      DL.set(modKey(m), total); dlOn = true; addSortOption();
+      $('nx-dl-add').value = ''; $('nx-dl-cur').textContent = total.toLocaleString('fr-FR');
+      repaintDl(); toast('Compteur mis à jour : ' + dlTxt(total));
+    });
+  }
+
+  /* =====================================================================
+     2) PACKS : une playlist = tous les liens de téléchargement sur une page
+     ===================================================================== */
+  const pk = $('nx-pack');
+  let pack = null;
+  const PD = 'nx-pack-done';
+  const doneSet = id => new Set((store.get(PD, {})[id]) || []);
+  function setDone(id, set) {
+    const all = store.get(PD, {}); delete all[id]; all[id] = [...set];
+    const ks = Object.keys(all); if (ks.length > 60) delete all[ks[0]];
+    store.set(PD, all);
+  }
+  function packSource(id) {
+    const p = viewPl().find(x => x.id === id) || playlists.find(x => x.id === id);
+    if (p) {
+      const map = modMap(), keys = isTop(p) ? topKeys(p) : plKeys(p);
+      return { id, name: p.name, by: p.member ? p.author : '', mods: keys.map(k => map.get(k)).filter(Boolean), share: true };
+    }
+    const b = ($('prof-pls')._blocks || []).find(x => 'mp-' + x.pl.id === id);
+    return b ? { id, name: b.pl.name, by: '', mods: b.mods, share: true } : null;
+  }
+  function openPack(p) {
+    pack = p; paintPack();
+    pk.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    pk.firstElementChild.scrollTop = 0;
+    const c = pk.querySelector('[data-nx-close]'); if (c) c.focus();
+  }
+  function closePack() {
+    pk.classList.add('hidden');
+    const other = [...document.querySelectorAll('.ov:not(.hidden)')].some(n => n !== pk) || !$('mod-modal').classList.contains('hidden');
+    document.body.style.overflow = other ? 'hidden' : '';
+  }
+  const packRow = (m, i, done) => {
+    const url = safeUrl(m.sourceUrl), n = dlOf(m);
+    return `<article class="nx-pk ${done ? 'done' : ''}" data-i="${i}">
+      <label class="nx-ck" title="Marquer comme téléchargé"><input type="checkbox" data-nx-ck="${i}" ${done ? 'checked' : ''} aria-label="Déjà téléchargé : ${esc(m.title)}"><span></span></label>
+      ${plImg(m).replace('<img ', '<img data-nx-open="' + i + '" ')}
+      <div class="nx-pk-t"><b data-nx-open="${i}">${esc(m.title)}</b>
+        <small>${esc(m.author || 'Moddeur')} · ${esc(m.version || 'FS25')} · ${esc(m.category || 'Matériel')}</small>
+        ${n ? `<small class="nx-dl" title="${dlTxt(n)}"><i class="fa-solid fa-download"></i> ${fmtN(n)}</small>` : ''}</div>
+      ${url ? `<a class="btn y s nx-pk-dl" data-i="${i}" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-download"></i> Télécharger</a>` : '<span class="nx-nolink">Lien indisponible</span>'}
+    </article>`;
+  };
+  function paintPack() {
+    const p = pack; if (!p) return;
+    const done = doneSet(p.id), n = p.mods.length, got = p.mods.filter(m => done.has(modKey(m))).length;
+    const total = p.mods.reduce((a, m) => a + dlOf(m), 0);
+    $('nx-pack-title').textContent = p.name;
+    $('nx-pack-sub').textContent = `${n} mod${plur(n, '', 's')}${p.by ? ' · par ' + p.by : ''}${total ? ' · ' + total.toLocaleString('fr-FR') + ' téléchargements cumulés' : ''}`;
+    $('nx-pack-bar').style.width = n ? Math.round(got / n * 100) + '%' : '0%';
+    $('nx-pack-prog').textContent = `${got}/${n} téléchargé${plur(got, '', 's')}`;
+    $('nx-pack-list').innerHTML = n ? p.mods.map((m, i) => packRow(m, i, done.has(modKey(m)))).join('') : '<div class="empty">Ce pack est vide.</div>';
+    pk.querySelector('[data-nx="share"]').classList.toggle('hidden', !p.share);
+  }
+  async function shareLink(query, title) {
+    const url = base() + '?' + query;
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+      try { return await navigator.share({ title, url }); } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('Lien du pack copié'); } catch (e) { prompt('Copie ce lien :', url); }
+  }
+  function packAct(a) {
+    const p = pack; if (!p) return;
+    const withUrl = p.mods.filter(m => safeUrl(m.sourceUrl));
+    if (a === 'share') return shareLink('pack=' + encodeURIComponent(p.id), 'Pack ' + p.name + ' sur NetMods');
+    if (a === 'reset') { setDone(p.id, new Set()); return paintPack(); }
+    if (!withUrl.length) return toast('Aucun lien de téléchargement dans ce pack');
+    if (a === 'openall') {
+      const done = doneSet(p.id), todo = withUrl.filter(m => !done.has(modKey(m))), list = todo.length ? todo : withUrl;
+      if (list.length > 5 && !confirm(`Ouvrir ${list.length} onglets de téléchargement ?\nSi ton navigateur bloque les pop-ups, autorise-les pour ce site.`)) return;
+      let blocked = 0;
+      list.forEach(m => {
+        const w = window.open(safeUrl(m.sourceUrl), '_blank');
+        if (w) { try { w.opener = null; } catch (_) {} done.add(modKey(m)); hit(m); } else blocked++;
+      });
+      setDone(p.id, done); paintPack();
+      if (blocked) toast(`${blocked} onglet${plur(blocked, '', 's')} bloqué${plur(blocked, '', 's')} par le navigateur : autorise les pop-ups ou clique sur Télécharger`);
+      return;
+    }
+    const lines = withUrl.map(m => `${m.title} (${m.version || 'FS25'}) : ${safeUrl(m.sourceUrl)}`);
+    if (a === 'copy') {
+      return navigator.clipboard.writeText(lines.join('\n')).then(() => toast(`${lines.length} lien${plur(lines.length, '', 's')} copié${plur(lines.length, '', 's')}`), () => prompt('Copie ces liens :', lines.join('\n')));
+    }
+    if (a === 'txt') {
+      const txt = `NetMods : pack « ${p.name} »\n${p.mods.length} mod${plur(p.mods.length, '', 's')}\n\n` +
+        p.mods.map((m, i) => `${i + 1}. ${m.title} (${m.version || 'FS25'}) par ${m.author || 'Moddeur'}\n   ${safeUrl(m.sourceUrl) || 'Lien indisponible'}`).join('\n\n') + '\n';
+      const slug = p.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pack';
+      const url = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+      const l = el('a', { href: url, download: 'pack-' + slug + '.txt' }); document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+  }
+  pk.addEventListener('click', e => {
+    if (e.target === pk || e.target.closest('[data-nx-close]')) return closePack();
+    const act = e.target.closest('[data-nx]'); if (act) return packAct(act.dataset.nx);
+    const op = e.target.closest('[data-nx-open]');
+    if (op && pack) {
+      const m = pack.mods[+op.dataset.nxOpen]; if (!m) return;
+      closePack();
+      if (!$('prof-modal').classList.contains('hidden')) $('prof-close').click();
+      openModal(-1, m);
+    }
+  });
+  pk.addEventListener('change', e => {
+    const c = e.target.closest('[data-nx-ck]'); if (!c || !pack) return;
+    const m = pack.mods[+c.dataset.nxCk]; if (!m) return;
+    const done = doneSet(pack.id); c.checked ? done.add(modKey(m)) : done.delete(modKey(m));
+    setDone(pack.id, done); paintPack();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !pk.classList.contains('hidden')) { e.stopPropagation(); closePack(); }
+  }, true);
+
+  /* boutons « Pack » : en-tête d'une playlist ouverte + cadres de la galerie */
+  const oBar = window.renderPlaylistsBar;
+  window.renderPlaylistsBar = function () {
+    const r = oBar.apply(this, arguments);
+    try {
+      const open = openPlaylistId && viewPl().find(x => x.id === openPlaylistId);
+      if (open) $('playlist-pills').insertAdjacentHTML('beforeend', `<button type="button" class="btn y s nx-packbtn" data-pack="${esc(open.id)}" title="Tous les liens de téléchargement sur une seule page"><i class="fa-solid fa-box-open"></i> Pack téléchargeable</button>`);
+      else document.querySelectorAll('#pl-gallery .pl-frame[data-id]').forEach(f => {
+        const mo = f.querySelector('.pl-mosaic');
+        if (mo && !mo.querySelector('.nx-pack-mini') && !mo.querySelector('.pl-empty'))
+          mo.insertAdjacentHTML('beforeend', `<button type="button" class="nx-pack-mini" data-pack="${esc(f.dataset.id)}" title="Voir le pack : tous les liens sur une page"><i class="fa-solid fa-box-open"></i> Pack</button>`);
+      });
+    } catch (e) { console.warn(e); }
+    return r;
+  };
+  new MutationObserver(() => {   // playlists publiques d'un membre, sur son profil
+    const box = $('prof-pls');
+    box.querySelectorAll('.pp-block').forEach((b, i) => {
+      const x = box._blocks && box._blocks[i], mo = b.querySelector('.pl-mosaic');
+      if (!x || !mo || mo.querySelector('.nx-pack-mini')) return;
+      mo.insertAdjacentHTML('beforeend', `<button type="button" class="nx-pack-mini" data-pack="mp-${esc(x.pl.id)}" title="Voir le pack : tous les liens sur une page"><i class="fa-solid fa-box-open"></i> Pack</button>`);
+    });
+  }).observe($('prof-pls'), { childList: true });
+  document.addEventListener('click', e => {   // phase de capture : le clic ne doit pas ouvrir la playlist en dessous
+    const b = e.target.closest && e.target.closest('[data-pack]'); if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    const src = packSource(b.dataset.pack);
+    if (!src) return toast('Pack introuvable');
+    openPack(src);
+  }, true);
+
+  /* lien partagé ?pack=… */
+  const wantPack = new URLSearchParams(location.search).get('pack');
+  if (wantPack && !window.amhAdminPage) {
+    let tries = 0;
+    (function go() {
+      const s = allMods.length ? packSource(wantPack) : null;
+      if (s) { try { history.replaceState(null, '', base() + location.hash); } catch (e) {} return openPack(s); }
+      if (tries++ < 60) setTimeout(go, 400); else toast('Ce pack n’existe plus');
+    })();
+  }
+
+  /* =====================================================================
+     3) ALERTES : un favori change de version ou est mis à jour par l'auteur
+     ===================================================================== */
+  const owner = () => { const u = me(); return u ? u.id : 'guest'; };
+  const SNAP = o => 'nx-favsnap-' + o, ALR = o => 'nx-favalerts-' + o, PREF = 'nx-favupd-on';
+  const updOn = () => store.get(PREF, true) !== false;
+  const ABS = /^(\d{10,13}$|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}(er)?\s+[a-zéûù]+\.?,?\s+\d{4})/i;
+  const dayMs = v => {   // seulement les vraies dates (« il y a 2 jours » bougerait tout le temps)
+    if (v === null || v === undefined || v === '') return 0;
+    const s = String(v).trim(); if (!ABS.test(s)) return 0;
+    const t = parseDate(s); if (!t) return 0;
+    const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime();
+  };
+  const fp = m => {
+    const o = {};
+    if (m.version) o.v = String(m.version);
+    const mv = m.modVersion || m.mod_version; if (mv) o.mv = String(mv);
+    const up = dayMs(m.updatedAt || m.updated || m.lastUpdate || m.updateDate); if (up) o.u = up;
+    const d = dayMs(m.date); if (d) o.d = d;
+    if (m.source === 'Membre' && m.ts) { const t = new Date(m.ts); t.setHours(0, 0, 0, 0); o.t = t.getTime(); }
+    return o;
+  };
+  function diff(o, c) {
+    const out = [];
+    if (o.v !== undefined && c.v !== undefined && o.v !== c.v) out.push(`Version ${o.v} → ${c.v}`);
+    if (o.mv !== undefined && c.mv !== undefined && o.mv !== c.mv) out.push(`v${o.mv} → v${c.mv}`);
+    const od = Math.max(o.u || 0, o.d || 0, o.t || 0), cd = Math.max(c.u || 0, c.d || 0, c.t || 0);
+    if (od && cd > od) out.push('Mis à jour par l’auteur le ' + new Date(cd).toLocaleDateString('fr-FR'));
+    return out.join(' · ');
+  }
+  let alerts = [], alertsOwner = null, lastRef = null, lastSig = '';
+  const loadAlerts = () => { const o = owner(); if (alertsOwner !== o) { alerts = store.get(ALR(o), []); if (!Array.isArray(alerts)) alerts = []; alertsOwner = o; } return alerts; };
+  const saveAlerts = () => { alerts = alerts.slice(0, 40); store.set(ALR(alertsOwner), alerts); };
+  const isUpd = mod => { const k = modKey(mod); return loadAlerts().some(a => a.k === k && Date.now() - a.at < 7 * 864e5); };
+
+  function scan(force) {
+    if (!allMods.length) return;
+    const o = owner(), sig = o + '|' + favs.size;
+    if (!force && lastRef === allMods && lastSig === sig) return;
+    lastRef = allMods; lastSig = sig;
+    loadAlerts();
+    const snap = store.get(SNAP(o), {}), map = modMap(), fresh = [];
+    let changed = false;
+    favs.forEach(k => {
+      const m = map.get(k); if (!m) return;
+      const cur = fp(m), old = snap[k];
+      if (!old) { snap[k] = cur; changed = true; return; }   // premier passage : on note l'état actuel, sans alerte
+      const d = diff(old, cur);
+      if (d) fresh.push({ k, title: m.title, txt: d, at: Date.now(), seen: false });
+      if (JSON.stringify(Object.assign({}, old, cur)) !== JSON.stringify(old)) { snap[k] = Object.assign({}, old, cur); changed = true; }
+    });
+    if (changed) store.set(SNAP(o), snap);
+    if (!fresh.length || !updOn()) return;
+    alerts = fresh.concat(alerts.filter(a => !fresh.some(f => f.k === a.k && f.txt === a.txt)));
+    saveAlerts();
+    toast(fresh.length === 1 ? 'Favori mis à jour : ' + fresh[0].title : fresh.length + ' favoris ont été mis à jour');
+    if (window.amhNotifPaint) window.amhNotifPaint();
+    paintUpd();
+    if (typeof filterMods === 'function') filterMods();
+  }
+  function markSeen() {
+    loadAlerts();
+    if (!alerts.some(a => !a.seen)) return;
+    alerts.forEach(a => { a.seen = true; }); saveAlerts();
+  }
+  // un nouveau favori repart de son état actuel ; un favori retiré est oublié
+  const oSaveFavs = window.saveFavs;
+  window.saveFavs = function () {
+    const r = oSaveFavs.apply(this, arguments);
+    try {
+      const o = owner(), snap = store.get(SNAP(o), {}), map = modMap();
+      let ch = false;
+      favs.forEach(k => { if (!snap[k] && map.get(k)) { snap[k] = fp(map.get(k)); ch = true; } });
+      Object.keys(snap).forEach(k => { if (!favs.has(k)) { delete snap[k]; ch = true; } });
+      if (ch) store.set(SNAP(o), snap);
+      lastSig = '';
+    } catch (e) {}
+    return r;
+  };
+
+  /* dans la cloche : les alertes arrivent comme des notifications du site */
+  let srvNotices = window.amhNotices || [];
+  try {
+    Object.defineProperty(window, 'amhNotices', {
+      configurable: true,
+      get() {
+        const mine = updOn() && me()
+          ? loadAlerts().filter(a => Date.now() - a.at < 30 * 864e5).slice(0, 8).map(a => ({ id: 'nx-' + a.at + '-' + a.k.length, title: 'Mise à jour : ' + a.title, body: a.txt, created_at: new Date(a.at).toISOString(), un: !a.seen }))
+          : [];
+        return mine.concat(srvNotices || []);
+      },
+      set(v) { srvNotices = v; }
+    });
+  } catch (e) { console.warn(e); }
+  const oRead = window.amhNoticesRead;
+  window.amhNoticesRead = function () { markSeen(); return oRead ? oRead.apply(this, arguments) : undefined; };
+
+  /* réglage dans Compte > Notifications */
+  const nf = $('pane-notifs') && $('pane-notifs').querySelector('[data-pref="follow"]');
+  if (nf) {
+    const row = el('div', { className: 'nrow' }, `<div><b>Mises à jour de mes favoris</b><small>Quand un mod en favori change de version ou est mis à jour par son auteur.</small></div><label class="nsw"><input type="checkbox" id="nx-pref-upd" aria-label="Alertes de mise à jour des favoris"><span></span></label>`);
+    nf.closest('.nrow').after(row);
+    const c = row.querySelector('input'); c.checked = updOn();
+    c.addEventListener('change', () => { store.set(PREF, c.checked); toast(c.checked ? 'Alertes de mise à jour activées' : 'Alertes de mise à jour désactivées'); if (window.amhNotifPaint) window.amhNotifPaint(); });
+  }
+
+  /* dans Compte > Favoris : mises à jour récentes + pack de mes favoris */
+  const updCard = el('div', { className: 'panel-card hidden', id: 'nx-upd-card' });
+  const favTools = el('div', { className: 'row2', id: 'nx-favtools' }, '<button type="button" class="btn y s" data-nx-favpack><i class="fa-solid fa-box-open"></i> Télécharger mes favoris en pack</button>');
+  favTools.style.marginTop = '0';
+  $('pane-favs').prepend(updCard); updCard.after(favTools);
+  function paintUpd() {
+    const list = loadAlerts().slice(0, 8);
+    updCard.classList.toggle('hidden', !list.length);
+    if (!list.length) return;
+    updCard.innerHTML = `<h4><i class="fa-solid fa-arrows-rotate"></i> Mises à jour de tes favoris</h4><div class="favlist">${list.map((a, i) =>
+      `<div class="fitem nx-fu ${a.seen ? '' : 'new'}"><div><b data-nx-fu="${esc(a.k)}">${esc(a.title)}</b><small>${esc(a.txt)} · ${esc(rel(a.at))}</small></div><button type="button" data-nx-fu-x="${i}" aria-label="Effacer cette alerte"><i class="fa-solid fa-xmark"></i></button></div>`).join('')}</div>
+      <div class="row2"><button type="button" class="btn soft s" data-nx-fu-clear>Tout effacer</button></div>`;
+  }
+  $('pane-favs').addEventListener('click', e => {
+    const fu = e.target.closest('[data-nx-fu]'), x = e.target.closest('[data-nx-fu-x]');
+    if (fu) { const m = modByKey(fu.dataset.nxFu); return m ? openModal(-1, m) : toast('Ce mod n’est plus dans la liste'); }
+    if (x) { alerts.splice(+x.dataset.nxFuX, 1); saveAlerts(); paintUpd(); if (window.amhNotifPaint) window.amhNotifPaint(); return; }
+    if (e.target.closest('[data-nx-fu-clear]')) { alerts = []; saveAlerts(); paintUpd(); if (window.amhNotifPaint) window.amhNotifPaint(); return; }
+    if (e.target.closest('[data-nx-favpack]')) {
+      const mods = [...favs].map(modByKey).filter(Boolean);
+      if (!mods.length) return toast('Ajoute d’abord des mods en favoris');
+      openPack({ id: 'favs-' + owner(), name: 'Mes favoris', by: me() ? me().name : '', mods, share: false });
+    }
+  });
+  const oFavPane = window.renderFavPane;
+  window.renderFavPane = function () { const r = oFavPane.apply(this, arguments); paintUpd(); return r; };
+  const oTab = window.accTab;
+  window.accTab = function (t) { const r = oTab.apply(this, arguments); if (t === 'favs') { paintUpd(); setTimeout(() => { markSeen(); if (window.amhNotifPaint) window.amhNotifPaint(); }, 1500); } return r; };
+
+  const oFilter = window.filterMods;
+  window.filterMods = function () { try { scan(); } catch (e) { console.warn(e); } return oFilter.apply(this, arguments); };
+  setInterval(() => { try { scan(); } catch (e) {} }, 3000);
+
+  /* =====================================================================
+     4) PROFILS : niveau, stats, succès, mods populaires, répartition, activité
+     ===================================================================== */
+  const ACH = [   // [icône, libellé, test, indice]
+    ['fa-seedling', 'Premier mod', c => c.mods >= 1, 'Publie ton premier mod'],
+    ['fa-tractor', '5 mods publiés', c => c.mods >= 5, 'Publie 5 mods'],
+    ['fa-industry', '20 mods publiés', c => c.mods >= 20, 'Publie 20 mods'],
+    ['fa-download', '100 téléchargements', c => c.dl >= 100, 'Atteins 100 téléchargements'],
+    ['fa-fire', '1 000 téléchargements', c => c.dl >= 1000, 'Atteins 1 000 téléchargements'],
+    ['fa-rocket', '10 000 téléchargements', c => c.dl >= 1e4, 'Atteins 10 000 téléchargements'],
+    ['fa-user-group', '5 abonnés', c => c.fol >= 5, 'Trouve 5 abonnés'],
+    ['fa-star', '25 abonnés', c => c.fol >= 25, 'Trouve 25 abonnés'],
+    ['fa-heart', '10 favoris', c => c.favs >= 10, 'Mets 10 mods en favoris']
+  ];
+  const badgesHTML = (c, locked) => ACH.map(a => ({ a, ok: !!a[2](c) })).filter(x => locked || x.ok)
+    .map(({ a, ok }) => `<span class="nx-bd ${ok ? '' : 'off'}" title="${esc(ok ? 'Obtenu' : a[3])}"><i class="fa-solid ${ok ? a[0] : 'fa-lock'}"></i> ${esc(a[1])}</span>`).join('');
+  const LV = [[0, 'Semeur', 'fa-seedling'], [25, 'Fermier', 'fa-wheat-awn'], [75, 'Agriculteur', 'fa-tractor'], [175, 'Chef d’exploitation', 'fa-warehouse'], [400, 'Patron de coopérative', 'fa-handshake'], [900, 'Légende de la ferme', 'fa-crown']];
+  const tile = (b, s) => `<div class="nx-tile"><b>${b}</b><span>${s}</span></div>`;
+  const miniCard = (m, i, attr) => `<button type="button" class="nx-card" ${attr}="${i}">${plImg(m)}<b>${esc(m.title)}</b><small>${esc(m.version || 'FS25')}${dlOf(m) ? ' · ' + fmtN(dlOf(m)) + ' ↓' : ''}</small></button>`;
+  const topCats = list => { const c = {}; list.forEach(m => { const k = m.category || 'Matériel'; c[k] = (c[k] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5); };
+  const barsHTML = list => { const t = topCats(list), mx = t.length ? t[0][1] : 1; return t.map(([n, v]) => `<div><span title="${esc(n)}">${esc(n)}</span><i style="width:${Math.max(6, Math.round(v / mx * 100))}%"></i><em>${v}</em></div>`).join(''); };
+  function activityHTML(list) {
+    const now = new Date(), cols = [];
+    for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); cols.push({ y: d.getFullYear(), m: d.getMonth(), n: 0 }); }
+    list.forEach(x => { const t = dayMs(x.date) || (x.ts ? +x.ts : 0); if (!t) return; const d = new Date(t), c = cols.find(k => k.y === d.getFullYear() && k.m === d.getMonth()); if (c) c.n++; });
+    const mx = Math.max(...cols.map(c => c.n));
+    if (!mx) return '';
+    return cols.map(c => `<div class="${c.n ? '' : 'z'}" title="${c.n} mod${plur(c.n, '', 's')}"><i style="height:${c.n ? Math.max(12, Math.round(c.n / mx * 100)) : 4}%"></i>${new Date(c.y, c.m, 1).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')}</div>`).join('');
+  }
+  const gameTxt = list => { const c = {}; list.forEach(m => { const v = m.version || 'FS25'; c[v] = (c[v] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(([v, n]) => `${esc(v)} ×${n}`).join(' · ') || '-'; };
+  const folCache = { id: null, n: null, at: 0 };
+  async function myFol(id) {
+    if (!sb) return null;
+    if (folCache.id === id && Date.now() - folCache.at < 30000) return folCache.n;
+    const r = await sb.rpc('amh_follower_count', { uid: id });
+    if (r.error) return null;
+    folCache.id = id; folCache.n = +r.data || 0; folCache.at = Date.now(); return folCache.n;
+  }
+  const goMod = m => { if (!m) return; if (!$('prof-modal').classList.contains('hidden')) $('prof-close').click(); openModal(-1, m); };
+
+  /* --- Mon profil --- */
+  const mineX = el('div', { className: 'nx-x', id: 'nx-mine' });
+  $('pane-profile').prepend(mineX);
+  let mineTick = 0, mineList = [];
+  function drawMine(fol) {
+    const u = me(); if (!u) return;
+    mineList = allMods.filter(m => m.userId === u.id).sort(newerFirst);
+    const dl = mineList.reduce((a, m) => a + dlOf(m), 0), c = { mods: mineList.length, dl, fol: fol || 0, favs: favs.size };
+    const pts = c.favs * 2 + c.mods * 15 + c.fol * 3 + Math.floor(dl / 20);
+    let li = 0; LV.forEach((l, i) => { if (pts >= l[0]) li = i; });
+    const nxt = LV[li + 1], pct = nxt ? Math.round((pts - LV[li][0]) / (nxt[0] - LV[li][0]) * 100) : 100;
+    mineX.innerHTML = `<div class="panel-card nx-lvl">
+        <div class="nx-lvl-top"><span class="nx-lvl-ic"><i class="fa-solid ${LV[li][2]}"></i></span><div><small>Niveau ${li + 1}</small><b>${esc(LV[li][1])}</b></div><span class="nx-pts">${pts} pt${plur(pts, '', 's')}</span></div>
+        <div class="nx-bar"><i style="width:${pct}%"></i></div>
+        <p>${nxt ? `Encore ${nxt[0] - pts} point${plur(nxt[0] - pts, '', 's')} pour devenir « ${esc(nxt[1])} ».` : 'Niveau maximum atteint. Bravo !'} Points : 2 par favori, 15 par mod publié, 3 par abonné, 1 pour 20 téléchargements.</p>
+      </div>
+      <div class="nx-tiles">${tile(c.mods, 'mod' + plur(c.mods, '', 's') + ' publié' + plur(c.mods, '', 's'))}${dlOn || dl ? tile(dl.toLocaleString('fr-FR'), 'téléchargements de mes mods') : ''}${fol === null && !c.fol ? '' : tile(c.fol, 'abonné' + plur(c.fol, '', 's'))}${tile(c.favs, 'favori' + plur(c.favs, '', 's'))}</div>
+      <div class="panel-card"><h4>Succès</h4><div class="nx-badges">${badgesHTML(c, true)}</div></div>
+      <div class="panel-card"><h4>Mes mods publiés</h4>${mineList.length
+        ? mineList.slice(0, 8).map((m, i) => `<button type="button" class="nx-mrow" data-nx-m="${i}">${plImg(m)}<span><b>${esc(m.title)}</b><small>${esc(m.version || 'FS25')} · ${esc(formatPubDate(m.date))}</small></span>${dlOf(m) ? `<span class="nx-dl" style="flex:none"><i class="fa-solid fa-download"></i> ${fmtN(dlOf(m))}</span>` : ''}</button>`).join('') +
+          `<div class="row2"><button type="button" class="btn y s" data-nx-packmine><i class="fa-solid fa-box-open"></i> Pack de mes mods</button><button type="button" class="btn soft s" data-nx-pubprof><i class="fa-regular fa-id-card"></i> Voir mon profil public</button></div>`
+        : '<div class="empty"><i class="fa-solid fa-seedling"></i><br>Tu n’as pas encore de mod publié. Propose le tien avec le bouton « + » en haut de la page.</div>'}</div>`;
+  }
+  async function paintMine() {
+    const u = me(); if (!u) return; const t = ++mineTick;
+    drawMine(folCache.id === u.id ? folCache.n : null);
+    const n = await myFol(u.id);
+    if (t === mineTick && n !== null && me()) drawMine(n);
+  }
+  mineX.addEventListener('click', e => {
+    const m = e.target.closest('[data-nx-m]');
+    if (m) return openModal(-1, mineList[+m.dataset.nxM]);
+    if (e.target.closest('[data-nx-packmine]')) return openPack({ id: 'mine-' + owner(), name: 'Mes mods', by: me() ? me().name : '', mods: mineList, share: false });
+    if (e.target.closest('[data-nx-pubprof]') && me() && window.amhOpenProfile) { closeAcc(); window.amhOpenProfile({ source: 'Membre', userId: me().id, author: me().name }); }
+  });
+  const oRenderAcc = window.renderAcc;
+  window.renderAcc = function () { const r = oRenderAcc.apply(this, arguments); try { paintMine(); } catch (e) { console.warn(e); } return r; };
+
+  /* --- Profil public d'un auteur ou d'un membre --- */
+  const profX = el('div', { className: 'panel-card nx-x hidden', id: 'nx-prof' });
+  $('prof-modal').querySelector('.apane').prepend(profX);
+  let profAsk = 0, profMods = [], profName = '', profKey = '';
+  function drawProf(x) {
+    const list = profMods, n = list.length;
+    if (!n && !x.fol) { profX.classList.add('hidden'); return; }
+    const dl = list.reduce((a, m) => a + dlOf(m), 0), c = { mods: n, dl, fol: x.fol || 0 };
+    const byDl = [...list].filter(m => dlOf(m) > 0).sort((a, b) => dlOf(b) - dlOf(a)).slice(0, 3);
+    const top = byDl.length ? byDl : [...list].sort(newerFirst).slice(0, 3);
+    const cats = topCats(list), act = activityHTML(list), badges = badgesHTML(c, false);
+    profX.classList.remove('hidden');
+    profX.innerHTML = `<h4><i class="fa-solid fa-chart-simple"></i> Aperçu du profil</h4>
+      <div class="nx-tiles">${dl ? tile(dl.toLocaleString('fr-FR'), 'téléchargements au total') : ''}${tile(esc((cats[0] || ['-'])[0]), 'spécialité')}${tile(gameTxt(list), 'jeux')}</div>
+      ${badges ? `<div class="nx-badges">${badges}</div>` : ''}
+      ${n ? `<div class="nx-sub">${byDl.length ? 'Les plus téléchargés' : 'Ses derniers mods'}</div><div class="nx-top">${top.map((m, i) => miniCard(m, i, 'data-nx-pm')).join('')}</div>` : ''}
+      ${cats.length > 1 || act ? `<div class="nx-two">${cats.length > 1 ? `<div><div class="nx-sub">Répartition par catégorie</div><div class="nx-bars">${barsHTML(list)}</div></div>` : ''}${act ? `<div><div class="nx-sub">Activité des 6 derniers mois</div><div class="nx-act">${act}</div></div>` : ''}</div>` : ''}
+      ${n ? `<div class="row2" style="margin-top:0"><button type="button" class="btn y s" data-nx-packprof><i class="fa-solid fa-box-open"></i> Pack de ses mods (${n})</button></div>` : ''}`;
+    profX._top = top;
+  }
+  document.addEventListener('amh-profile', async e => {
+    const t = ++profAsk, sp = new URLSearchParams($('prof-modal').dataset.share || '');
+    const uid = sp.get('profil'), author = sp.get('auteur'), source = sp.get('source');
+    profMods = allMods.filter(m => uid ? m.userId === uid : m.source === source && (m.author || 'Moddeur') === author);
+    profName = $('prof-name').textContent; profKey = uid ? 'u-' + uid : 'a-' + source + '|' + author;
+    drawProf({ fol: null });
+    if (!sb || !uid) return;
+    const f = await sb.rpc('amh_follower_count', { uid });
+    if (t === profAsk && !f.error) drawProf({ fol: +f.data || 0 });
+  });
+  document.addEventListener('amh-follow-changed', () => { if (!$('prof-modal').classList.contains('hidden')) { const sp = new URLSearchParams($('prof-modal').dataset.share || ''), uid = sp.get('profil'); if (sb && uid) sb.rpc('amh_follower_count', { uid }).then(f => { if (!f.error && uid === new URLSearchParams($('prof-modal').dataset.share || '').get('profil')) drawProf({ fol: +f.data || 0 }); }); } });
+  profX.addEventListener('click', e => {
+    const m = e.target.closest('[data-nx-pm]');
+    if (m) return goMod((profX._top || [])[+m.dataset.nxPm]);
+    if (e.target.closest('[data-nx-packprof]')) openPack({ id: 'prof-' + profKey, name: 'Mods de ' + profName, by: profName, mods: profMods, share: false });
+  });
+
+  /* ---------- démarrage ---------- */
+  loadDl();
+  setInterval(() => { if (!document.hidden) loadDl(); }, 300000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadDl(); });
+  if (allMods.length) { try { scan(true); } catch (e) {} }
+  renderPlaylistsBar();
+})();
+</script>
+
 </body>
 </html>
