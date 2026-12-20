@@ -41,6 +41,8 @@
       def(E, 'prepend', function () { this.insertBefore(mk(arguments), this.firstChild); });
       def(E, 'append', function () { this.appendChild(mk(arguments)); });
       def(E, 'after', function () { if (this.parentNode) this.parentNode.insertBefore(mk(arguments), this.nextSibling); });
+      def(E, 'before', function () { if (this.parentNode) this.parentNode.insertBefore(mk(arguments), this); });
+      def(E, 'replaceWith', function () { if (this.parentNode) { var p = this.parentNode; p.insertBefore(mk(arguments), this); p.removeChild(this); } });
     }
     if (w.NodeList && !w.NodeList.prototype.forEach) w.NodeList.prototype.forEach = A.forEach;
     if (typeof w.CustomEvent !== 'function') {
@@ -6936,7 +6938,10 @@ html.noel[data-theme=dark] header.top .row::before,html.noel[data-theme=dark] fo
     const embed = { title: cut(HEAD[cat][0] + ' : ' + it.title, 256), color: HEAD[cat][1], description: cut(it.text, 1500),
       fields: (it.fields || []).filter(f => f[1]).map(f => ({ name: f[0], value: cut(f[1], 200), inline: true })) };
     if (abs(it.url)) embed.url = abs(it.url);
-    if (it.image && abs(it.image)) embed.image = { url: abs(it.image) };
+    /* Discord ne peut pas charger les images des sites sources (hotlink) : on passe par le proxy d'images, sauf Supabase */
+    const embedImg = u => { u = abs(u); if (!u) return ''; if (/\.supabase\.co\//.test(u)) return u; return 'https://wsrv.nl/?w=1000&output=jpg&url=' + encodeURIComponent(u.replace(/^https?:\/\//, '')); };
+    const ei = it.image ? embedImg(it.image) : '';
+    if (ei) embed.image = { url: ei };
     await post(cat, { embeds: [embed] });
     change(c => { c.sent[it.key] = 1; });
   }
@@ -7467,7 +7472,13 @@ header.top .row{gap:12px}
   function sf(f){try{f()}catch(e){}}
   /* ===== pages 1, 2, 3... pour les mods ===== */
   sf(function(){
-    var page=1,pend=0,pg=null,prev=window.renderCards; if(typeof prev!=='function')return;
+    var page=1,pend=0,pg=null,lastKey=null,prev=window.renderCards; if(typeof prev!=='function')return;
+    /* empreinte des filtres : on ne revient en page 1 que si elle change (les rafraichissements en arriere-plan gardent la page) */
+    function fkey(){
+      var g=function(i){var e=G(i);return e?e.value:''},nw=G('amh-new');
+      var v=function(n){try{return String(eval(n))}catch(e){return ''}};
+      return [g('search-input'),v('currentSource'),v('currentCategory'),g('ver-select'),g('sort-select'),v('favOnly'),(nw&&nw.classList.contains('on'))?1:0,v('currentSection'),v('openPlaylistId'),v('topFilter')].join('|');
+    }
     function mk(){
       if(pg)return pg; var more=G('more'); if(!more)return null;
       pg=d.createElement('nav');pg.id='pager';pg.className='pager hidden';pg.setAttribute('aria-label','Pagination');
@@ -7494,7 +7505,9 @@ header.top .row{gap:12px}
     window.renderCards=function(from){
       if(from!==0)return prev.apply(this,arguments);
       var list=window.currentFilteredMods||[],P=window.PAGE||24,n=Math.max(1,Math.ceil(list.length/P));
-      page=Math.min(Math.max(pend||1,1),n);pend=0;
+      var k=fkey();
+      if(pend)page=pend;else if(k===lastKey)page=page;else page=1;
+      page=Math.min(Math.max(page,1),n);pend=0;lastKey=k;
       var start=(page-1)*P;limit=start+P;
       var r=prev.call(this,start);
       var m=G('more');if(m)m.classList.add('hidden');
@@ -7709,6 +7722,14 @@ header.top .row{gap:12px}
 .dv-empty{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-content:center;text-align:center;color:var(--mute);font-weight:700;padding:20px}
 @media(max-height:640px){.dv-hint{display:none}.dv-b{width:54px;height:54px;font-size:20px}.dv-b.dv-big{width:62px;height:62px}}
 @media(prefers-reduced-motion:reduce){.dv-card{transition:none}}
+/* image entiere (non recadree) : fond flou + image en contain, texte sous l'image */
+.dv-card{display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-orient:vertical;-webkit-box-direction:normal;-ms-flex-direction:column;flex-direction:column}
+.dv-card .dv-pic{position:relative;-webkit-box-flex:1;-ms-flex:1 1 auto;flex:1 1 auto;min-height:0;overflow:hidden;background:#1f1612}
+.dv-card .dv-bg{position:absolute;top:-10%;left:-10%;width:120%;height:120%;object-fit:cover;-webkit-filter:blur(24px) brightness(.6);filter:blur(24px) brightness(.6)}
+.dv-card .dv-main{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+.dv-card .dv-shade{display:none}
+.dv-card .dv-info{position:relative;-webkit-box-flex:0;-ms-flex:0 0 auto;flex:0 0 auto;background:#1f1612;padding:16px 20px 18px}
+.dv-card .dv-desc{-webkit-line-clamp:3}
 </style>
 
 <div id="disco" class="hidden" role="dialog" aria-modal="true" aria-label="Mode découverte">
@@ -7798,14 +7819,15 @@ header.top .row{gap:12px}
   function cardEl(m, d) {
     const c = document.createElement('article');
     c.className = 'dv-card'; c.dataset.d = d;
-    c.innerHTML = '<img alt="" draggable="false"><div class="dv-shade"></div>' +
+    c.innerHTML = '<div class="dv-pic"><img class="dv-bg" alt="" draggable="false"><img class="dv-main" alt="" draggable="false"></div><div class="dv-shade"></div>' +
       '<span class="dv-src">' + esc(srcLabel(m.source)) + '</span>' +
       '<span class="dv-stamp st-like">FAVORI</span><span class="dv-stamp st-skip">PASSER</span>' +
       '<div class="dv-info"><span class="dv-tag">' + esc(m.category || 'Matériel') + ' · ' + esc(m.version || 'FS25') + '</span>' +
       '<h3>' + esc(m.title) + '</h3>' +
       '<p class="dv-by"><i class="fa-solid fa-user"></i> ' + esc(m.author || 'Moddeur') + '</p>' +
       '<p class="dv-desc">' + esc(m.description || 'Touche la carte pour voir les détails de ce mod.') + '</p></div>';
-    setImg(c.querySelector('img'), m.image, m);
+    setImg(c.querySelector('.dv-main'), m.image, m);
+    setImg(c.querySelector('.dv-bg'), m.image, m);
     return c;
   }
   const top = () => stage.querySelector('.dv-card[data-d="0"]');
@@ -8733,6 +8755,13 @@ html.no-fg .chips>*{margin-right:9px}
 html.no-fg .top-adm>*{margin-right:4px}
 html.no-fg .cfoot>*+*,html.no-fg .cat-row>*+*{margin-left:8px}
 
+/* ===== compat anciens navigateurs (ajouts) ===== */
+.pl-by-link:hover{color:var(--coral);outline:0}
+.sprof button:hover{background:var(--cyan);color:#163036;outline:0}
+[data-theme=dark] .sprof button:hover{background:#1d3b42;color:var(--cyan)}
+.card::after{top:0;right:0;bottom:0;left:0}
+@supports not (background:color-mix(in srgb,red 50%,blue)){.stat .ic{background:rgba(127,127,127,.15)}}
+@supports not (aspect-ratio:1/1){.wipc-img{height:170px}.nx-card img,.pl-tile img{height:100px}.rb-th{height:60px}}
 </style>
 <script>
 /* Barre de navigation : accessibilité + sécurité anti-blocage (écrit en ES5 pour les vieux navigateurs) */
