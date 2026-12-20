@@ -8763,6 +8763,19 @@ html.no-fg .cfoot>*+*,html.no-fg .cat-row>*+*{margin-left:8px}
 @supports not (background:color-mix(in srgb,red 50%,blue)){.stat .ic{background:rgba(127,127,127,.15)}}
 @supports not (aspect-ratio:1/1){.wipc-img{height:170px}.nx-card img,.pl-tile img{height:100px}.rb-th{height:60px}}
 </style>
+<style id="perf-lite">
+/* ===== performance : on garde le design, on retire ce qui coute cher en GPU ===== */
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body::before{filter:none!important;animation:none!important;-webkit-filter:none!important}
+.blob,.badge,.fl,.photo,.photo img,.stats::before,.new,.btn.y,.accbtn:not(.in)::after,.logo i,#noel-lights b{animation-play-state:paused!important}
+.blob,.photo,.fl{animation:none!important}
+.photo img{animation:none!important}
+.card::after{display:none}
+.card:hover::after{display:block}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.dv-card .dv-bg{-webkit-filter:brightness(.6)!important;filter:brightness(.6)!important;top:0!important;left:0!important;width:100%!important;height:100%!important}
+</style>
+
 <script>
 /* Barre de navigation : accessibilité + sécurité anti-blocage (écrit en ES5 pour les vieux navigateurs) */
 (function () {
@@ -8814,6 +8827,24 @@ html.no-fg .cfoot>*+*,html.no-fg .cat-row>*+*{margin-left:8px}
   });
 })();
 
+</script>
+<script>
+/* performance : plusieurs rafraichissements d'affilee = un seul redessin ; rien n'est redessine quand l'onglet est cache */
+(function(){
+  try{
+    var orig=window.filterMods; if(typeof orig!=='function')return;
+    var last=0,timer=0,dirty=false;
+    function run(ctx,args){last=Date.now();dirty=false;return orig.apply(ctx,args)}
+    window.filterMods=function(){
+      var self=this,args=arguments;
+      if(document.hidden){dirty=true;return}
+      var now=Date.now();
+      if(now-last>=200&&!timer)return run(self,args);
+      if(!timer)timer=setTimeout(function(){timer=0;if(document.hidden){dirty=true;return}run(self,args)},Math.max(30,200-(now-last)));
+    };
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&&dirty){dirty=false;try{orig()}catch(e){}}});
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
