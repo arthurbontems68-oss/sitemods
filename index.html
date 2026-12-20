@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+/* Détection : "gap" dans flexbox (absent des anciens Safari/Chrome) -> classe no-fg pour activer des marges de secours */
+(function(){var d=document,e=d.documentElement;try{var f=d.createElement('div');f.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';f.appendChild(d.createElement('div'));f.appendChild(d.createElement('div'));e.appendChild(f);var ok=f.scrollHeight===1;e.removeChild(f);if(!ok)e.className+=' no-fg'}catch(x){e.className+=' no-fg'}})();
+</script>
 <!-- ===== COMPATIBILITÉ ANCIENS NAVIGATEURS (ajout) : petits correctifs JS + styles de secours ===== -->
 <script>
 (function () {
@@ -623,7 +627,7 @@ footer::after{content:'';position:absolute;right:-90px;top:-90px;width:300px;hei
 html.noel[data-theme]{--coral:#d9434f;--deep:#b3232f;--hero:#b3232f;--accent:#b3232f;--cyan:#e0f2e6;--yellow:#e0f2e6;--peach:#fde3e1;--bg:#fbf7f2;--line:#e6d8cc;--hub:#d9434f;
   --shadow:0 2px 6px rgba(60,20,20,.06),0 22px 44px -26px rgba(179,35,47,.38)}
 html.noel[data-theme=dark]{--bg:#0d1714;--surface:#14231e;--line:#27443a;--peach:#3a2024;--deep:#ff8d95;--accent:#e0f2e6;--shadow:0 2px 8px rgba(0,0,0,.45),0 24px 46px -26px rgba(0,0,0,.85)}
-html.noel :is(.btn.y,.mtab.on,.chip.on,.accbtn:not(.in),.atabs button.on,.pl-count,.top-crown,.rank-tag,.ibtn.active-admin,#totop,.logo i,#fav-toggle.on,.top-ic,.dl:hover){background:linear-gradient(135deg,#c93441,#9c1826);color:#fff;border-color:#c93441}
+html.noel .btn.y,html.noel .mtab.on,html.noel .chip.on,html.noel .accbtn:not(.in),html.noel .atabs button.on,html.noel .pl-count,html.noel .top-crown,html.noel .rank-tag,html.noel .ibtn.active-admin,html.noel #totop,html.noel .logo i,html.noel #fav-toggle.on,html.noel .top-ic,html.noel .dl:hover{background:linear-gradient(135deg,#c93441,#9c1826);color:#fff;border-color:#c93441}
 html.noel .chip.on em{background:rgba(255,255,255,.9);color:#7d1522}
 html.noel #splash{background:linear-gradient(135deg,#8e1a28,#12402f);color:#fff}
 html.noel #splash .bar b{background:#ffd166}
@@ -7128,11 +7132,11 @@ header.top .row{background:transparent;border:0;border-radius:0;box-shadow:none;
 @media(max-width:700px){.stats{grid-template-columns:1fr 1fr}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 
 /* panneaux, cadres, formulaires */
-:is(.playlist-bar,.pl-frame,.top-card,.panel-card,.admin-box,.fitem,.pubbox,#status-banner,.astats div,.empty){border-radius:var(--r-lg)}
+.playlist-bar,.pl-frame,.top-card,.panel-card,.admin-box,.fitem,.pubbox,#status-banner,.astats div,.empty{border-radius:var(--r-lg)}
 .playlist-bar{box-shadow:var(--shadow)}
 .pl-frame:hover,.top-card:hover{transform:translateY(-3px);border-color:var(--brand);box-shadow:var(--shadow)}
-:is(.pl-mosaic,.media,.top-first){border-radius:var(--r)}
-:is(.pl-pill,.pl-back,.tbtn,.tools select,.admin-row input,.admin-row select,.chip,.vt,.vt button,.pl-chip){border-radius:10px}
+.pl-mosaic,.media,.top-first{border-radius:var(--r)}
+.pl-pill,.pl-back,.tbtn,.tools select,.admin-row input,.admin-row select,.chip,.vt,.vt button,.pl-chip{border-radius:10px}
 .pl-pill.on,.vt button.on{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)}
 .chip{transition:background .2s,border-color .2s}
 .chip:hover{transform:none;border-color:var(--brand)}
@@ -7173,7 +7177,7 @@ footer::after{display:none}
 footer::before{height:2px;background:var(--brand)!important}
 
 /* sombre : les anciens fonds bleu-vert deviennent neutres */
-[data-theme=dark] :is(.btn.c,.btn.soft,.live-pill,.tbtn .n,.role-tag,.pl-mini:hover,.pl-mini.in-pl){background:#222a35;color:var(--ink);border-color:#2f3946}
+[data-theme=dark] .btn.c,[data-theme=dark] .btn.soft,[data-theme=dark] .live-pill,[data-theme=dark] .tbtn .n,[data-theme=dark] .role-tag,[data-theme=dark] .pl-mini:hover,[data-theme=dark] .pl-mini.in-pl{background:#222a35;color:var(--ink);border-color:#2f3946}
 [data-theme=dark] .btn.y,[data-theme=dark] #fav-toggle.on{background:var(--brand)!important;color:var(--on-brand)!important}
 
 /* palette d'accent (nouveau) */
@@ -7241,7 +7245,7 @@ header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height
 .new{background:linear-gradient(120deg,var(--brand),var(--brand2));animation:glowp 2.4s infinite}
 .dl{background:linear-gradient(120deg,var(--brand),var(--brand2))!important;color:var(--on-brand)!important}
 .dl:hover{transform:translateY(-1px)}
-:is(.playlist-bar,.pl-frame,.top-card,.panel-card){background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.playlist-bar,.pl-frame,.top-card,.panel-card{background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .top-first:hover img,.pl-frame:hover .pl-mosaic img{transform:scale(1.07)}
 footer{background:var(--glass)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 @media(max-width:700px){.fl{display:none!important}.photo{animation:none!important}}
@@ -7312,16 +7316,16 @@ html .stats .stat:nth-child(3){animation-delay:1.54s!important}html .stats .stat
 #toast{transition:transform .6s cubic-bezier(.2,1.7,.4,1),opacity .3s!important}
 #totop.show{animation:an-pop .6s cubic-bezier(.2,1.4,.3,1) both}
 /* clics et survols */
-:is(.btn,.mtab,.chip,.tbtn,.pl-pill,.dl,.seg button,.vt button){position:relative;overflow:hidden}
+.btn,.mtab,.chip,.tbtn,.pl-pill,.dl,.seg button,.vt button{position:relative;overflow:hidden}
 .ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.28;transform:scale(0);pointer-events:none;animation:an-rip .7s ease-out forwards}
 .click-ring{position:fixed;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--brand);pointer-events:none;z-index:9999;animation:an-ring .65s ease-out forwards}
 .fx{position:fixed;pointer-events:none;z-index:9999;border-radius:50%}
-:is(.btn,.mtab,.chip,.tbtn,.pl-pill,.dl,.ibtn,.fav,.pl-mini):active{transform:scale(.93)!important;transition-duration:.1s}
-:is(.ibtn,.mtab,.tbtn):hover>i{animation:an-wig .55s}
+.btn:active,.mtab:active,.chip:active,.tbtn:active,.pl-pill:active,.dl:active,.ibtn:active,.fav:active,.pl-mini:active{transform:scale(.93)!important;transition-duration:.1s}
+.ibtn:hover>i,.mtab:hover>i,.tbtn:hover>i{animation:an-wig .55s}
 .accbtn:not(.in){position:relative;overflow:hidden}
 .accbtn:not(.in)::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:an-sweep 3.2s ease-in-out infinite}
-:is(input,textarea,select){transition:border-color .25s,box-shadow .25s,background .25s}
-:is(input,textarea,select):focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent)}
+input,textarea,select{transition:border-color .25s,box-shadow .25s,background .25s}
+input:focus,textarea:focus,select:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 22%,transparent)}
 </style>
 <script>
 (function(){
@@ -7359,6 +7363,7 @@ html .stats .stat:nth-child(3){animation-delay:1.54s!important}html .stats .stat
         var p=d.createElement('div');p.className='fx';var s=3+Math.random()*4,a=Math.random()*6.28,k=26+Math.random()*30;
         p.style.cssText+='width:'+s+'px;height:'+s+'px;left:'+e.clientX+'px;top:'+e.clientY+'px;background:var(--brand)';
         d.body.appendChild(p);
+        if(!p.animate){if(p.parentNode)p.parentNode.removeChild(p);return}
         p.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+Math.cos(a)*k+'px,'+Math.sin(a)*k+'px) scale(0)',opacity:0}],{duration:600,easing:'ease-out'}).onfinish=function(){p.remove()};
       })()}
       var b=e.target.closest&&e.target.closest(RIP);
@@ -7383,6 +7388,7 @@ html .stats .stat:nth-child(3){animation-delay:1.54s!important}html .stats .stat
         var w=6+Math.random()*7;p.style.cssText+='width:'+w+'px;height:'+(w*.6)+'px;top:-20px;left:'+(30+Math.random()*40)+'vw;background:'+cs[i%cs.length];
         d.body.appendChild(p);
         var x=(Math.random()-.5)*70,dur=2000+Math.random()*1800;
+        if(!p.animate){if(p.parentNode)p.parentNode.removeChild(p);return}
         p.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate('+x+'vw,'+(55+Math.random()*50)+'vh) rotate('+(Math.random()*900-450)+'deg)',opacity:0}],{duration:dur,delay:Math.random()*300,easing:'cubic-bezier(.2,.6,.4,1)'}).onfinish=function(){p.remove()};
       })()}
     }
@@ -7516,7 +7522,7 @@ header.top .row{gap:12px}
       if(first){ind.style.transition='none'}
       ind.style.width=on.offsetWidth+'px';ind.style.transform='translateX('+on.offsetLeft+'px)';
       if(first){first=false;requestAnimationFrame(function(){requestAnimationFrame(function(){ind.style.transition=''})})}
-      if(on.scrollIntoView&&tabs.scrollWidth>tabs.clientWidth){tabs.scrollTo({left:on.offsetLeft-20,behavior:'smooth'})}
+      if(on.scrollIntoView&&tabs.scrollWidth>tabs.clientWidth){if(tabs.scrollTo){tabs.scrollTo({left:on.offsetLeft-20,behavior:'smooth'})}else{tabs.scrollLeft=on.offsetLeft-20}}
     }
     new MutationObserver(pos).observe(tabs,{attributes:true,subtree:true,attributeFilter:['class']});
     addEventListener('resize',pos);addEventListener('load',pos);setTimeout(pos,400);setTimeout(pos,1800);
@@ -8637,5 +8643,148 @@ header.top .row{gap:12px}
 })();
 </script>
 
+<style id="compat-nav">
+/* =====================================================================
+   BARRE DE NAVIGATION : correctifs anciens navigateurs + améliorations
+   (placé en dernier pour l'emporter sur les styles précédents)
+   ===================================================================== */
+
+/* --- 1) Positionnement : "inset" n'existe pas sur les vieux navigateurs --- */
+.hero::before,.card::before,.nsw input,.nsw span,.nx-ck input,.nx-ck span,
+#splash,#mod-modal,.ov,#site-bg,#noel-snow{top:0;right:0;bottom:0;left:0}
+body::before{top:-20%;right:-20%;bottom:-20%;left:-20%}
+
+/* --- 2) Couleurs de secours quand color-mix() n'est pas supporté --- */
+@supports not (background:color-mix(in srgb,red 50%,blue)){
+  :root{--brand2:#e18418;--glass:rgba(255,255,255,.95)}
+  [data-theme=dark]{--brand:#da9a6f;--brand2:#eda548;--glass:rgba(21,26,33,.95)}
+  html.noel{--brand2:#d96a28}
+  html.noel[data-theme=dark]{--brand:#d17b82;--brand2:#e89651}
+  header.top{background:var(--glass)}
+  header.top .main-tabs{background:var(--bg)}
+  header.top .mtab:hover{background:rgba(127,127,127,.14)!important}
+  .npanel,.nhead{background:var(--surface)}
+  .nitem.un{background:rgba(194,87,15,.09)}
+  .nitem:hover,[data-theme=dark] .nitem:hover{background:rgba(127,127,127,.14)}
+  .search input:focus{box-shadow:0 0 0 4px rgba(194,87,15,.22)}
+  .hero::before{background:radial-gradient(60% 55% at 85% 0,rgba(194,87,15,.12),transparent 70%)!important}
+  footer{background:var(--surface)}
+}
+
+/* --- 3) Écran de chargement : ne jamais bloquer les clics --- */
+#splash.out{pointer-events:none}
+
+/* --- 4) Barre de navigation : base solide --- */
+header.top{position:-webkit-sticky;position:sticky;top:0;z-index:50}
+header.top .row{display:flex;align-items:center;box-sizing:border-box}
+header.top .main-tabs::-webkit-scrollbar{display:none;width:0;height:0}
+header.top .main-tabs{-ms-overflow-style:none;scrollbar-width:none}
+header.top .mtab,header.top .ibtn,header.top .accbtn{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+header.top .mtab{display:inline-flex;align-items:center;justify-content:center}
+header.top .mtab>i{flex:none}
+header.top .search input{box-sizing:border-box;-webkit-appearance:none;appearance:none}
+header.top .logo{flex:none}
+.ibtn{flex:none}
+/* Une pastille d'onglet ou une onde ne doit jamais capter les clics */
+.tab-ind,.ripple,.click-ring,.fx{pointer-events:none}
+/* Menus du compte et des notifications toujours au-dessus du contenu */
+header.top .accwrap{z-index:61}
+header.top .menu{z-index:62}
+
+/* --- 5) Mise en page : on passe en 2 lignes plus tôt pour éviter tout chevauchement --- */
+@media(max-width:1240px){
+  header.top .row{flex-wrap:wrap}
+  header.top .row>.search{order:2;flex:1 1 160px;max-width:none;margin-left:0}
+  header.top .row>.head-tools{order:4;margin-left:0}
+  header.top .row>.accwrap{order:5;margin-left:auto}
+  header.top .row>.main-tabs{order:10;width:100%;margin-top:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+  header.top .logo small{display:none}
+}
+
+/* --- 6) Téléphone : logo + outils sur la 1re ligne, recherche pleine largeur, onglets défilants --- */
+@media(max-width:640px){
+  header.top .row{padding:8px 12px}
+  header.top .row>.search{order:8;flex:1 1 100%;min-width:0;width:100%}
+  header.top .row>.head-tools{margin-left:auto}
+  header.top .row>.accwrap{margin-left:0}
+  header.top .search kbd{display:none}
+  header.top .mtab{height:38px;padding:0 13px}
+  .ibtn{width:40px;height:40px}
+  .accbtn{height:40px}
+}
+@media(max-width:380px){
+  header.top .logo b{font-size:17px}
+  header.top .mtab{padding:0 11px;font-size:12.5px}
+}
+
+/* --- 7) Navigateurs sans "gap" dans flexbox : marges de secours --- */
+html.no-fg header.top .row>*{margin-right:12px;margin-top:3px;margin-bottom:3px}
+html.no-fg header.top .row>.accwrap{margin-right:0}
+html.no-fg .head-tools>*+*{margin-left:5px}
+html.no-fg .main-tabs>.mtab{margin-right:2px}
+html.no-fg .logo>i{margin-right:10px}
+html.no-fg .btn>i,html.no-fg .mtab>i,html.no-fg .tbtn>i,html.no-fg .pl-pill>i,html.no-fg .pl-back>i,
+html.no-fg .dl>i,html.no-fg .cat-toggle>i,html.no-fg .menu button>i,html.no-fg .seg button>i,
+html.no-fg .ft-bar button>i,html.no-fg .chip>i,html.no-fg .atabs button>i,html.no-fg .live-pill>*{margin-right:8px}
+html.no-fg .accbtn>*+*{margin-left:9px}
+html.no-fg .cta>*,html.no-fg .tools>*,html.no-fg .mact>*,html.no-fg .row2>*,html.no-fg .admin-row>*,
+html.no-fg .playlist-pills>*,html.no-fg .playlist-top>*,html.no-fg .pl-items>*,html.no-fg .cfoot-act>*{margin-right:8px;margin-bottom:8px}
+html.no-fg .chips>*{margin-right:9px}
+html.no-fg .top-adm>*{margin-right:4px}
+html.no-fg .cfoot>*+*,html.no-fg .cat-row>*+*{margin-left:8px}
+
+</style>
+<script>
+/* Barre de navigation : accessibilité + sécurité anti-blocage (écrit en ES5 pour les vieux navigateurs) */
+(function () {
+  var d = document;
+  function ready(f) { if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', f); else f(); }
+  function safe(f) { try { f(); } catch (e) {} }
+
+  /* 1) L'écran de chargement ne doit jamais rester bloqué, même si une ressource externe est lente */
+  ready(function () {
+    setTimeout(function () {
+      var s = d.getElementById('splash');
+      if (s && s.parentNode) s.parentNode.removeChild(s);
+    }, 4500);
+  });
+
+  /* 2) Onglets : "aria-current" suit l'onglet actif (lecteurs d'écran) */
+  ready(function () {
+    safe(function () {
+      var box = d.querySelector('header.top .main-tabs');
+      if (!box) return;
+      box.removeAttribute('role');
+      box.setAttribute('role', 'navigation');
+      box.setAttribute('aria-label', 'Sections du catalogue');
+      function sync() {
+        var t = box.querySelectorAll('.mtab');
+        for (var i = 0; i < t.length; i++) {
+          if (t[i].className.indexOf(' on') > -1 || /(^|\s)on(\s|$)/.test(t[i].className)) t[i].setAttribute('aria-current', 'page');
+          else t[i].removeAttribute('aria-current');
+        }
+      }
+      sync();
+      if (window.MutationObserver) new MutationObserver(sync).observe(box, { attributes: true, subtree: true, attributeFilter: ['class'] });
+    });
+  });
+
+  /* 3) Légère ombre sous la barre dès qu'on défile (au cas où le script d'origine ne le fait pas) */
+  ready(function () {
+    safe(function () {
+      var h = d.querySelector('header.top');
+      if (!h) return;
+      function upd() {
+        var y = window.pageYOffset || d.documentElement.scrollTop || 0;
+        if (y > 8) { if (!/(^|\s)scrolled(\s|$)/.test(h.className)) h.className += ' scrolled'; }
+        else h.className = h.className.replace(/\s*\bscrolled\b/g, '');
+      }
+      window.addEventListener('scroll', upd, false);
+      upd();
+    });
+  });
+})();
+
+</script>
 </body>
 </html>
