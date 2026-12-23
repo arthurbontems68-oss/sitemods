@@ -1153,6 +1153,7 @@ function showPub() {
         <ul>
           <li><a class="fl2" href="#catalogue" onclick="$('ver-select').value='FS25';filterMods()"><i class="fa-solid fa-wheat-awn"></i> Farming Simulator 25</a></li>
           <li><a class="fl2" href="#catalogue" onclick="$('ver-select').value='FS22';filterMods()"><i class="fa-solid fa-seedling"></i> Farming Simulator 22</a></li>
+          <li><a class="fl2" href="#catalogue" onclick="$('ver-select').value='FS19';filterMods()"><i class="fa-solid fa-seedling"></i> Farming Simulator 19</a></li>
         </ul>
       </div>
     </div>
@@ -1809,6 +1810,25 @@ async function fetchModsJson() {
   throw new Error('mods.json introuvable');
 }
 
+/* mods-sources.json (écrit par recup.py) : mods FS19 + compteurs relevés sur les sites */
+const srcKey = u => { u = String(u || ''); let r = u.match(/kingmods\.net\/.*\/mods\/(\d+)/i); if (r) return 'km:' + r[1]; r = u.match(/mod_id=(\d+)/); return r ? 'mh:' + r[1] : u; };
+async function addSources(list) {
+  const urls = ['mods-sources.json'];
+  const m = location.hostname.match(/^([^.]+)\.github\.io$/i), repo = location.pathname.split('/')[1];
+  if (m && repo) urls.unshift(`https://raw.githubusercontent.com/${m[1]}/${repo}/HEAD/mods-sources.json`);
+  for (const u of urls) {
+    try {
+      const r = await fetch(u + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) continue;
+      const d = await r.json(), have = new Set(list.map(x => srcKey(x.sourceUrl)));
+      const all = list.concat((d.mods || []).filter(x => !have.has(srcKey(x.sourceUrl))));
+      all.forEach(x => { const n = (d.downloads || {})[srcKey(x.sourceUrl)]; if (n > 0) x.downloads = n; });
+      return all;
+    } catch (_) {}
+  }
+  return list;
+}
+
 /* Chargement des mods (mods.json) */
 async function loadMods(manual = false) {
   const counter = $('mod-counter'), btn = $('refresh');
@@ -1820,7 +1840,7 @@ async function loadMods(manual = false) {
   try {
     const [data] = await Promise.all([fetchModsJson(), loadOnlinePlaylists()]);
     const prev = allMods.length;
-    allMods = Array.isArray(data) ? data : [];
+    allMods = await addSources(Array.isArray(data) ? data : []);
     /* La source se déduit du lien du mod : un mod fs25.net ne peut plus être étiqueté KingMods */
     allMods.forEach(m => { const u = String(m.sourceUrl || ''); if (/^https?:\/\/(www\.)?fs25\.net\//i.test(u)) m.source = 'FS25.net'; else if (/kingmods\.net\//i.test(u)) m.source = 'KingMods'; else if (/farming-simulator\.com\//i.test(u)) m.source = 'ModHub'; });
     allMods.forEach(m => { if (m.source === 'KingMods' && /^communauté kingmods$/i.test(m.author || '')) m.author = 'NetMods'; });
@@ -2775,7 +2795,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
       <p id="sub-err" class="err hidden" role="alert"></p>
       <div class="fld"><label for="sub-name">Nom du mod</label><input id="sub-name" maxlength="80" placeholder="Ex : Fendt 942 Vario"></div>
       <div class="sub-row">
-        <div class="fld"><label for="sub-ver">Version du jeu</label><select id="sub-ver"><option>FS25</option><option>FS22</option></select></div>
+        <div class="fld"><label for="sub-ver">Version du jeu</label><select id="sub-ver"><option>FS25</option><option>FS22</option><option>FS19</option></select></div>
         <div class="fld"><label for="sub-cat">Catégorie</label><select id="sub-cat"></select></div>
       </div>
       <div class="fld"><label for="sub-desc">Description (20 à 600 caractères)</label><textarea id="sub-desc" maxlength="600" placeholder="Que fait ton mod ? Prix, puissance, options..."></textarea></div>
@@ -4331,6 +4351,13 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
 
   /* Applique les changements sur la liste (la clé d'origine est gardée : favoris, playlists et Top restent liés) */
   function apply() {
+    const have = new Set(allMods.map(m => m._key || m.sourceUrl || m.title));
+    over.forEach((o, key) => {
+      const d = o.data || {};
+      if (!d._added || o.hidden || have.has(key)) return;
+      const u = d.sourceUrl || '';
+      allMods.push({ _key: key, source: /kingmods\.net/i.test(u) ? 'KingMods' : /farming-simulator\.com/i.test(u) ? 'ModHub' : 'Ajout', ts: d._ts, date: new Date(d._ts).toLocaleDateString('fr-FR') });
+    });
     allMods.forEach(m => {
       if (!m._key) m._key = m.sourceUrl || m.title;
       const o = over.get(m._key);
@@ -4394,9 +4421,15 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
     }
   }
 
+  function openAdd() {
+    if (!canEdit()) return toast('Réservé à l’admin');
+    openEdit({ _new: true });
+  }
   function openEdit(m) {
     if (!m || !canEdit()) return;
     editing = m;
+    $('edit-title').textContent = m._new ? 'Ajouter un mod' : 'Modifier le mod';
+    const dlBox = $('nx-dlfld'); if (dlBox) dlBox.classList.toggle('hidden', !!m._new);
     $('edit-form').reset(); $('edit-err').classList.add('hidden');
     FIELDS.forEach(f => { $('ed-' + f).value = m[f] || ''; });
     $('ed-cats').innerHTML = [...new Set(allMods.map(x => x.category).filter(Boolean))].sort().map(c => `<option value="${esc(c)}"></option>`).join('');
@@ -4416,6 +4449,11 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
     if ('title' in changed && changed.title.length < 2) return fail('Le nom du mod est trop court.');
     for (const f of ['sourceUrl', 'image']) if (changed[f] && !/^https:\/\/[^\s'"<>\\]+$/.test(changed[f])) return fail('Les adresses doivent commencer par https://');
     if (file && (!file.type.startsWith('image/') || file.size > 10e6)) return fail('Image invalide ou trop lourde (10 Mo maximum).');
+    if (m._new) {
+      if (!changed.title) return fail('Indique le nom du mod.');
+      if (!changed.sourceUrl) return fail('Indique le lien de téléchargement.');
+      if (allMods.some(x => x.sourceUrl === changed.sourceUrl)) return fail('Ce lien est déjà dans le catalogue.');
+    }
     busy = true; $('ed-save').disabled = true;
     try {
       if (file) {
@@ -4426,12 +4464,15 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
         changed.image = sb.storage.from('mod-images').getPublicUrl(path).data.publicUrl;
       }
       if (!Object.keys(changed).length) { shut('edit-modal'); return; }
-      const key = m._key || modKey(m), o = over.get(key);
+      const key = m._new ? changed.sourceUrl : m._key || modKey(m), o = over.get(key);
       const data = Object.assign({}, o && o.data, changed);
+      if (m._new) Object.assign(data, { _added: true, _ts: Date.now() });
       data._title = changed.title || m.title;
       if (await write({ mod_key: key, data, hidden: false })) {
         Object.assign(m, changed);
-        shut('edit-modal'); closeModal(); redraw(); toast('Mod modifié');
+        shut('edit-modal'); closeModal();
+        if (m._new) await loadMods(); else redraw();
+        toast(m._new ? 'Mod ajouté' : 'Mod modifié');
       }
     } catch (err) {
       console.warn(err); fail('Enregistrement impossible : ' + ((err && err.message) || 'image illisible'));
@@ -4444,7 +4485,7 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
     $('trash-list').innerHTML = rows.map(r => `<article class="sub-item">
       <span class="st ${r.hidden ? 'rejected' : 'pending'}">${r.hidden ? 'Supprimé' : 'Modifié'}</span>
       <h3>${esc((r.data || {})._title || r.mod_key)}</h3><small>${esc(r.mod_key)}</small>
-      <div class="row2" style="margin-top:0"><button type="button" class="btn soft s" data-restore="${esc(r.mod_key)}"><i class="fa-solid fa-rotate-left"></i> ${r.hidden ? 'Restaurer' : 'Annuler les modifications'}</button></div>
+      <div class="row2" style="margin-top:0"><button type="button" class="btn soft s" data-restore="${esc(r.mod_key)}"><i class="fa-solid fa-rotate-left"></i> ${r.hidden ? 'Restaurer' : (r.data || {})._added ? 'Retirer ce mod ajouté' : 'Annuler les modifications'}</button></div>
     </article>`).join('') || '<div class="empty">Aucun mod modifié ou supprimé.</div>';
   }
   async function restore(key) {
@@ -4485,6 +4526,11 @@ body.amh-edit #acc-menu .amh-ed{display:flex!important}
   mb.type = 'button'; mb.id = 'trash-menu'; mb.className = 'amh-ed';
   mb.innerHTML = '<i class="fa-solid fa-trash-arrow-up"></i> Mods modifiés / supprimés';
   $('sub-menu-admin').after(mb);
+  const ab = document.createElement('button');
+  ab.type = 'button'; ab.className = 'amh-ed';
+  ab.innerHTML = '<i class="fa-solid fa-plus"></i> Ajouter un mod';
+  mb.before(ab);
+  ab.addEventListener('click', () => { $('acc-menu').classList.add('hidden'); openAdd(); });
   mb.addEventListener('click', () => {
     $('acc-menu').classList.add('hidden'); renderTrash();
     $('trash-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
@@ -8145,7 +8191,7 @@ header.top .row{gap:12px}
      1) NOMBRE DE TÉLÉCHARGEMENTS (cartes, fiche, tri) + ajout par l'admin
      ===================================================================== */
   let DL = new Map(), dlOn = false, dlWarned = false, sortAdded = false;
-  const dlOf = m => DL.get(modKey(m)) || 0;
+  const dlOf = m => Math.max(0, (+m.downloads || 0) + (DL.get(modKey(m)) || 0));   // site d’origine + clics et ajustements NetMods
   const dlTxt = n => n.toLocaleString('fr-FR') + ' téléchargement' + (n > 1 ? 's' : '');
   const chip = m => { const n = dlOf(m); return n > 0 ? `<span class="nx-dl" title="${dlTxt(n)}"><i class="fa-solid fa-download"></i> ${fmtN(n)}</span>` : ''; };
 
@@ -8174,6 +8220,7 @@ header.top .row{gap:12px}
     if (pack && !pk.classList.contains('hidden')) paintPack();
   }
   async function loadDl() {
+    addSortOption(); repaintDl();
     if (!sb) return;
     const r = await sb.rpc('amh_mod_downloads').range(0, 9999);
     if (r.error) { if (!dlWarned) { dlWarned = true; console.warn('Compteur de téléchargements indisponible (lance telechargements.sql) :', r.error.message); } return; }
@@ -8242,8 +8289,8 @@ header.top .row{gap:12px}
       if (r.error) return toast('Action impossible : ' + (/amh_mod_dl_adjust|schema cache|does not exist/i.test(r.error.message || '') ? 'lance d’abord telechargements.sql dans Supabase.' : r.error.message));
       const total = +r.data || 0;
       DL.set(modKey(m), total); dlOn = true; addSortOption();
-      $('nx-dl-add').value = ''; $('nx-dl-cur').textContent = total.toLocaleString('fr-FR');
-      repaintDl(); toast('Compteur mis à jour : ' + dlTxt(total));
+      $('nx-dl-add').value = ''; $('nx-dl-cur').textContent = dlOf(m).toLocaleString('fr-FR');
+      repaintDl(); toast('Compteur mis à jour : ' + dlTxt(dlOf(m)));
     });
   }
 
