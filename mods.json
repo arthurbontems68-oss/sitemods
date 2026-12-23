@@ -1,5 +1,41 @@
 [
   {
+    "id": "mh-330860",
+    "title": "La Campagne Angevine",
+    "author": "Maël - LTA",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Maps européennes",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00330860/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=330860&title=fs2025",
+    "description": "Welcome to The Angevin Countryside! It's a realistic French map that comes from the villages near Angers in Maine et Loire. Here's what you'll get in this map: - 2 cow barns - 1 pig barn - 2 sheepfolds - 1 stud - 1 CUMA - 1 BGA - Factories such as the cheese factory, the sawmill, the fabric, greenhouses, a sugar factory... - 155 Fields all purchasable and functional in missions - 5/6 plots of wood to make your chains",
+    "date": "19/12/2025"
+  },
+  {
+    "id": "mh-257367",
+    "title": "Rinoagro PACK",
+    "author": "caleruega modding design",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Packs",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00257367/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=257367&title=fs2022",
+    "description": "RINOAGRO is a Spanish company that was born in 2020 to cover the needs of the farmer when purchasing agricultural machinery, creating a unique 100% digital personalized sales and advice system. The pack is made up of the following models: Monocoque trailers 40TB: - Capacity: 9,500L - Price: 12,000$ 50TB/50TG: - Capacity: 14,000L - Price: 19,000/20,500$ 65TG: - Capacity: 18,000/22,000L - Price: 24,500$ 70TB: - Capacit",
+    "date": "16/02/2024"
+  },
+  {
+    "id": "mh-274026",
+    "title": "Fendt Farmer 300 Ci",
+    "author": "Cayman",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Petits tracteurs",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00274026/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=274026&title=fs2022",
+    "description": "Farmer 307 - 309 Ci-Series The Farmer 300 Ci tractors are well-engineered winners. Robust tractors built for daily use - very good driving comfort and high-quality, clear technology that still has its value after years of hard use. Price: 44,000$ Power: 92 - 112hp Max. speed: 40 kph Configurations: - Front power lift or basic weight + suspension plates - Beaconlights - Warning signs - Carpet - Decals - Colour selecti",
+    "date": "27/07/2023"
+  },
+  {
     "id": "km-fs25-86378",
     "title": "Contrôle indépendant de la barre de coupe",
     "author": "NetMods",
