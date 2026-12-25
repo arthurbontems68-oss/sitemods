@@ -1,5 +1,29 @@
 [
   {
+    "id": "mh-270243",
+    "title": "Valtra XM130-XM150",
+    "author": "Farmari99",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Tracteurs moyens",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00270243/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=270243&title=fs2022",
+    "description": "The articulated XM series was introduced in 2003. Based on the M series models M130 and M150, the XM130 and XM150 were popular in forestry and in communal use. It is difficult to find one without a frontloader. Models: XM130 & XM150 Category: medium tractors Power range: 130-150 hp Base price: 75 000 $ Configurations: - Color: normal / metallic / matte colors, grille color, exhaust pipe color - Reverse drive control ",
+    "date": "24/05/2023"
+  },
+  {
+    "id": "mh-282890",
+    "title": "Série De Pare-buffles Landkracht",
+    "author": "Chrisi136",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Masses",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00282890/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=282890&title=fs2022",
+    "description": "Landkracht Frontbumper Series Type 1900: - Price from: $ 1.950 - Outer width: 1.90 m - Configurable lifting height - Configurable reflector stickers - Configurable reflector colors - Configurable towing sling - Configurable concrete fill levels - Weight: 350kg, 725kg, 1350kg, 1700kg Type 2400: - Price from: $ 2,250 - External width: 2.40 m - Configurable lifting height - Configurable reflector stickers - Configurable",
+    "date": "08/12/2023"
+  },
+  {
     "id": "mh-362899",
     "title": "Metal-Fach N267",
     "author": "Sol, janus",
