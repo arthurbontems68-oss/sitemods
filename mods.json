@@ -1,5 +1,29 @@
 [
   {
+    "id": "mh-246279",
+    "title": "International Farmall H",
+    "author": "EY Modding",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Petits tracteurs",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00246279/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=246279&title=fs2022",
+    "description": "Farmall H Specs: Base Price: 12000 $ Power: 26-30 hp Top Speed: 25 kph -Motor Configuration -Mudguards Configuration -3 Point Linkage Configuration -Wheel Configuration Changelog 1.1.0.1 -Fixed back trailer attacher -Tractor Brand Corrections",
+    "date": "06/03/2023"
+  },
+  {
+    "id": "mh-251755",
+    "title": "Fendt 700/800 Vario TMS",
+    "author": "MoosAgrar,LexikDesign",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Tracteurs moyens",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00251755/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=251755&title=fs2022",
+    "description": "Fendt 700/800 Vario TMS 1st & 2nd Gen The Fendt 700 and 800 Vario TMS models in the first and second generation, that were built until 2012 and 2011, are powerful middle class tractors, that are used in various ways because of their mobility and compact build type as well as the simple operation. Furthermore the 700 and 800 Vario TMS series have many work-saving functions and have become one of the most sold compact ",
+    "date": "31/03/2023"
+  },
+  {
     "id": "mh-314036",
     "title": "CLAAS Liner 4900",
     "author": "GIANTS Software",
