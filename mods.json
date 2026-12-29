@@ -1,5 +1,53 @@
 [
   {
+    "id": "mh-329676",
+    "title": "Herculano HMB Pack",
+    "author": "E.T.A La Marchoise",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Remorques",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00329676/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=329676&title=fs2025",
+    "description": "Herculano trailer HMB models, produced with the highest standards of resistance and reliability, targeted to professional use of agricultural products such as fruits, vegetables, silage or cereals. It is also extremely efficient in terms of material flow, due to the conical shape of the box and the high opening angle of the hydraulic door. Category: trailer Price: - HMB 18000 : $26,650 - HMB 24000 : $41,587 Configura",
+    "date": "05/09/2025"
+  },
+  {
+    "id": "mh-316540",
+    "title": "Mack Pinnacle 6x4",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Camions",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00316540/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=316540&title=fs2025",
+    "description": "Category: Trucks Price: $93,500 Power: 425 hp Max. speed: 90 kph",
+    "date": "05/03/2025"
+  },
+  {
+    "id": "mh-250368",
+    "title": "Beaverator 1600 Tub Grinder",
+    "author": "Blacksheep Modding",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Forestry Equipment",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00250368/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=250368&title=fs2022",
+    "description": "The Beaverator 1600 Tub Grinder combines robust construction with state-of-the-art technology, including an integrated control system that allows you to monitor critical machine parameters. The undercarriage allows the machine to be brought directly to the field. For easy access to remote job sites, you can purchase the Beaverator 600 rear undercarriage, which will make it easier to move the bowl shredder with a semi",
+    "date": "29/07/2022"
+  },
+  {
+    "id": "mh-262659",
+    "title": "Wood Crane",
+    "author": "kenny456",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Forestry Equipment",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00262659/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=262659&title=fs2022",
+    "description": "This multifunction crane can be used for various work. You can choose from 5 basic configurations in your shop: Log Grapple, Clamshell Bucket, Bale Fork, Pallet Fork and Hook. It comes to your store folded on trailer. Drive the trailer to the place you want and detach it. Then enter the trailer and unfold it as standard implement. There are two small hooks for big bags on log grapple, clamshell bucket and bale fork. ",
+    "date": "15/04/2024"
+  },
+  {
     "id": "km-fs25-86901",
     "title": "Oshkosh M1070 A1 8×8/4",
     "author": "KingMods",
