@@ -1,5 +1,77 @@
 [
   {
+    "id": "mh-269176",
+    "title": "Pack Techmagri",
+    "author": "E.T.A La Marchoise, paulo5090r",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Disc Harrows",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00269176/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=269176&title=fs2022",
+    "description": "Techmagri Pack - [PROFILBOOST] The PROFILBOOST is a French made 3-row decompactor. Characteristics: 3 rows of tines 600×12 Clearance under frame 720 mm Reinforced frame with large section Effective cracking of 15 to 30 cm over the whole width Optimised tine positioning to pass through the residues. - [PROFILBOOST 3m] Maximum speed: 15 km/h Weight: 1 610 kg Price: 15 800 $ Minimum power required : 120hp - [PROFILBOOST",
+    "date": "12/05/2023"
+  },
+  {
+    "id": "fn-80-ft-curtainside-and-flatbed-v1-0-1",
+    "title": "80 ft Curtainside and Flatbed V1.3",
+    "author": "FS25.net",
+    "source": "FS25.net",
+    "version": "FS25",
+    "category": "Remorques",
+    "image": "https://files.fs25.net/mods/2026/12/80-ft-Curtainside-and-Flatbed.webp",
+    "sourceUrl": "https://fs25.net/80-ft-curtainside-and-flatbed-v1-0-1/",
+    "description": "🚛 80 FT FLATBED – $80,000 • Full-length hardwood deck, wide open for big loads • 8 frame colors, plus rim colors 🔧 ON BOTH TRAILERS • Five-axle bogie that",
+    "date": "29/12/2026"
+  },
+  {
+    "id": "fn-minneapolis-moline-g750-g850-v1-0",
+    "title": "Minneapolis-Moline G750 / G850 V1.0",
+    "author": "FS25.net",
+    "source": "FS25.net",
+    "version": "FS25",
+    "category": "Tracteurs",
+    "image": "https://files.fs25.net/mods/2026/12/Minneapolis-Moline-G750.png",
+    "sourceUrl": "https://fs25.net/minneapolis-moline-g750-g850-v1-0/",
+    "description": "Built by White Farm Equipment in the United States in the early 1970s (sharing their platform with the Oliver 1655 and 1755), the G750 and G850 are classic",
+    "date": "29/12/2026"
+  },
+  {
+    "id": "fn-bh-diesel-domination-the-savage-six-v1-0",
+    "title": "BH DIESEL DOMINATION — THE SAVAGE SIX V1.0",
+    "author": "FS25.net",
+    "source": "FS25.net",
+    "version": "FS25",
+    "category": "Camions",
+    "image": "https://files.fs25.net/mods/2026/12/BH-DIESEL-DOMINATION-%E2%80%94-THE-SAVAGE-SIX.png",
+    "sourceUrl": "https://fs25.net/bh-diesel-domination-the-savage-six-v1-0/",
+    "description": "SIX BEASTS HAVE OFFICIALLY BEEN UNLEASHED!",
+    "date": "29/12/2026"
+  },
+  {
+    "id": "fn-nuttys-nuts-v1-0",
+    "title": "Nutty’s Nuts V1.0",
+    "author": "FS25.net",
+    "source": "FS25.net",
+    "version": "FS25",
+    "category": "Bâtiments",
+    "image": "https://files.fs25.net/mods/2026/12/Nutty.png",
+    "sourceUrl": "https://fs25.net/nuttys-nuts-v1-0/",
+    "description": "What do you mean, your map doesn’t grow peanuts? It does now. Put down Nutty’s Nuts Grow House and start growing peanuts even on maps that don’t include them",
+    "date": "29/12/2026"
+  },
+  {
+    "id": "fn-case-ih-magnum-7100-7200-series-v1-0-2",
+    "title": "Case IH Magnum 7100-7200 Series V1.0",
+    "author": "FS25.net",
+    "source": "FS25.net",
+    "version": "FS25",
+    "category": "Tracteurs",
+    "image": "https://files.fs25.net/mods/2026/12/Case-IH-Magnum-7100-7200-Series4.jpg",
+    "sourceUrl": "https://fs25.net/case-ih-magnum-7100-7200-series-v1-0-2/",
+    "description": "STX Farms' Case IH Magnum 7100-7200 Series for Farming Simulator 25, edited by Slick's Modding and shared with STX Farms' permission. All credit for the",
+    "date": "29/12/2026"
+  },
+  {
     "id": "km-fs25-86989",
     "title": "NC Pack de remorques surbaissées",
     "author": "NetMods",
