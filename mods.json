@@ -1,5 +1,53 @@
 [
   {
+    "id": "mh-337082",
+    "title": "Geistal",
+    "author": "Lucas G",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Maps européennes",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00337082/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=337082&title=fs2025",
+    "description": "Welcome to the Bavarian Geistal map. The map was inspired by the Bavarian and Austrian landscape. It features challenging climbs and road networks and offers plenty of panoramic views. No new save games are required for future content. Feel free to post errors and suggestions under my trailer or on my Discord. Mods that could cause problems: - Mods with many products Map Details: - Includes three map versions: => Sta",
+    "date": "19/11/2026"
+  },
+  {
+    "id": "mh-302492",
+    "title": "Kuhn HR 4040 + VENTA 4030",
+    "author": "GIANTS Software",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Seeders",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00302492/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=302492&title=fs2025",
+    "description": "Kuhn HR 4040 Category: Power Harrows Price: $25,000 Required power: 160 hp Working width: 4m Working speed: 12 kph Kuhn HR 4040 + VENTA 4030 Category: Seeders Price: $50,000 Required power: 220 hp Working width: 4m Working speed: 12 kph Capacity: 1800 L",
+    "date": "12/11/2024"
+  },
+  {
+    "id": "mh-307185",
+    "title": "Dewulf Kwatro",
+    "author": "Lukasino",
+    "source": "ModHub",
+    "version": "FS25",
+    "category": "Vegetable Harvesters",
+    "image": "https://cdn40.giants-software.com/modHub/storage/00307185/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=307185&title=fs2025",
+    "description": "Category: Potato/Vegetable Harvesters Price: 420.000 $ Power: 500 hp Capacity: 17800 l Working width: 3 m Top speed: 35 kph Max. working speed: 10 kph Changelog 1.0.0.1 – The mod has been reworked from a single vehicle to multiple for each vegetable type.",
+    "date": "30/01/2025"
+  },
+  {
+    "id": "mh-259321",
+    "title": "John Deere 1175 Slc",
+    "author": "Cola",
+    "source": "ModHub",
+    "version": "FS22",
+    "category": "Moissonneuses",
+    "image": "https://cdn31.giants-software.com/modHub/storage/00259321/screenshot0.jpg",
+    "sourceUrl": "https://www.farming-simulator.com/mod.php?mod_id=259321&title=fs2022",
+    "description": "SLC JOHN DEERE 1175 Price: 85.000/120.000 $ Power: 180 hp Capacity: 5.800 l Top speed: 30/40 kph 4 versions: cabin or hood, mechanic or hydro Passenger compatibility (Kubota DLC) SLC 205 Price: 10.000 $ Working width: 4.7 m Max. working speed: 10 kph SLC 316 Price: 18.000 $ Working width: 4.8 m Max. working speed: 10 kph SLC 319 Price: 23.000 $ Working width: 5.7 m Max. working speed: 10 kph",
+    "date": "23/11/2022"
+  },
+  {
     "id": "mh-269308",
     "title": "Pack Micro Tractors And Implements",
     "author": "Erik isac, Agro Mods",
